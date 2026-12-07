@@ -1,0 +1,430 @@
+<!doctype html>
+<html lang="mn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Удирдлага · Kittera</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="preload" href="../fonts/golos-cyr.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:"Golos";font-style:normal;font-weight:400 900;font-display:swap;src:url(../fonts/golos-cyr.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:"Golos";font-style:normal;font-weight:400 900;font-display:swap;src:url(../fonts/golos-cyr-ext.woff2) format("woff2");unicode-range:U+0460-052F,U+1C80-1C88,U+20B4,U+2DE0-2DFF,U+A640-A69F,U+FE2E-FE2F}
+@font-face{font-family:"Golos";font-style:normal;font-weight:400 900;font-display:swap;src:url(../fonts/golos-lat.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+:root{color-scheme:light dark;--bg:#f6f5f2;--card:#fff;--ink:#191919;--mut:#666;--line:#e2dfd8;--grid:#ecebe7;--bar:#257de0;--btn:#191919;--btn-ink:#fff;--err:#c62f30;--r:8px}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#121212;--card:#191919;--ink:#efefef;--mut:#9c9c9c;--line:#2e2e2e;--grid:#262626;--bar:#338ced;--btn:#efefef;--btn-ink:#191919;--err:#eb6263}
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 "Golos",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;overflow-x:clip}
+a{color:inherit}
+.wrap{max-width:960px;margin:0 auto;padding:0 20px 48px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:20px 0}
+.back{font-size:15px;color:var(--mut);text-decoration:none}
+.back:hover{color:var(--ink)}
+h1{margin:4px 0 0;font-size:clamp(24px,4.6vw,30px);line-height:1.2;font-weight:700;letter-spacing:-.015em}
+.sub{margin:6px 0 0;color:var(--mut);font-size:15px}
+.bar-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin:14px 0 0;color:var(--mut);font-size:14px}
+.bar-row[hidden]{display:none}
+button,input{font:inherit}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 22px;border:0;border-radius:6px;background:var(--btn);color:var(--btn-ink);font-weight:600;font-size:15px;text-decoration:none;cursor:pointer}
+.btn[disabled]{opacity:.6;cursor:default}
+.btn[hidden]{display:none}
+.btn-quiet{min-height:36px;padding:0 14px;background:transparent;color:var(--ink);border:1px solid var(--line);font-weight:500}
+.btn:focus-visible,.back:focus-visible,summary:focus-visible,input:focus-visible{outline:2px solid var(--bar);outline-offset:2px}
+.note{margin:28px 0 0;padding:20px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);max-width:460px}
+.note p{margin:0 0 14px}
+.field{display:block;margin:0 0 14px}
+.field span{display:block;margin-bottom:6px;font-size:14px;color:var(--mut)}
+.field input{display:block;width:100%;min-height:46px;padding:0 12px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font-size:16px}
+.msg{margin:0 0 14px;font-size:14px;color:var(--err)}
+.msg:empty{display:none}
+.game{margin-top:34px}
+.game-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.game-head h2{margin:0;font-size:22px;font-weight:700}
+.game-head a{font-size:14px;color:var(--mut)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px;margin-top:16px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px 16px}
+.tile .lab{font-size:14px;color:var(--mut)}
+.tile .val{margin-top:2px;font-size:30px;line-height:1.2;font-weight:600}
+.tile .dlt{margin-top:4px;font-size:13px;color:var(--mut)}
+.hint{margin:10px 0 0;font-size:14px;color:var(--mut)}
+.panel{margin-top:16px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px}
+.panel h3{margin:0 0 12px;font-size:16px;font-weight:600}
+.chart{position:relative}
+.plot{position:relative;height:180px;margin-left:30px}
+.gl{position:absolute;left:0;right:0;border-top:1px solid var(--grid)}
+.gl span{position:absolute;right:calc(100% + 8px);top:-9px;font-size:12px;color:var(--mut);font-variant-numeric:tabular-nums}
+.gl.base{border-top-color:var(--mut)}
+.cols{position:absolute;inset:0;display:flex;align-items:flex-end;gap:2px}
+.col{flex:1 1 0;height:100%;display:flex;align-items:flex-end;justify-content:center;cursor:default}
+.col .b{width:100%;max-width:24px;height:var(--h);background:var(--bar);border-radius:4px 4px 0 0}
+.col.on .b{opacity:.75}
+.xaxis{display:flex;justify-content:space-between;margin:6px 0 0 30px;font-size:12px;color:var(--mut);font-variant-numeric:tabular-nums}
+.tip{position:absolute;z-index:2;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;line-height:1.35;padding:7px 10px;border-radius:6px;white-space:nowrap;transform:translate(-50%,-100%)}
+.tip b{font-weight:600}
+details{margin-top:12px}
+summary{cursor:pointer;color:var(--mut);font-size:14px}
+table{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}
+th,td{padding:7px 4px;border-bottom:1px solid var(--line);text-align:left}
+th{color:var(--mut);font-weight:500}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.two{display:grid;gap:16px;margin-top:16px}
+.two .panel{margin-top:0}
+dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:8px 16px;font-size:15px}
+dt{color:var(--mut)}
+dd{margin:0}
+.panel table+dl{margin-top:14px}
+@media (min-width:760px){.two{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="back" href="../">← Тоглоомууд</a>
+    <button class="btn btn-quiet" id="logout" type="button" hidden>Гарах</button>
+  </header>
+  <h1>Тоглоомын явц</h1>
+  <p class="sub">Хэдэн бүлэг тоглосон, буцаж ирж байгаа эсэх. Туршилтын тоглолтыг тоолоогүй.</p>
+  <div class="bar-row" id="meta" hidden>
+    <span id="when"></span>
+    <button class="btn btn-quiet" id="reload" type="button">Шинэчлэх</button>
+  </div>
+  <div id="out"><p class="sub">Ачаалж байна…</p></div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var API = 'https://api.kittera.com/rpc/';
+  var KEY = 'kitteraAdminToken';
+  var DAYS = 30;
+  // Шинэ тоглоом нэмэхэд энд нэг мөр нэмж, db/games_admin.sql-ийн games_admin_stats-д тэр тоглоомын мөрийг нэмнэ.
+  var GAMES = [{
+    key: 'helchih', name: 'Meowfess', url: 'https://meowfess.kittera.com/',
+    decks: { friends: 'Найзууд', new: 'Дөнгөж танилцсан', work: 'Хамт олон', couple: 'Хос', family: 'Гэр бүл', old: 'Хуучин найзууд', men: 'Эрчүүд', girls: 'Охид', hot: 'Халуун 18+', custom: 'Манай асуулт' }
+  }];
+
+  // Хаанаас ирсэн: тоглоомын SRC ангилал (тоглоом бүрт ижил). '' = хэмжүүр нэмэгдэхээс өмнөх тоглолт.
+  var SRC_NAMES = { messenger: 'Messenger', facebook: 'Facebook', instagram: 'Instagram', tiktok: 'TikTok', google: 'Google хайлт',
+    kittera: 'kittera.com', direct: 'Шууд, бусад апп', other: 'Бусад сайт', '': 'Тодорхойгүй (өмнөх)' };
+
+  var out = document.getElementById('out');
+  var meta = document.getElementById('meta');
+  var logoutBtn = document.getElementById('logout');
+  function signedIn(on) { meta.hidden = !on; logoutBtn.hidden = !on; }
+
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function fmt(n) { return Number(n || 0).toLocaleString('en-US'); }
+  function pct(a, b) { return b ? Math.round(a / b * 100) : null; }
+  function getToken() { try { return localStorage.getItem(KEY) || ''; } catch (e) { return ''; } }
+  function setToken(t) { try { if (t) localStorage.setItem(KEY, t); else localStorage.removeItem(KEY); } catch (e) {} }
+
+  async function rpc(fn, body) {
+    var r = await fetch(API + fn, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Prefer': 'params=single-object' },
+      body: JSON.stringify(body || {})
+    });
+    if (!r.ok) throw new Error('server ' + r.status);
+    return r.json();
+  }
+
+  var WHY = {
+    wrong: 'Нууц үг буруу байна.',
+    locked: 'Олон удаа буруу оруулсан тул түр хаагдлаа. 1 цагийн дараа дахин оролдоно уу.',
+    short: 'Нууц үг 10-аас доошгүй тэмдэгттэй байна.',
+    closed: 'Нууц үг үүсгэх хугацаа дууссан байна.',
+    mismatch: 'Хоёр нууц үг таарахгүй байна.',
+    net: 'Сервертэй холбогдож чадсангүй. Дахин оролдоно уу.'
+  };
+
+  // Улаанбаатарын өдөр (UTC+8), хөтчийн цагийн бүсээс хамаарахгүй.
+  function ubDay(ms) { return new Date(ms + 8 * 3600e3).toISOString().slice(0, 10); }
+  function dayList(n) {
+    var t = ubDay(Date.now()).split('-');
+    var base = Date.UTC(+t[0], +t[1] - 1, +t[2]);
+    var a = [];
+    for (var i = n - 1; i >= 0; i--) a.push(new Date(base - i * 864e5).toISOString().slice(0, 10));
+    return a;
+  }
+
+  function formHtml(setup) {
+    return '<form class="note" id="auth" novalidate>' +
+      (setup
+        ? '<p>Удирдлагын нууц үгээ үүсгэнэ үү. Үүнийг ганц удаа хийнэ, дараа нь энэ нууц үгээр нэвтэрнэ.</p>' +
+          '<label class="field"><span>Нууц үг (10-аас доошгүй тэмдэгт)</span><input type="password" id="p1" autocomplete="new-password" required></label>' +
+          '<label class="field"><span>Нууц үгээ давтана уу</span><input type="password" id="p2" autocomplete="new-password" required></label>'
+        : '<p>Удирдлагын хэсэгт нэвтэрнэ үү.</p>' +
+          '<label class="field"><span>Нууц үг</span><input type="password" id="p1" autocomplete="current-password" required></label>') +
+      '<p class="msg" id="msg" role="alert"></p>' +
+      '<button class="btn" type="submit" id="go">' + (setup ? 'Үүсгэх' : 'Нэвтрэх') + '</button></form>';
+  }
+
+  function showForm(setup) {
+    signedIn(false);
+    out.innerHTML = formHtml(setup);
+    var f = document.getElementById('auth'), msg = document.getElementById('msg'), go = document.getElementById('go');
+    document.getElementById('p1').focus();
+    f.addEventListener('submit', async function (e) {
+      e.preventDefault();
+      msg.textContent = '';
+      var p1 = document.getElementById('p1').value;
+      if (setup) {
+        if (p1.length < 10) { msg.textContent = WHY.short; return; }
+        if (p1 !== document.getElementById('p2').value) { msg.textContent = WHY.mismatch; return; }
+      } else if (!p1) { msg.textContent = WHY.wrong; return; }
+      go.disabled = true;
+      try {
+        var res = await rpc(setup ? 'games_admin_setup' : 'games_admin_login', { pass: p1 });
+        if (res && res.ok && res.token) { setToken(res.token); load(); return; }
+        msg.textContent = WHY[res && res.why] || WHY.wrong;
+        if (res && res.why === 'closed') setTimeout(function () { showForm(false); }, 2500);
+      } catch (err) {
+        msg.textContent = WHY.net;
+      }
+      go.disabled = false;
+    });
+  }
+
+  function summarize(g, plays, votes, questions) {
+    var real = plays.filter(function (r) { return !r.is_test; });
+    var testGames = {};
+    plays.forEach(function (r) { if (r.is_test) testGames[r.game] = 1; });
+    var games = {}, order = [];
+    real.forEach(function (r) {
+      if (r.kind !== 'start' || games[r.game]) return;
+      games[r.game] = { day: ubDay(Date.parse(r.created_at)), device: r.device || '', decks: r.decks || [], players: r.players || 0, len: r.len || 0, src: r.src || '' };
+      order.push(r.game);
+    });
+    var ends = {};
+    real.forEach(function (r) {
+      if (r.kind !== 'end') return;
+      var e = ends[r.game];
+      if (!e || (r.cards || 0) >= e.cards) ends[r.game] = { cards: r.cards || 0, ok: r.ok || 0, no: r.no || 0 };
+    });
+
+    var days = dayList(DAYS);
+    var last7 = {}, prev7 = {};
+    dayList(14).forEach(function (d, i) { (i < 7 ? prev7 : last7)[d] = 1; });
+
+    var perDay = {}; days.forEach(function (d) { perDay[d] = { groups: 0, dev: {} }; });
+    var dev = {}, devFirst = {}, devSrc = {}, deckN = {}, lenN = {}, srcN = {}, playersSum = 0, playersN = 0;
+    var a7 = 0, b7 = 0, finished = 0, cardsOk = 0, cardsNo = 0;
+    order.forEach(function (id) {
+      var x = games[id];
+      if (perDay[x.day]) { perDay[x.day].groups++; if (x.device) perDay[x.day].dev[x.device] = 1; }
+      if (last7[x.day]) a7++; else if (prev7[x.day]) b7++;
+      if (x.device) {
+        dev[x.device] = (dev[x.device] || 0) + 1;
+        if (!devFirst[x.device] || x.day < devFirst[x.device]) devFirst[x.device] = x.day;
+        if (!(x.device in devSrc)) devSrc[x.device] = x.src;
+      }
+      srcN[x.src] = (srcN[x.src] || 0) + 1;
+      x.decks.forEach(function (k) { deckN[k] = (deckN[k] || 0) + 1; });
+      if (x.len) lenN[x.len] = (lenN[x.len] || 0) + 1;
+      if (x.players) { playersSum += x.players; playersN++; }
+      var e = ends[id];
+      if (e) { finished++; cardsOk += e.ok; cardsNo += e.no; }
+    });
+    var devKeys = Object.keys(dev);
+    var srcDev = {}; devKeys.forEach(function (k) { srcDev[devSrc[k]] = (srcDev[devSrc[k]] || 0) + 1; });
+    // Түгжээтэй багц: дарсан утас (багц бүрээр), кодоор нээсэн утас. Нэг утас олон удаа дарсан ч нэг.
+    var lockDev = {}, lockAll = {}, unlockDev = {};
+    real.forEach(function (r) {
+      var d = r.device || r.game;
+      if (r.kind === 'lock') { (r.decks || []).forEach(function (k) { (lockDev[k] = lockDev[k] || {})[d] = 1; }); lockAll[d] = 1; }
+      else if (r.kind === 'unlock') unlockDev[d] = 1;
+    });
+    var lockN = {}; Object.keys(lockDev).forEach(function (k) { lockN[k] = Object.keys(lockDev[k]).length; });
+    var v = votes.filter(function (r) { return !r.is_test; });
+    var q = questions.filter(function (r) { return !r.is_test; });
+    var qs = {}; q.forEach(function (r) { qs[r.status] = (qs[r.status] || 0) + 1; });
+
+    return {
+      groups: order.length, a7: a7, b7: b7, finished: finished,
+      devices: devKeys.length,
+      repeat: devKeys.filter(function (k) { return dev[k] >= 2; }).length,
+      newDev7: devKeys.filter(function (k) { return last7[devFirst[k]]; }).length,
+      days: days, perDay: perDay,
+      deckN: deckN, lenN: lenN, avgPlayers: playersN ? playersSum / playersN : null,
+      srcN: srcN, srcDev: srcDev, lockN: lockN, lockDevs: Object.keys(lockAll).length, unlockDevs: Object.keys(unlockDev).length,
+      cardsOk: cardsOk, cardsNo: cardsNo,
+      good: v.filter(function (r) { return r.v === 1; }).length,
+      bad: v.filter(function (r) { return r.v === -1; }).length,
+      qs: qs, qTotal: q.length,
+      testGames: Object.keys(testGames).length
+    };
+  }
+
+  function niceMax(m) {
+    if (m <= 2) return 2;
+    var p = Math.pow(10, Math.floor(Math.log10(m)));
+    var ks = [1, 2, 4, 5, 6, 8, 10];
+    for (var i = 0; i < ks.length; i++) { var x = ks[i] * p; if (x >= m && x % 2 === 0) return x; }
+    return 10 * p;
+  }
+
+  function tile(lab, val, dlt) {
+    return '<div class="tile"><div class="lab">' + esc(lab) + '</div><div class="val">' + esc(val) + '</div>' +
+      (dlt ? '<div class="dlt">' + esc(dlt) + '</div>' : '') + '</div>';
+  }
+
+  function chartHtml(s) {
+    var vals = s.days.map(function (d) { return s.perDay[d].groups; });
+    var top = niceMax(Math.max.apply(null, vals));
+    var total = vals.reduce(function (a, b) { return a + b; }, 0);
+    var cols = s.days.map(function (d, i) {
+      var h = vals[i] ? Math.max(vals[i] / top * 100, 1.5) : 0;
+      return '<div class="col" data-i="' + i + '"><div class="b" style="--h:' + h.toFixed(2) + '%"></div></div>';
+    }).join('');
+    var gl = [0, top / 2, top].map(function (t) {
+      return '<div class="gl' + (t === 0 ? ' base' : '') + '" style="bottom:' + (t / top * 100) + '%"><span>' + fmt(t) + '</span></div>';
+    }).join('');
+    var mid = s.days[Math.floor(s.days.length / 2)], last = s.days[s.days.length - 1];
+    var rows = s.days.slice().reverse().map(function (d) {
+      var p = s.perDay[d];
+      return '<tr><td>' + d + '</td><td class="n">' + fmt(p.groups) + '</td><td class="n">' + fmt(Object.keys(p.dev).length) + '</td></tr>';
+    }).join('');
+    return '<div class="panel"><h3>Өдөр бүр тоглосон бүлэг · сүүлийн ' + DAYS + ' хоног</h3>' +
+      '<div class="chart" role="img" aria-label="Сүүлийн ' + DAYS + ' хоногт ' + fmt(total) + ' бүлэг тоглосон. Өдөр бүрийн тоо доорх хүснэгтэд.">' +
+      '<div class="plot">' + gl + '<div class="cols">' + cols + '</div></div>' +
+      '<div class="xaxis"><span>' + s.days[0].slice(5) + '</span><span>' + mid.slice(5) + '</span><span>' + last.slice(5) + '</span></div>' +
+      '<div class="tip" hidden></div></div>' +
+      '<details><summary>Хүснэгтээр харах</summary><table><thead><tr><th>Өдөр</th><th class="n">Бүлэг</th><th class="n">Өөр утас</th></tr></thead><tbody>' +
+      rows + '</tbody></table></details></div>';
+  }
+
+  function decksHtml(g, s) {
+    var keys = Object.keys(s.deckN).sort(function (a, b) { return s.deckN[b] - s.deckN[a]; });
+    if (!keys.length) return '<div class="panel"><h3>Сонгосон багц</h3><p class="sub">Тоглолт хараахан алга.</p></div>';
+    var rows = keys.map(function (k) {
+      var p = pct(s.deckN[k], s.groups);
+      return '<tr><td>' + esc(g.decks[k] || k) + '</td><td class="n">' + fmt(s.deckN[k]) + '</td><td class="n">' + (p === null ? '·' : p + '%') + '</td></tr>';
+    }).join('');
+    return '<div class="panel"><h3>Сонгосон багц</h3><table><thead><tr><th>Багц</th><th class="n">Бүлэг</th><th class="n">Хувь</th></tr></thead><tbody>' +
+      rows + '</tbody></table><p class="hint">Нэг бүлэг хэд хэдэн багц сонгож болно.</p></div>';
+  }
+
+  function srcHtml(s) {
+    var keys = Object.keys(s.srcN).sort(function (a, b) { return s.srcN[b] - s.srcN[a]; });
+    if (!keys.length) return '<div class="panel"><h3>Хаанаас ирсэн</h3><p class="sub">Тоглолт хараахан алга.</p></div>';
+    var rows = keys.map(function (k) {
+      var p = pct(s.srcN[k], s.groups);
+      return '<tr><td>' + esc(SRC_NAMES[k] || k) + '</td><td class="n">' + fmt(s.srcN[k]) + '</td><td class="n">' + (p === null ? '·' : p + '%') +
+        '</td><td class="n">' + fmt(s.srcDev[k] || 0) + '</td></tr>';
+    }).join('');
+    return '<div class="panel"><h3>Хаанаас ирсэн</h3><table><thead><tr><th>Эх сурвалж</th><th class="n">Бүлэг</th><th class="n">Хувь</th><th class="n">Шинэ утас</th></tr></thead><tbody>' +
+      rows + '</tbody></table><p class="hint">Messenger, Facebook = тэр апп дотор холбоосыг дарж орсон. Шууд = хаягийг бичиж, эсвэл Viber, Telegram зэрэг өөр аппаас.</p></div>';
+  }
+
+  function lockHtml(g, s) {
+    var keys = Object.keys(s.lockN).sort(function (a, b) { return s.lockN[b] - s.lockN[a]; });
+    var rows = keys.map(function (k) {
+      return '<tr><td>' + esc(g.decks[k] || k) + '</td><td class="n">' + fmt(s.lockN[k]) + '</td></tr>';
+    }).join('');
+    return '<div class="panel"><h3>Түгжээтэй багц</h3>' +
+      (rows ? '<table><thead><tr><th>Багц</th><th class="n">Дарсан утас</th></tr></thead><tbody>' + rows + '</tbody></table>'
+            : '<p class="sub">Одоохондоо хэн ч дараагүй.</p>') +
+      '<dl><dt>Ядаж нэгийг дарсан утас</dt><dd>' + fmt(s.lockDevs) + '</dd><dt>Кодоор нээсэн утас</dt><dd>' + fmt(s.unlockDevs) + '</dd></dl>' +
+      '<p class="hint">Төлбөртэй болгоход хэр олон хүн сонирхохыг энэ хэлнэ.</p></div>';
+  }
+
+  function playHtml(s) {
+    var lens = Object.keys(s.lenN).map(Number).sort(function (a, b) { return a - b; })
+      .map(function (k) { return k + ' карт: ' + fmt(s.lenN[k]) + ' бүлэг'; }).join('<br>');
+    var cardsAll = s.cardsOk + s.cardsNo, okP = pct(s.cardsOk, cardsAll);
+    var qParts = [];
+    if (s.qs.new) qParts.push('шалгахыг хүлээж буй ' + fmt(s.qs.new));
+    if (s.qs.ok) qParts.push('зөвшөөрсөн ' + fmt(s.qs.ok));
+    if (s.qs.hold) qParts.push('эргэлзээтэй ' + fmt(s.qs.hold));
+    if (s.qs.no) qParts.push('татгалзсан ' + fmt(s.qs.no));
+    if (s.qs.hidden) qParts.push('нуусан ' + fmt(s.qs.hidden));
+    return '<div class="two">' +
+      '<div class="panel"><h3>Тоглолт</h3><dl>' +
+        '<dt>Дундаж тоглогч</dt><dd>' + (s.avgPlayers === null ? '·' : s.avgPlayers.toFixed(1) + ' хүн') + '</dd>' +
+        '<dt>Сонгосон урт</dt><dd>' + (lens || '·') + '</dd>' +
+        '<dt>Өөрт ногдсон карт</dt><dd>' + (cardsAll ? 'биелүүлсэн ' + fmt(s.cardsOk) + ' · татгалзсан ' + fmt(s.cardsNo) + ' (' + okP + '% биелүүлсэн)' : '·') + '</dd>' +
+      '</dl></div>' +
+      '<div class="panel"><h3>Тоглогчдын оролцоо</h3><dl>' +
+        '<dt>Картын үнэлгээ</dt><dd>гоё ' + fmt(s.good) + ' · муу ' + fmt(s.bad) + '</dd>' +
+        '<dt>Нэмсэн асуулт</dt><dd>' + (s.qTotal ? fmt(s.qTotal) + ': ' + qParts.join(' · ') : 'одоохондоо алга') + '</dd>' +
+      '</dl></div></div>';
+  }
+
+  function gameHtml(g, s) {
+    var finP = pct(s.finished, s.groups), repP = pct(s.repeat, s.devices);
+    return '<section class="game"><div class="game-head"><h2>' + esc(g.name) + '</h2><a href="' + g.url + '">Тоглоом руу</a></div>' +
+      '<div class="tiles">' +
+        tile('Тоглосон бүлэг', fmt(s.groups), 'Сүүлийн 7 хоногт ' + fmt(s.a7) + ' · өмнөх 7 хоногт ' + fmt(s.b7)) +
+        tile('Өөр утас', fmt(s.devices), 'Сүүлийн 7 хоногт шинээр ' + fmt(s.newDev7)) +
+        tile('Дахин тоглосон утас', fmt(s.repeat), repP === null ? '' : repP + '% нь 2 ба түүнээс олон удаа') +
+        tile('Дуусгасан тоглолт', finP === null ? '·' : finP + '%', fmt(s.finished) + ' / ' + fmt(s.groups) + ' бүлэг') +
+      '</div>' +
+      '<p class="hint">Таны хуваалцаагүй хүмүүс тоглож эхлэхэд «Өөр утас» өснө. Тоглоом өөрөө түгж байгаагийн шинж энэ.</p>' +
+      chartHtml(s) + decksHtml(g, s) + '<div class="two">' + srcHtml(s) + lockHtml(g, s) + '</div>' + playHtml(s) +
+      (s.testGames ? '<p class="hint">Туршилтын ' + fmt(s.testGames) + ' тоглолтыг тоолоогүй.</p>' : '') +
+      '</section>';
+  }
+
+  function bindChart(sec, s) {
+    var chart = sec.querySelector('.chart'), tip = chart.querySelector('.tip'), cur = null;
+    function show(col) {
+      if (cur) cur.classList.remove('on');
+      cur = col; col.classList.add('on');
+      var d = s.days[+col.dataset.i], p = s.perDay[d];
+      tip.innerHTML = '<b>' + d + '</b><br>' + fmt(p.groups) + ' бүлэг · ' + fmt(Object.keys(p.dev).length) + ' утас';
+      tip.hidden = false;
+      var cr = chart.getBoundingClientRect(), r = col.getBoundingClientRect();
+      var x = r.left + r.width / 2 - cr.left, w = tip.offsetWidth;
+      x = Math.max(w / 2, Math.min(cr.width - w / 2, x));
+      tip.style.left = x + 'px';
+      tip.style.top = (col.querySelector('.b').getBoundingClientRect().top - cr.top - 6) + 'px';
+    }
+    function hide() { if (cur) cur.classList.remove('on'); cur = null; tip.hidden = true; }
+    chart.addEventListener('pointerover', function (e) { var c = e.target.closest('.col'); if (c) show(c); });
+    chart.addEventListener('pointerdown', function (e) { var c = e.target.closest('.col'); if (c) show(c); });
+    chart.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse') hide(); });
+  }
+
+  async function load() {
+    var tok = getToken();
+    out.innerHTML = '<p class="sub">Ачаалж байна…</p>';
+    try {
+      if (!tok) {
+        var st = await rpc('games_admin_state', {});
+        return showForm(!!(st && st.setup));
+      }
+      var res = await rpc('games_admin_stats', { token: tok });
+      if (!res || !res.ok) { setToken(''); return load(); }
+      var data = res.games || {};
+      var parts = GAMES.map(function (g) {
+        var d = data[g.key] || {};
+        return { g: g, s: summarize(g, d.plays || [], d.votes || [], d.questions || []) };
+      });
+      out.innerHTML = parts.map(function (p) { return gameHtml(p.g, p.s); }).join('');
+      var secs = out.querySelectorAll('.game');
+      parts.forEach(function (p, i) { bindChart(secs[i], p.s); });
+      var now = new Date(Date.now() + 8 * 3600e3).toISOString();
+      document.getElementById('when').textContent = 'Шинэчилсэн ' + now.slice(5, 10) + ' ' + now.slice(11, 16);
+      signedIn(true);
+    } catch (e) {
+      signedIn(false);
+      out.innerHTML = '<div class="note"><p class="msg">' + WHY.net + '</p>' +
+        '<button class="btn" type="button" id="retry">Дахин оролдох</button></div>';
+      document.getElementById('retry').onclick = load;
+    }
+  }
+
+  document.getElementById('reload').onclick = load;
+  logoutBtn.onclick = async function () {
+    var tok = getToken();
+    setToken('');
+    try { if (tok) await rpc('games_admin_logout', { token: tok }); } catch (e) {}
+    load();
+  };
+  load();
+})();
+</script>
+</body>
+</html>

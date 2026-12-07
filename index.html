@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="mn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kittera · Монгол тоглоомууд</title>
+<meta name="description" content="Найз нөхөд, гэр бүлээрээ тоглох монгол тоглоомууд. Утсан дээрээ шууд тоглоно, апп суулгах шаардлагагүй.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Kittera · Монгол тоглоомууд">
+<meta property="og:description" content="Найз нөхөд, гэр бүлээрээ тоглох монгол тоглоомууд. Утсан дээрээ шууд тоглоно.">
+<meta property="og:url" content="https://kittera.com/">
+<meta property="og:image" content="https://meowfess.kittera.com/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="theme-color" content="#f6f5f2">
+<link rel="preload" href="fonts/golos-cyr.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:"Golos";font-style:normal;font-weight:400 900;font-display:swap;src:url(fonts/golos-cyr.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:"Golos";font-style:normal;font-weight:400 900;font-display:swap;src:url(fonts/golos-cyr-ext.woff2) format("woff2");unicode-range:U+0460-052F,U+1C80-1C88,U+20B4,U+2DE0-2DFF,U+A640-A69F,U+FE2E-FE2F}
+@font-face{font-family:"Golos";font-style:normal;font-weight:400 900;font-display:swap;src:url(fonts/golos-lat.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+:root{color-scheme:light;--bg:#f6f5f2;--card:#fff;--ink:#191919;--mut:#5c5a55;--line:#e2dfd8;--r:8px}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.55 "Golos",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;overflow-x:clip}
+a{color:inherit}
+.wrap{max-width:960px;margin:0 auto;padding:0 20px}
+.top{display:flex;align-items:center;justify-content:space-between;padding:20px 0}
+.brand{font-weight:700;font-size:17px;text-decoration:none;letter-spacing:-.01em}
+.intro{padding:28px 0 32px;max-width:640px}
+.intro h1{margin:0;font-size:clamp(26px,5.2vw,36px);line-height:1.2;font-weight:700;letter-spacing:-.015em}
+.intro p{margin:12px 0 0;font-size:17px;color:var(--mut)}
+.games{display:grid;gap:20px}
+.game{display:grid;background:var(--card);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.game-pic{display:block;background:#2b1b40}
+.game-pic img{display:block;width:100%;height:auto;aspect-ratio:552/420;object-fit:cover}
+.game-body{padding:20px 20px 22px;display:flex;flex-direction:column;gap:10px}
+.game-body h2{margin:0;font-size:24px;line-height:1.25;font-weight:700;letter-spacing:-.01em}
+.game-body p{margin:0;color:var(--mut)}
+.game-body .facts{color:var(--ink);font-weight:600}
+.game-body .decks{font-size:14px}
+.play{align-self:flex-start;display:inline-flex;align-items:center;justify-content:center;min-height:46px;margin-top:6px;padding:0 26px;border-radius:6px;background:var(--ink);color:#fff;font-weight:600;font-size:16px;text-decoration:none}
+.play:hover{background:#333}
+.play:focus-visible,.brand:focus-visible,.game-pic:focus-visible{outline:2px solid #257de0;outline-offset:3px}
+.more{margin:22px 0 0;color:var(--mut);font-size:15px}
+.foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 16px;margin-top:56px;padding:22px 0 30px;border-top:1px solid var(--line);color:var(--mut);font-size:14px}
+.foot .admin{color:var(--mut);padding:12px 0;margin:-12px 0}
+.foot .admin:hover{color:var(--ink)}
+@media (min-width:760px){
+  .game{grid-template-columns:1.15fr 1fr;align-items:center}
+  .game-body{padding:28px 30px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="./">Kittera</a>
+  </header>
+
+  <main>
+    <section class="intro">
+      <h1>Найз нөхөд, гэр бүлээрээ тоглох монгол тоглоомууд</h1>
+      <p>Линкээ нээгээд л утсан дээрээ тоглоно. Апп суулгах, бүртгүүлэх шаардлагагүй.</p>
+    </section>
+
+    <section class="games" aria-label="Тоглоомууд">
+      <article class="game">
+        <a class="game-pic" href="https://meowfess.kittera.com/" tabindex="-1" aria-hidden="true">
+          <img src="img/helchih.jpg" width="552" height="420" alt="">
+        </a>
+        <div class="game-body">
+          <h2>Meowfess</h2>
+          <p>Найзуудаасаа асуулт асуудаг тоглоом. Нэг утсыг ээлжлэн дамжуулж, асуултад хариулна, даалгавар биелүүлнэ.</p>
+          <p class="facts">2-16 хүн · 800 гаруй асуулт · Үнэгүй</p>
+          <p class="decks">Найзууд, Хамт олон, Хос, Гэр бүл, Халуун 18+</p>
+          <a class="play" href="https://meowfess.kittera.com/">Тоглох</a>
+        </div>
+      </article>
+    </section>
+
+    <p class="more">Шинэ тоглоом гарахаар энд нэмэгдэнэ.</p>
+  </main>
+
+  <footer class="foot"><span>© 2026 Kittera</span><a class="admin" href="admin/">Удирдлагын хэсэг</a></footer>
+</div>
+</body>
+</html>
