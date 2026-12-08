@@ -453,7 +453,7 @@ select,textarea{font:inherit}
     });
     function li(gr) {
       var who = gr.list.slice().reverse().map(function (a) {
-        return '<p class="who"><b>' + esc(a.name || 'Нэргүй') + ':</b>' + esc(a.a) + '</p>';
+        return '<p class="who"><b>' + esc(a.name || 'Нэргүй') + (a.email ? ' <span class="pm">' + esc(a.email) + '</span>' : '') + ':</b>' + esc(a.a) + '</p>';
       }).join('');
       return '<li><p class="q">' + esc(gr.q || 'Асуулт олдсонгүй') + '</p>' +
         '<span class="pm">' + (gr.test ? '<span class="chip">Туршилт</span>' : '') + 'Хос №' + esc(gr.cid) + ' · ' + esc(ubWhen(gr.at)) + '</span>' +
