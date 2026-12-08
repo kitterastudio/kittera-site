@@ -157,6 +157,11 @@ select,textarea{font:inherit}
   var GAMES = [{
     key: 'helchih', name: 'Meowfess', url: 'https://meowfess.kittera.com/',
     decks: { friends: 'Найзууд', new: 'Дөнгөж танилцсан', work: 'Хамт олон', couple: 'Хос', family: 'Гэр бүл', old: 'Хуучин найзууд', men: 'Эрчүүд', girls: 'Охид', hot: 'Халуун 18+', custom: 'Манай асуулт' }
+  }, {
+    key: 'twofess', name: 'Twofess', url: 'https://twofess.kittera.com/', decks: {},
+    noDecks: 'Багц байхгүй: бүх хос ижил дарааллаар өдөрт нэг асуулт авна.',
+    noLock: 'Түгжээтэй хэсэг одоогоор байхгүй.',
+    note: 'Энд нэг «бүлэг» = хос нэг өдөр апп-д ирсэн нь. «Дуусгасан» = тэр өдөр хоёулаа асуултад хариулсан. «Утас» = нэг хүний утас.'
   }];
 
   // Хаанаас ирсэн: тоглоомын SRC ангилал (тоглоом бүрт ижил). '' = хэмжүүр нэмэгдэхээс өмнөх тоглолт.
@@ -374,7 +379,7 @@ select,textarea{font:inherit}
 
   function decksHtml(g, s) {
     var keys = Object.keys(s.deckN).sort(function (a, b) { return s.deckN[b] - s.deckN[a]; });
-    if (!keys.length) return '<div class="panel"><h3>Сонгосон багц</h3><p class="sub">Тоглолт хараахан алга.</p></div>';
+    if (!keys.length) return '<div class="panel"><h3>Сонгосон багц</h3><p class="sub">' + esc(g.noDecks || 'Тоглолт хараахан алга.') + '</p></div>';
     var rows = keys.map(function (k) {
       var p = pct(s.deckN[k], s.groups);
       return '<tr><td>' + esc(g.decks[k] || k) + '</td><td class="n">' + fmt(s.deckN[k]) + '</td><td class="n">' + (p === null ? '·' : p + '%') + '</td></tr>';
@@ -402,7 +407,7 @@ select,textarea{font:inherit}
     }).join('');
     return '<div class="panel"><h3>Түгжээтэй багц</h3>' +
       (rows ? '<table><thead><tr><th>Багц</th><th class="n">Дарсан утас</th></tr></thead><tbody>' + rows + '</tbody></table>'
-            : '<p class="sub">Одоохондоо хэн ч дараагүй.</p>') +
+            : '<p class="sub">' + esc(g.noLock || 'Одоохондоо хэн ч дараагүй.') + '</p>') +
       '<dl><dt>Ядаж нэгийг дарсан утас</dt><dd>' + fmt(s.lockDevs) + '</dd><dt>Кодоор нээсэн утас</dt><dd>' + fmt(s.unlockDevs) + '</dd></dl>' +
       '<p class="hint">Төлбөртэй болгоход хэр олон хүн сонирхохыг энэ хэлнэ.</p></div>';
   }
@@ -439,6 +444,7 @@ select,textarea{font:inherit}
         tile('Дуусгасан тоглолт', finP === null ? '·' : finP + '%', fmt(s.finished) + ' / ' + fmt(s.groups) + ' бүлэг') +
       '</div>' +
       '<p class="hint">Таны хуваалцаагүй хүмүүс тоглож эхлэхэд «Өөр утас» өснө. Тоглоом өөрөө түгж байгаагийн шинж энэ.</p>' +
+      (g.note ? '<p class="hint">' + esc(g.note) + '</p>' : '') +
       chartHtml(s) + decksHtml(g, s) + '<div class="two">' + srcHtml(s) + lockHtml(g, s) + '</div>' + playHtml(s) +
       (s.testGames ? '<p class="hint">Туршилтын ' + fmt(s.testGames) + ' тоглолтыг тоолоогүй.</p>' : '') +
       '</section>';

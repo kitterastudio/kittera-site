@@ -14,7 +14,7 @@
 --   delete from games_admin_sessions;
 --
 -- ГАРААР ажиллуулна. Идемпотент.
--- Kittera-гийн сервер (2026-12-07-нөөс). Хэлчихийн db/helchih_plays.sql, db/helchih_community.sql-ийн ДАРАА:
+-- Kittera-гийн сервер (2026-12-07-нөөс). Хэлчихийн db/helchih_plays.sql, db/helchih_community.sql ба twofess репогийн db/twofess.sql-ийн ДАРАА:
 --   ssh -i ~/.ssh/kittera root@api.kittera.com 'cd /opt/games && docker compose exec -T db psql -U games -d games -v ON_ERROR_STOP=1' < db/games_admin.sql
 -- ═════════════════════════════════════════════════════════════════════════
 
@@ -218,6 +218,37 @@ begin
                from helchih_plays), '[]'::jsonb),
       'votes', coalesce((select jsonb_agg(jsonb_build_object('v', v, 'is_test', is_test)) from helchih_votes), '[]'::jsonb),
       'questions', coalesce((select jsonb_agg(jsonb_build_object('status', status, 'is_test', is_test)) from helchih_questions), '[]'::jsonb)
+    ),
+    -- Twofess: Meowfess-ийн plays-тэй ИЖИЛ хэлбэрт хувиргана. Нэг «бүлэг» = хос нэг өдөр (УБ) апп-д ирсэн нь
+    -- (хос үүсгэсэн, нэгдсэн эсвэл хариулсан). «Дуусгасан» = тэр өдөр хоёулаа нэг асуултад хариулсан. device = тэр өдөр эхэлж
+    -- ирсэн хүний утас, src = тэр хүн хаанаас ирсэн. Түгжээтэй контент байхгүй тул lock/unlock мөр гарахгүй.
+    'twofess', jsonb_build_object(
+      'plays', coalesce((
+        with ev as (
+          select m.couple_id cid, m.created_at at, m.id mid from tf_members m
+          union all
+          select a.couple_id, a.created_at, a.member_id from tf_answers a
+        ), sess as (
+          select cid, (at at time zone 'Asia/Ulaanbaatar')::date d, min(at) first_at,
+                 (array_agg(mid order by at))[1] first_mid
+            from ev group by 1, 2
+        ), fin as (
+          select couple_id cid, max(created_at) at from tf_answers group by couple_id, pos having count(*) >= 2
+        ), rows as (
+          select s.first_at at, 'start' kind, s.cid, s.d, m.device, m.src,
+                 (select count(*) from tf_members x where x.couple_id = s.cid and x.created_at <= s.first_at + interval '1 day')::int players,
+                 0 cards
+            from sess s join tf_members m on m.id = s.first_mid
+          union all
+          select f.at, 'end', f.cid, (f.at at time zone 'Asia/Ulaanbaatar')::date, '', '', 2, 1 from fin f
+        )
+        select jsonb_agg(jsonb_build_object(
+                 'id', r.cid, 'created_at', r.at, 'kind', r.kind, 'game', 'tf' || r.cid || 'd' || to_char(r.d, 'YYYYMMDD'),
+                 'device', r.device, 'decks', '[]'::jsonb, 'players', r.players, 'len', 0, 'cards', r.cards, 'ok', 0, 'no', 0,
+                 'is_test', c.is_test, 'src', r.src) order by r.at)
+          from rows r join tf_couples c on c.id = r.cid), '[]'::jsonb),
+      'votes', '[]'::jsonb,
+      'questions', '[]'::jsonb
     )
   ));
 end;
