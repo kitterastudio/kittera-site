@@ -1,0 +1,73 @@
+{
+ "changed_at": "2026-12-08 12:42",
+ "games": {
+  "meowfess": {
+   "repo": {
+    "state": "ok",
+    "why": "kitterastudio/helchih"
+   },
+   "cname": {
+    "state": "ok",
+    "why": "CNAME: meowfess.kittera.com"
+   },
+   "site": {
+    "state": "ok",
+    "why": "Нээгдэж байна."
+   },
+   "listed": {
+    "state": "ok",
+    "why": "kittera.com-д бий."
+   },
+   "admin": {
+    "state": "ok",
+    "why": "Админы статистикт бий."
+   },
+   "metrics": {
+    "state": "ok",
+    "why": "5 хэмжүүр бичигддэг."
+   },
+   "social": {
+    "state": "info",
+    "why": "Сошиал хаяг бүртгэгдээгүй."
+   },
+   "brand": {
+    "state": "bad",
+    "why": "Өөр брэндийн логотой: Лого анимэйшн: картууд, муур, «Meowfess» нэр"
+   }
+  },
+  "twofess": {
+   "repo": {
+    "state": "bad",
+    "why": "kitterastudio/twofess олдсонгүй: репо kitterastudio руу шилжээгүй эсвэл хаалттай."
+   },
+   "cname": {
+    "state": "unknown",
+    "why": "Репо олдохгүй тул CNAME шалгаж чадсангүй."
+   },
+   "site": {
+    "state": "ok",
+    "why": "Нээгдэж байна."
+   },
+   "listed": {
+    "state": "bad",
+    "why": "kittera.com-ын жагсаалтад алга."
+   },
+   "admin": {
+    "state": "ok",
+    "why": "Админы статистикт бий."
+   },
+   "metrics": {
+    "state": "bad",
+    "why": "5 хэмжүүр дутуу."
+   },
+   "social": {
+    "state": "info",
+    "why": "Сошиал хаяг бүртгэгдээгүй."
+   },
+   "brand": {
+    "state": "ok",
+    "why": "Материал бүр өөрийн логотой."
+   }
+  }
+ }
+}
