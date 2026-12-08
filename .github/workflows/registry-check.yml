@@ -1,0 +1,34 @@
+name: Бүтцийн бүртгэлийг шалгах
+# Өдөр бүр ба бүртгэл/сайт өөрчлөгдөх бүрд admin/registry.json-ийг бодит байдалтай тулгаж
+# admin/registry-status.json-ийг шинэчилнэ. Үр дүн өөрчлөгдөөгүй бол commit хийхгүй.
+on:
+  schedule:
+    - cron: '17 23 * * *'   # Улаанбаатарын цагаар 07:17
+  push:
+    branches: [main]
+    paths: ['admin/registry.json', 'index.html', 'admin/index.html', 'db/games_admin.sql', 'tools/registry_check.py']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: registry-check
+  cancel-in-progress: false
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Шалгах
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 tools/registry_check.py
+      - name: Өөрчлөгдсөн бол хадгалах
+        run: |
+          if git diff --quiet -- admin/registry-status.json && git ls-files --error-unmatch admin/registry-status.json >/dev/null 2>&1; then
+            echo "Өөрчлөлтгүй"; exit 0
+          fi
+          git config user.name "Kittera"
+          git config user.email "noreply@kittera.com"
+          git add admin/registry-status.json
+          git commit -m "Бүтцийн шалгалтын үр дүн шинэчлэгдэв"
+          git push

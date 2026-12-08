@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="mn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Бүтцийн зураглал · Kittera</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.png" type="image/png" sizes="96x96">
+<meta name="robots" content="noindex, nofollow">
+<link rel="preload" href="../fonts/golos-cyr.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+/* Зураглал admin/registry.json (бүртгэл) ба admin/registry-status.json (өдөр бүрийн автомат шалгалт)-аас зурагдана.
+   Энэ хуудсыг гараар засаж мэдээлэл нэмэхгүй: бүртгэлд нэм. */
+@font-face{font-family:"Golos";font-style:normal;font-weight:400 900;font-display:swap;src:url(../fonts/golos-cyr.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:"Golos";font-style:normal;font-weight:400 900;font-display:swap;src:url(../fonts/golos-cyr-ext.woff2) format("woff2");unicode-range:U+0460-052F,U+1C80-1C88,U+20B4,U+2DE0-2DFF,U+A640-A69F,U+FE2E-FE2F}
+@font-face{font-family:"Golos";font-style:normal;font-weight:400 900;font-display:swap;src:url(../fonts/golos-lat.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+:root{color-scheme:light dark;--bg:#f6f5f2;--card:#fff;--ink:#191919;--mut:#666;--line:#e2dfd8;--y:#FFC529;--bad:#c62f30;--info:#257de0;--ok:#1f8a5b;--r:8px}
+@media (prefers-color-scheme:dark){:root{--bg:#121212;--card:#191919;--ink:#efefef;--mut:#9c9c9c;--line:#2e2e2e;--bad:#eb6263;--info:#338ced;--ok:#3fb27f}}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 "Golos",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;overflow-x:clip}
+.wrap{max-width:960px;margin:0 auto;padding:0 20px 48px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:20px 0}
+.back{font-size:15px;color:var(--mut);text-decoration:none}.back:hover{color:var(--ink)}
+h1{margin:4px 0 0;font-size:clamp(24px,4.6vw,30px);line-height:1.2;font-weight:700}
+h2{margin:34px 0 12px;font-size:22px;font-weight:700}
+.sub{margin:6px 0 0;color:var(--mut);font-size:15px}
+.tree{display:grid;justify-items:center;margin-top:20px}
+.node{position:relative;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer;display:flex;gap:12px;align-items:center;min-height:70px}
+.node:hover{border-color:var(--mut)}.node:focus-visible{outline:2px solid var(--info);outline-offset:2px}
+.node[aria-pressed=true]{border:2px solid var(--ink)}
+.lg{width:44px;height:44px;flex:none}.lg svg{width:100%;height:100%}.lg:empty{display:none}
+.nt{font-weight:700;font-size:17px;line-height:1.2}.ns{font-size:13px;color:var(--mut);overflow-wrap:anywhere}
+.cnt{position:absolute;top:-9px;right:-9px;min-width:24px;height:24px;padding:0 6px;border-radius:12px;background:var(--bad);color:#fff;font-size:13px;font-weight:700;display:grid;place-items:center}
+.studio{width:100%;max-width:340px}.stem{width:2px;height:26px;background:var(--mut)}
+.games{width:100%;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:16px;position:relative;padding-top:26px}
+.games::before{content:"";position:absolute;top:0;left:12%;right:12%;height:2px;background:var(--mut)}
+.games>div{position:relative}.games>div::before{content:"";position:absolute;top:-26px;left:50%;width:2px;height:26px;background:var(--mut)}
+.add{border-style:dashed;cursor:default;color:var(--mut)}
+.infra{width:100%;margin-top:30px;border-top:1px dashed var(--line);padding-top:18px}
+.infra p{margin:0 0 10px;font-size:13px;color:var(--mut)}
+.irow{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px}
+.two{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;align-items:start}
+@media (min-width:820px){.two{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px 20px}
+.card h3{margin:0;font-size:24px;font-weight:700}.role{color:var(--mut);margin:4px 0 14px}
+.head{display:flex;gap:14px;align-items:center}.head .lg{width:56px;height:56px}
+dl{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr);gap:8px 16px;margin:0}
+dt{color:var(--mut);font-size:14px;padding-top:2px}dd{margin:0;overflow-wrap:anywhere}
+@media (max-width:560px){dl{grid-template-columns:minmax(0,1fr)}dt{padding-top:8px}}
+.sw{display:inline-flex;align-items:center;gap:6px;margin:0 10px 4px 0;font-size:13px;white-space:nowrap}
+.sw i{width:16px;height:16px;border-radius:4px;border:1px solid var(--line)}
+.chip{display:inline-block;border:1px solid var(--line);border-radius:6px;padding:0 7px;margin:0 6px 6px 0;font-size:14px}
+.st{display:flex;gap:10px;padding:8px 0;border-top:1px solid var(--line)}.st:first-child{border-top:0}
+.tag{flex:none;font-size:12px;font-weight:700;padding:1px 8px;border-radius:6px;height:fit-content;white-space:nowrap}
+.tag.ok{color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,transparent)}
+.tag.bad{color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,transparent)}
+.tag.info,.tag.try{color:var(--info);background:color-mix(in srgb,var(--info) 14%,transparent)}
+.tag.unknown{color:var(--mut);background:color-mix(in srgb,var(--mut) 14%,transparent)}
+.note{font-size:13px;color:var(--mut)}
+.issues{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.issues li{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--bad);border-radius:var(--r);padding:10px 12px}
+.issues li.info{border-left-color:var(--info)}.issues li.unknown{border-left-color:var(--mut)}
+.issues b{display:block}.issues span{color:var(--mut);font-size:14px}
+.issues button{all:unset;cursor:pointer;color:var(--info);font-size:14px;font-weight:600}
+.rules{margin:0;padding-left:20px}.rules li{margin:6px 0}
+.err{color:var(--bad)}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <header class="top"><a class="back" href="./">← Тоглоомын явц</a></header>
+ <h1>Бүтцийн зураглал</h1>
+ <p class="sub" id="sum">Ачаалж байна…</p>
+ <div class="tree" id="tree"></div>
+ <div class="two">
+  <div><h2>Дэлгэрэнгүй</h2><div class="card" id="card" aria-live="polite"></div></div>
+  <div><h2>Засах зүйл</h2><ul class="issues" id="issues"></ul></div>
+ </div>
+ <h2>Шинэ зүйл нэмэхийн өмнө</h2>
+ <ol class="rules">
+  <li>Материал бүр яг нэг брэндийнх. Файлын нэр брэндийн түлхүүрээр эхэлнэ: <code>kittera-…</code>, <code>meowfess-…</code>.</li>
+  <li>Студийн муурын лого зөвхөн Kittera-гийн материалд. Тоглоомд зөвхөн жижиг «Kittera-гийн тоглоом» тэмдэг байдлаар.</li>
+  <li>Тоглоомын репо бүр <code>kitterastudio</code> дор.</li>
+  <li>Шинэ тоглоом kittera.com-ын жагсаалт, админы статистикт эхний өдрөөс орж, 5 хэмжүүр бичнэ.</li>
+  <li>Шинэ тоглоом, сошиал хаяг, материалыг <code>admin/registry.json</code>-д нэмнэ. Энэ хуудас ба шалгалт өөрөө шинэчлэгдэнэ.</li>
+ </ol>
+</div>
+<script>
+(function () {
+ 'use strict';
+ var LOGO = {
+  kittera: '<svg viewBox="0 0 200 200" aria-hidden="true"><rect width="200" height="200" rx="46" fill="#FFC529"/><g transform="rotate(-9 100 104)"><path d="M100 166 C60 166 30 150 30 119 C30 99 37 86 47 77 L46 46 Q46 33 57 38 L84 59 Q100 54 116 59 L143 38 Q154 33 154 46 L153 77 C163 86 170 99 170 119 C170 150 140 166 100 166 Z" fill="#191919"/><path d="M54 49 L77 63 Q64 66 56 73 Z" fill="#FF9EB1"/><path d="M146 49 L123 63 Q136 66 144 73 Z" fill="#FF9EB1"/><path d="M60 121 Q72 107 84 121" fill="none" stroke="#FFC529" stroke-width="7.5" stroke-linecap="round"/><path d="M116 121 Q128 107 140 121" fill="none" stroke="#FFC529" stroke-width="7.5" stroke-linecap="round"/><ellipse cx="57" cy="138" rx="11" ry="6.5" fill="#FF8FA3"/><ellipse cx="143" cy="138" rx="11" ry="6.5" fill="#FF8FA3"/></g></svg>',
+  meowfess: '<svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="19" fill="#f2483c" transform="rotate(-7 32 32)"/><path fill="#fff" d="M18 19h28a3 3 0 0 1 3 3v17a3 3 0 0 1-3 3H29l-9.5 7v-7H18a3 3 0 0 1-3-3V22a3 3 0 0 1 3-3z"/></svg>',
+  twofess: '<svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#d9443a"/><circle cx="25" cy="32" r="11" fill="none" stroke="#fff" stroke-width="5"/><circle cx="39" cy="32" r="11" fill="none" stroke="#fff" stroke-width="5"/></svg>'
+ };
+ var NAMES = { repo: 'Репо', cname: 'Хаягийн тохиргоо', site: 'Сайт нээгдэх', listed: 'kittera.com жагсаалт', admin: 'Админы статистик', metrics: '5 хэмжүүр', social: 'Сошиал', brand: 'Материалын брэнд' };
+ var STATE = { ok: 'Зөв', bad: 'Засах', info: 'Мэдээлэл', unknown: 'Шалгаагүй', try: 'Туршилт' };
+ var $ = function (id) { return document.getElementById(id); };
+ function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+ function color(c) { return /^#[0-9a-f]{3,8}$/i.test(c) ? c : 'transparent'; }
+ var REG, ST = { games: {} }, sel = 'kittera';
+ try { if (location.hash.length > 1) sel = location.hash.slice(1); } catch (e) {}
+
+ function issues() {
+  var out = [];
+  REG.games.forEach(function (g) {
+   var c = ST.games[g.key] || {};
+   Object.keys(NAMES).forEach(function (k) {
+    var r = c[k]; if (r && r.state !== 'ok') out.push({ key: g.key, level: r.state, title: g.name + ': ' + NAMES[k], why: r.why });
+   });
+  });
+  var rank = { bad: 0, unknown: 1, info: 2 };
+  var r = function (x) { return x in rank ? rank[x] : 3; };
+  return out.sort(function (a, b) { return r(a.level) - r(b.level); });
+ }
+ function badCount(key) { var c = ST.games[key] || {}; return Object.keys(c).filter(function (k) { return c[k].state === 'bad'; }).length; }
+ function node(key, name, sub, logo) {
+  var n = badCount(key);
+  return '<button class="node" type="button" data-k="' + esc(key) + '" aria-pressed="' + (sel === key) + '"><span class="lg">' + (logo || '') + '</span><span><span class="nt">' + esc(name) + '</span><br><span class="ns">' + esc(sub) + '</span></span>' + (n ? '<span class="cnt" aria-label="' + n + ' засах зүйл">' + n + '</span>' : '') + '</button>';
+ }
+ function pick(k) { sel = k; try { history.replaceState(null, '', '#' + k); } catch (e) {} drawTree(); drawCard(); }
+ function drawTree() {
+  var s = REG.studio;
+  $('tree').innerHTML = '<div class="studio">' + node(s.key, s.name, s.domain, LOGO.kittera) + '</div><div class="stem"></div>' +
+   '<div class="games">' + REG.games.map(function (g) { return '<div>' + node(g.key, g.name, g.domain, LOGO[g.key]) + '</div>'; }).join('') +
+   '<div><div class="node add" aria-hidden="true"><span class="lg" style="display:grid;place-items:center;font-size:26px;font-weight:700">+</span><span><span class="nt">Дараагийн тоглоом</span><br><span class="ns">бүртгэлд нэмэхэд энд гарна</span></span></div></div></div>' +
+   '<div class="infra"><p>Бүгд хуваалцдаг дэд бүтэц</p><div class="irow">' + REG.infra.map(function (i) { return node(i.key, i.name, i.about, ''); }).join('') + '</div></div>';
+  Array.prototype.forEach.call($('tree').querySelectorAll('.node[data-k]'), function (b) { b.addEventListener('click', function () { pick(b.getAttribute('data-k')); }); });
+ }
+ function chips(a) { return a && a.length ? a.map(function (x) { return '<span class="chip">' + esc(x) + '</span>'; }).join('') : '<span class="note">алга</span>'; }
+ function drawCard() {
+  var inf = REG.infra.filter(function (i) { return i.key === sel; })[0];
+  if (inf) { $('card').innerHTML = '<h3>' + esc(inf.name) + '</h3><p class="role">Дэд бүтэц</p><dl><dt>Юу вэ</dt><dd>' + esc(inf.about) + '</dd><dt>Хэн ашигладаг</dt><dd>' + esc(inf.uses) + '</dd></dl>'; return; }
+  var b = [REG.studio].concat(REG.games).filter(function (x) { return x.key === sel; })[0];
+  if (!b) { sel = 'kittera'; return drawCard(); }
+  var c = ST.games[b.key];
+  var checks = c ? Object.keys(NAMES).filter(function (k) { return c[k]; }).map(function (k) { return '<div class="st"><span class="tag ' + esc(c[k].state) + '">' + esc(STATE[c[k].state] || c[k].state) + '</span><span><b>' + esc(NAMES[k]) + '</b><br><span class="note">' + esc(c[k].why) + '</span></span></div>'; }).join('') : '';
+  var mats = (b.materials || []).length ? b.materials.map(function (m) { return '<div class="st"><span class="tag ' + esc(m.status) + '">' + esc(STATE[m.status] || m.status) + '</span><span>' + esc(m.name) + '<br><span class="note">' + esc(m.file) + ' · ' + esc(m.store || '') + '</span></span></div>'; }).join('') : '<span class="note">Одоогоор алга</span>';
+  $('card').innerHTML = '<div class="head"><span class="lg">' + (LOGO[b.key] || '') + '</span><h3>' + esc(b.name) + '</h3></div><p class="role">' + esc(b.role) + '</p><dl>' +
+   '<dt>Хаяг</dt><dd>' + esc(b.domain) + '</dd><dt>Репо</dt><dd>' + esc(b.repo) + '</dd>' +
+   (b.internal ? '<dt>Дотоод нэр</dt><dd>' + esc(b.internal) + '</dd>' : '') +
+   '<dt>Лого</dt><dd>' + esc(b.logo) + '</dd>' +
+   '<dt>Өнгө</dt><dd>' + (b.colors || []).map(function (x) { return '<span class="sw"><i style="background:' + color(x) + '"></i>' + esc(x) + '</span>'; }).join('') + '</dd>' +
+   '<dt>Үсгийн фонт</dt><dd>' + esc(b.font) + '</dd><dt>Сошиал</dt><dd>' + chips(b.social) + '</dd>' +
+   '<dt>Сервер дэх өгөгдөл</dt><dd>' + chips(b.data) + '</dd>' +
+   ((b.notes || []).length ? '<dt>Тэмдэглэл</dt><dd>' + b.notes.map(esc).join('<br>') + '</dd>' : '') +
+   '<dt>Материал</dt><dd>' + mats + '</dd>' +
+   (checks ? '<dt>Автомат шалгалт</dt><dd>' + checks + '</dd>' : '') + '</dl>';
+ }
+ function drawIssues() {
+  var list = issues();
+  $('issues').innerHTML = list.length ? list.map(function (i) { return '<li class="' + esc(i.level) + '"><b>' + esc(i.title) + '</b><span>' + esc(i.why) + '</span><br><button type="button" data-k="' + esc(i.key) + '">Харах</button></li>'; }).join('') : '<li class="info"><b>Засах зүйл алга</b></li>';
+  Array.prototype.forEach.call($('issues').querySelectorAll('button'), function (b) { b.addEventListener('click', function () { pick(b.getAttribute('data-k')); $('card').scrollIntoView({ behavior: 'smooth', block: 'start' }); }); });
+  var bad = list.filter(function (i) { return i.level === 'bad'; }).length;
+  $('sum').textContent = '1 студи · ' + REG.games.length + ' тоглоом · ' + REG.infra.length + ' дэд бүтэц · ' + bad + ' засах зүйл · ' +
+   (ST.changed_at ? 'шалгалтын үр дүн өөрчлөгдсөн: ' + ST.changed_at : 'автомат шалгалт хараахан ажиллаагүй');
+ }
+ function get(url) { return fetch(url + '?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }); }
+ get('registry.json').then(function (reg) {
+  REG = reg;
+  return get('registry-status.json').then(function (st) { ST = st && st.games ? st : ST; }, function () {});
+ }).then(function () { drawTree(); drawCard(); drawIssues(); }, function () {
+  $('sum').innerHTML = '<span class="err">Бүртгэлийг уншиж чадсангүй. Хуудсыг дахин ачаална уу.</span>';
+ });
+ window.addEventListener('hashchange', function () { var h = location.hash.slice(1); if (REG && h && h !== sel) pick(h); });
+})();
+</script>
+</body>
+</html>

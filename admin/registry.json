@@ -1,0 +1,45 @@
+{
+ "_readme": "Kittera-гийн бүтцийн бүртгэл. Ганц эх сурвалж: admin/structure.html үүнээс зурагдана, tools/registry_check.py үүнийг бодит байдалтай тулгана. Шинэ тоглоом, сошиал хаяг, материал нэмэхдээ ЗӨВХӨН энд нэм.",
+ "studio": {
+  "key": "kittera", "name": "Kittera", "role": "Студи. Монгол тоглоомуудын бие даасан брэнд.",
+  "domain": "kittera.com", "repo": "kitterastudio/kittera-site",
+  "logo": "Шар дэвсгэр дээрх хар муур", "logo_file": "icon.svg",
+  "colors": ["#FFC529", "#191919", "#FF9EB1"], "font": "Golos Text",
+  "social": ["facebook.com/kitterastudio", "instagram.com/kitterastudio", "tiktok.com/@kitterastudio", "youtube.com/@kitterastudio"],
+  "data": ["games_admin", "games_admin_sessions", "games_admin_fails"],
+  "notes": ["kittera.com/admin: удирдлагын хэсэг"],
+  "materials": []
+ },
+ "games": [
+  {
+   "key": "meowfess", "name": "Meowfess", "role": "Тоглоом. Найзуудаасаа асуулт асуудаг үдэшлэгийн тоглоом.",
+   "internal": "helchih", "domain": "meowfess.kittera.com", "repo": "kitterastudio/helchih",
+   "logo": "Улаан ярианы дүрс", "colors": ["#f2483c", "#3b67f5", "#8452f2", "#0c9e86", "#ea7d12", "#160e20"], "font": "Montserrat",
+   "metrics": ["device", "start_end", "src", "lock_unlock", "group"],
+   "social": [],
+   "data": ["helchih_plays", "helchih_votes", "helchih_questions"],
+   "notes": ["Claude дээр ижил хуулбар (artifact) бий: нэгийг засвал нөгөөг", "Асуулт шалгагч: tools/helchih_moderate.py"],
+   "materials": [
+    {"name": "Reels жишээ: хамт олон, хос, найзууд", "file": "meowfess-work.mp4, meowfess-couple.mp4, meowfess-friends.mp4", "brand": "meowfess", "logo": "meowfess", "status": "try", "store": "Claude сессийн түр хавтас, хадгалагдаагүй"},
+    {"name": "Лого анимэйшн: картууд дэлгэгдэж ярианы дүрс болно", "file": "meowfess-logo.mp4", "brand": "meowfess", "logo": "meowfess", "status": "ok", "store": "Claude сессийн түр хавтас, хадгалагдаагүй"},
+    {"name": "Лого анимэйшн: картууд, муур, «Meowfess» нэр", "file": "meowfess-logo-cat.mp4", "brand": "meowfess", "logo": "kittera", "status": "bad", "store": "Claude сессийн түр хавтас, хадгалагдаагүй"}
+   ]
+  },
+  {
+   "key": "twofess", "name": "Twofess", "role": "Тоглоом. Хосуудын өдөр бүрийн асуулт.",
+   "domain": "twofess.kittera.com", "repo": "kitterastudio/twofess",
+   "logo": "Улаан дээр хоёр цагираг", "colors": ["#d9443a", "#b8352c", "#f7f2ee", "#1f1a17"], "font": "Golos",
+   "metrics": [],
+   "social": [],
+   "data": ["tf_couples", "tf_members", "tf_questions", "tf_answers", "tf_hits"],
+   "notes": ["Репо одоогоор kitterastudio дор биш: шилжүүлэх ёстой"],
+   "materials": []
+  }
+ ],
+ "infra": [
+  {"key": "server", "name": "Тоглоомын сервер", "about": "api.kittera.com · /opt/games · Postgres, PostgREST, Caddy", "uses": "Бүх тоглоом, админ"},
+  {"key": "pages", "name": "GitHub Pages", "about": "Сайт бүр өөрийн репогоос", "uses": "kittera.com, тоглоомын дэд хаягууд"},
+  {"key": "dns", "name": "Домэйн", "about": "Porkbun · kittera.com, дэд хаяг бүр CNAME", "uses": "Бүх хаяг"},
+  {"key": "backup", "name": "Хуулбар ба хяналт", "about": "Өдөр бүр хуулбар, 5 минут тутам шалгалт", "uses": "Сервер"}
+ ]
+}
