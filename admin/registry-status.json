@@ -1,5 +1,5 @@
 {
- "changed_at": "2026-12-08 12:42",
+ "changed_at": "2026-12-08 12:51",
  "games": {
   "meowfess": {
    "repo": {
@@ -49,8 +49,8 @@
     "why": "Нээгдэж байна."
    },
    "listed": {
-    "state": "bad",
-    "why": "kittera.com-ын жагсаалтад алга."
+    "state": "ok",
+    "why": "kittera.com-д бий."
    },
    "admin": {
     "state": "ok",
