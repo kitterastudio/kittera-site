@@ -45,9 +45,15 @@ CEO-гийн зорилго: бүх сувагт reels, хандалт ба сэ
   Сэдвийн оноо = 0.5 × үзэлт/медиан + 0.5 × оролцоо/медиан (3-аар таглана), 3 постын prior, жин = оноо² (0.3–3), 20% санамсаргүй.
 - ⛔ Сэтгэгдэлд автоматаар хариулахгүй. Сэтгэгдлээс зөвхөн бичвэр хадгална (нэр, профайл БИШ).
 - ⛔ Түгжээтэй ба 18+ багцын асуулт постод гарахгүй: Meowfess-ийн нийтийн хуудаснаас зөвхөн үнэгүй багц, 3-р түвшин хасагдана.
-- Суваг: Facebook, Instagram = серверийн `/opt/games/mkt.env` (FB_PAGE_ID, FB_PAGE_TOKEN, IG_USER_ID). Хоосон бол нийтлэхгүй,
-  ноорог бэлдсээр. publish ажил холбогдсон эсэхийг `mkt_settings.ready`-д бичдэг (удирдлагын хуудас тэндээс уншина).
-  TikTok, YouTube = удирдлагаас видео татаж гараар (API-д платформын аудит хэрэгтэй).
+- Суваг (бүгд серверийн `/opt/games/mkt.env`, 600; хоосон бол тэр сувагт нийтлэхгүй, ноорог бэлдсээр):
+  · Facebook + Instagram: FB_PAGE_ID, FB_PAGE_TOKEN, IG_USER_ID. Meta апп «Kittera» (Live), хуудас ба @kitterastudio нь
+    «Kittera» бизнес бүртгэлд (Чимун-тай ХОЛБООГҮЙ). ⚠ Page token-ы дата хандалт ≈2027-03-08-нд дуусна: дахин зөвшөөрүүлэх.
+  · YouTube Shorts: YT_CLIENT_ID, YT_CLIENT_SECRET, YT_REFRESH_TOKEN. Google Cloud төсөл «kittera» (hello@kittera.com),
+    OAuth Internal тул refresh token дуусахгүй. Аудит хэрэггүй, видео нийтэд гарна. Өдөрт 100 upload хүртэл.
+  · TikTok = ГАРААР (CEO 2026-12-08): аудитгүй апп зөвхөн өөртөө харагдах пост нийтэлдэг, өөрийн бүртгэлийн хэрэгсэл аудитад
+    зөвшөөрөгддөггүй. Удирдлагаас видео татаж утаснаас оруулна.
+  publish ажил холбогдсон сувгийг `mkt_settings.ready`-д бичдэг (удирдлагын хуудас тэндээс уншина). Шинэ суваг = `CHANNELS`,
+  `PUBLISHERS`, pull-ийн жагсаалт, `mkt_settings.channels` өгөгдмөл, удирдлагын `CH`.
 - Засвар: энд засаад `scp mkt/*.py` → `/opt/games/mkt/`, `docker compose build mkt`, `~/.kittera/games-server/mkt/`-д хуулбар.
   Шалгах: `python3 mkt/mkt.py selftest`. Видеог дахин угсрах: `docker compose run --rm -T mkt python mkt.py rerender <id…>`.
 - Хуулбар: `backup.sh` нь `mkt.env`-ийг (600) ба `mkt/`, `mkt-run.sh`-ийг хамт хадгална.

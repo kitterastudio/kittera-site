@@ -473,7 +473,7 @@ select,textarea{font:inherit}
 
   // ─────────────── Маркетинг (db/marketing.sql, mkt/mkt.py) ───────────────
   var MEDIA = 'https://api.kittera.com';
-  var CH = { facebook: 'Facebook', instagram: 'Instagram' };
+  var CH = { facebook: 'Facebook', instagram: 'Instagram', youtube: 'YouTube' };
   var ST = { draft: 'Ноорог', approved: 'Батлагдсан', rejected: 'Татгалзсан', publishing: 'Нийтэлж байна', published: 'Нийтлэгдсэн', failed: 'Нийтэлж чадсангүй' };
   var CAT = { question: 'Асуулт', praise: 'Магтаал', complaint: 'Гомдол', idea: 'Санал', other: 'Бусад', spam: 'Спам' };
   var MK_WHY = {
@@ -496,14 +496,14 @@ select,textarea{font:inherit}
       : auto === null ? 'Ноорог бүрийг та батална. Батлаагүй пост нийтлэгдэхгүй.'
       : auto > now ? ubIso(auto).slice(0, 10) + ' хүртэл ноорог бүрийг та батална. Түүнээс хойш товлосон цагтаа өөрөө нийтлэгдэнэ.'
       : 'Автомат: ноорог товлосон цагтаа өөрөө нийтлэгдэнэ. Хүсвэл түүнээс өмнө татгалзана.';
-    var chans = ['facebook', 'instagram'].map(function (c) {
+    var chans = Object.keys(CH).map(function (c) {
       return '<li><span class="dot' + (rd[c] ? ' on' : '') + '"></span>' + CH[c] + ' · ' + (rd[c] ? 'холбогдсон' : 'холбогдоогүй') + '</li>';
-    }).join('') + '<li><span class="dot man"></span>TikTok, YouTube · видеог татаж гараар оруулна</li>';
+    }).join('') + '<li><span class="dot man"></span>TikTok · видеог татаж гараар оруулна</li>';
     var perDay = [0, 1, 2, 3].map(function (n) { return '<option value="' + n + '"' + (n === st.per_day ? ' selected' : '') + '>' + (n ? 'Өдөрт ' + n : 'Ноорог бэлдэхгүй') + '</option>'; }).join('');
     var hours = []; for (var h = 7; h <= 23; h++) hours.push('<option value="' + h + '"' + (h === st.post_hour ? ' selected' : '') + '>' + (h < 10 ? '0' : '') + h + ':00</option>');
     return '<div class="mk-top">' +
       '<div class="panel"><h3>Сувгууд</h3><ul class="chans">' + chans + '</ul>' +
-        (rd.facebook || rd.instagram ? '' : '<p class="hint">Сувгийг холбох хүртэл ноорог бэлдсээр байна, нийтлэгдэхгүй. Видеог татаж гараар оруулж болно.</p>') +
+        (rd.facebook || rd.instagram || rd.youtube ? '' : '<p class="hint">Сувгийг холбох хүртэл ноорог бэлдсээр байна, нийтлэгдэхгүй. Видеог татаж гараар оруулж болно.</p>') +
       '</div>' +
       '<div class="panel"><h3>Горим</h3><p class="mode">' + esc(mode) + '</p>' +
         '<button class="btn btn-quiet" type="button" data-mk="pause">' + (st.paused ? 'Үргэлжлүүлэх' : 'Түр зогсоох') + '</button>' +

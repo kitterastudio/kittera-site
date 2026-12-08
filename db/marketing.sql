@@ -21,7 +21,7 @@ create table if not exists mkt_settings (
   auto_from   timestamptz,                 -- энэ мөчөөс хойш ноорог батлалгүйгээр нийтлэгдэнэ; null = үргэлж батална
   per_day     integer not null default 1,
   post_hour   integer not null default 20, -- Улаанбаатарын цаг
-  channels    text[]  not null default '{facebook,instagram}',
+  channels    text[]  not null default '{facebook,instagram,youtube}',
   games       text[]  not null default '{meowfess,twofess}',
   updated_at  timestamptz not null default now(),
   constraint mkt_settings_one check (id = 1),
@@ -30,6 +30,8 @@ create table if not exists mkt_settings (
 );
 -- Аль суваг холбогдсоныг publish ажил 10 минут тутам бичнэ (токен DB-д биш, mkt.env-д байдаг тул удирдлагын хуудас эндээс мэднэ).
 alter table mkt_settings add column if not exists ready jsonb not null default '{}'::jsonb;
+-- YouTube Shorts (2026-12-08): суваг холбогдмогц (mkt.env YT_*) нийтлэгдэнэ.
+update mkt_settings set channels = array_append(channels, 'youtube') where id = 1 and not ('youtube' = any(channels));
 -- Эхний 14 хоног батлуулна (CEO 2026-12-08), дараа нь бүрэн автомат.
 insert into mkt_settings (id, auto_from) values (1, now() + interval '14 days') on conflict (id) do nothing;
 

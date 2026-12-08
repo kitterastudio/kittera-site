@@ -193,14 +193,22 @@ COPY_SCHEMA = {
 }
 
 
+CHANNELS = ('facebook', 'instagram', 'youtube')
+
+
 def fb_tokens():
     return {
         'page': os.environ.get('FB_PAGE_ID', ''), 'token': os.environ.get('FB_PAGE_TOKEN', ''),
         'ig': os.environ.get('IG_USER_ID', ''),
+        # YouTube: Kittera-гийн Google Cloud апп (OAuth client) + @kitterastudio сувгийн refresh token.
+        'yt_id': os.environ.get('YT_CLIENT_ID', ''), 'yt_secret': os.environ.get('YT_CLIENT_SECRET', ''),
+        'yt_refresh': os.environ.get('YT_REFRESH_TOKEN', ''),
     }
 
 
 def channel_ready(ch, tk):
+    if ch == 'youtube':
+        return bool(tk['yt_id'] and tk['yt_secret'] and tk['yt_refresh'])
     return bool(tk['token'] and (tk['page'] if ch == 'facebook' else tk['ig'] if ch == 'instagram' else False))
 
 
@@ -432,11 +440,69 @@ def publish_instagram(p, tk):
     return {'id': mid, 'url': url}
 
 
+_YT_ACCESS = {}
+
+
+def yt_access(tk):
+    """Refresh token-оос 1 цагийн access token (процесс дотор нэг удаа)."""
+    import requests
+    if _YT_ACCESS.get('tok') and _YT_ACCESS['exp'] > time.time() + 60:
+        return _YT_ACCESS['tok']
+    r = requests.post('https://oauth2.googleapis.com/token', data={
+        'client_id': tk['yt_id'], 'client_secret': tk['yt_secret'],
+        'refresh_token': tk['yt_refresh'], 'grant_type': 'refresh_token'}, timeout=30)
+    js = r.json() if r.content else {}
+    if r.status_code >= 400 or 'access_token' not in js:
+        raise RuntimeError(f"YouTube токен {r.status_code}: {js.get('error_description') or js.get('error') or r.text[:150]}")
+    _YT_ACCESS.update(tok=js['access_token'], exp=time.time() + int(js.get('expires_in', 3600)))
+    return js['access_token']
+
+
+def yt_api(method, path, tk, **kw):
+    import requests
+    r = requests.request(method, 'https://www.googleapis.com/' + path,
+                         headers={'Authorization': 'Bearer ' + yt_access(tk), **kw.pop('headers', {})}, timeout=120, **kw)
+    if r.status_code >= 400:
+        try:
+            msg = r.json()['error']['message']
+        except Exception:
+            msg = r.text[:200]
+        raise RuntimeError(f'YouTube {r.status_code}: {msg}')
+    return r
+
+
+def yt_title(hook, game):
+    """Shorts-ийн гарчиг: дэгээ бичвэр + тоглоомын нэр (100 тэмдэгт хүртэл)."""
+    name = {'meowfess': 'Meowfess', 'twofess': 'Twofess'}.get(game, 'Kittera')
+    t = clean_text(hook, 80).rstrip('.!?')
+    return f'{t} · {name} #shorts'[:100]
+
+
+def publish_youtube(p, tk):
+    """YouTube Shorts: босоо, 3 минутаас богино видео өөрөө Shorts болно. Нийтэд нээлттэй, хүүхдэд зориулаагүй."""
+    meta = {
+        'snippet': {'title': yt_title(p['hook'], p['game']), 'description': p['caption'][:4900],
+                    'categoryId': '20', 'defaultLanguage': 'mn', 'defaultAudioLanguage': 'mn'},
+        'status': {'privacyStatus': 'public', 'selfDeclaredMadeForKids': False},
+    }
+    data = open(p['video'], 'rb').read()  # /media/reels/<id>.mp4 (контейнерт ижил замаар)
+    start = yt_api('POST', 'upload/youtube/v3/videos?uploadType=resumable&part=snippet,status', tk,
+                   headers={'Content-Type': 'application/json; charset=UTF-8', 'X-Upload-Content-Type': 'video/mp4',
+                            'X-Upload-Content-Length': str(len(data))}, data=json.dumps(meta))
+    up = yt_api('PUT', start.headers['Location'].split('https://www.googleapis.com/', 1)[1], tk,
+                headers={'Content-Type': 'video/mp4'}, data=data).json()
+    vid = up['id']
+    return {'id': vid, 'url': f'https://youtube.com/shorts/{vid}'}
+
+
+PUBLISHERS = {'facebook': publish_facebook, 'instagram': publish_instagram, 'youtube': publish_youtube}
+
+
 def cmd_publish():
     con = db()
     st = con.execute('select * from mkt_settings where id = 1').fetchone()
     tk = fb_tokens()
-    ready = {c: channel_ready(c, tk) for c in ('facebook', 'instagram')}
+    ready = {c: channel_ready(c, tk) for c in CHANNELS}
     if ready != {k: st['ready'].get(k) for k in ready}:
         con.execute('update mkt_settings set ready = %s where id = 1', (json.dumps(ready),))
     if st['paused']:
@@ -464,7 +530,7 @@ def cmd_publish():
                 ok += 1
                 continue
             try:
-                res[ch] = (publish_facebook if ch == 'facebook' else publish_instagram)(p, tk)
+                res[ch] = PUBLISHERS[ch](p, tk)
                 res[ch]['at'] = dt.datetime.now(dt.timezone.utc).isoformat()
                 ok += 1
                 log('нийтлэв', p['id'], ch, res[ch].get('url', ''))
@@ -546,6 +612,25 @@ def pull_instagram(con, p, mid, tk):
         pass
 
 
+def pull_youtube(con, p, vid, tk):
+    js = yt_api('GET', 'youtube/v3/videos', tk, params={'part': 'statistics', 'id': vid}).json()
+    st = ((js.get('items') or [{}])[0]).get('statistics') or {}
+    num = lambda k: int(st[k]) if st.get(k) not in (None, '') else None
+    save_metrics(con, p['id'], 'youtube', dict(views=num('viewCount'), reach=None, likes=num('likeCount'),
+                                                comments=num('commentCount'), shares=None, saves=None, avg_watch_s=None))
+    try:
+        cs = yt_api('GET', 'youtube/v3/commentThreads', tk,
+                    params={'part': 'snippet', 'videoId': vid, 'maxResults': 100, 'textFormat': 'plainText'}).json()
+        for c in cs.get('items', []):
+            s = ((c.get('snippet') or {}).get('topLevelComment') or {}).get('snippet') or {}
+            if s.get('textOriginal'):
+                con.execute('insert into mkt_comments (id, post_id, channel, created_at, text) values (%s,%s,%s,%s,%s) '
+                            'on conflict (id) do nothing', ('youtube:' + c['id'], p['id'], 'youtube',
+                                                            s.get('publishedAt'), s['textOriginal'][:2000]))
+    except Exception:
+        pass
+
+
 def save_metrics(con, pid, ch, row):
     if all(v is None for v in row.values()):
         return
@@ -561,15 +646,18 @@ def save_metrics(con, pid, ch, row):
 def cmd_pull():
     con = db()
     tk = fb_tokens()
-    if not tk['token']:
+    if not any(channel_ready(c, tk) for c in CHANNELS):
         return
+    pullers = {'facebook': pull_facebook, 'instagram': pull_instagram, 'youtube': pull_youtube}
     posts = con.execute("select * from mkt_posts where status = 'published' and published_at > now() - interval '30 days'").fetchall()
     for p in posts:
         ch = p['channels'] or {}
-        if (ch.get('facebook') or {}).get('id'):
-            pull_facebook(con, p, ch['facebook']['id'], tk)
-        if (ch.get('instagram') or {}).get('id'):
-            pull_instagram(con, p, ch['instagram']['id'], tk)
+        for name, fn in pullers.items():
+            if (ch.get(name) or {}).get('id') and channel_ready(name, tk):
+                try:
+                    fn(con, p, ch[name]['id'], tk)
+                except Exception as e:
+                    log('хандалт татаж чадсангүй', p['id'], name, e)
     log('хандалт татав', len(posts))
 
 
@@ -695,6 +783,11 @@ def cmd_selftest():
     assert picks.count('a') > picks.count('b') * 4, picks.count('a')
     assert pick_theme([('a', 1), ('b', 1)], 'a', 0.0, r) == 'b'
     assert parse_json('```json\n{"hook": "x"}\n```') == {'hook': 'x'}
+    t = yt_title('Хүүхэдтэйгээ үлгэр зохиоё!', 'meowfess')
+    assert t == 'Хүүхэдтэйгээ үлгэр зохиоё · Meowfess #shorts' and len(t) <= 100, t
+    assert len(yt_title('ү' * 300, 'twofess')) <= 100
+    tk = {'token': '', 'page': '', 'ig': '', 'yt_id': 'a', 'yt_secret': 'b', 'yt_refresh': 'c'}
+    assert channel_ready('youtube', tk) and not channel_ready('facebook', tk) and set(PUBLISHERS) == set(CHANNELS)
     print('selftest OK')
 
 
