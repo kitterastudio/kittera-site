@@ -262,11 +262,12 @@ begin
                    jsonb_build_object(
                      'id', c.id, 'is_test', c.is_test, 'at', c.created_at, 'ended_at', c.ended_at,
                      'ended_by', (select e.name from tf_members e where e.id = c.ended_by),
-                     'day', c.cur + 1, 'streak', k.streak, 'best', k.best,
+                     'day', c.cur + 1, 'streak', k.streak, 'best', k.best, 'anniv', c.anniv,
                      'members', coalesce((select jsonb_agg(jsonb_build_object(
                          'id', m.id, 'name', m.name, 'email', coalesce(m.email, m.email_hint), 'at', m.created_at, 'seen', m.last_seen,
                          'n', (select count(*) from tf_answers a where a.member_id = m.id),
                          'push', exists (select 1 from tf_push p where p.member_id = m.id),
+                         'google', exists (select 1 from tf_identities i where i.member_id = m.id),
                          'moved_cid', (select n.couple_id from tf_members n where n.id = m.moved_to),
                          'from_cid', (select o.couple_id from tf_members o where o.moved_to = m.id order by o.id desc limit 1)
                        ) order by m.created_at, m.id) from tf_members m where m.couple_id = c.id), '[]'::jsonb),
@@ -274,7 +275,33 @@ begin
                          from (select a.pos, jsonb_agg(jsonb_build_object('mid', a.member_id, 'a', a.a, 'at', a.created_at)
                                                        order by a.created_at) a
                                  from tf_answers a where a.couple_id = c.id group by a.pos) h
-                         left join tf_questions q on q.pos = h.pos), '[]'::jsonb)
+                         left join tf_questions q on q.pos = h.pos), '[]'::jsonb),
+                     -- Тоглох, хамтдаа (CEO 2026-12-08 «админд тоглоомын хариулт»): багц, «Хайртаа таа», хайрын хэлний тест,
+                     -- болзооны санаа, сэтгэгдэл, сэтгэл хөдлөл. Санаа, тестийн ангилал Twofess апп-д (энд дугаар, түүхий сонголт л).
+                     'packs', coalesce((select jsonb_agg(jsonb_build_object('pack', g.pack, 'title', pk.title, 'emoji', pk.emoji,
+                                                                            'n', g.n, 'q', pq.q, 'a', g.a) order by g.last desc)
+                         from (select pa.pack, pa.n, max(pa.created_at) last,
+                                      jsonb_agg(jsonb_build_object('mid', pa.member_id, 'a', pa.a, 'at', pa.created_at) order by pa.created_at) a
+                                 from tf_pack_a pa where pa.couple_id = c.id group by pa.pack, pa.n) g
+                         left join tf_packs pk on pk.id = g.pack
+                         left join tf_pack_q pq on pq.pack = g.pack and pq.n = g.n), '[]'::jsonb),
+                     'quiz', coalesce((select jsonb_agg(jsonb_build_object('n', g.n, 'q', qq.q, 'opts', qq.opts, 'a', g.a) order by g.last desc)
+                         from (select qa.n, max(qa.created_at) last,
+                                      jsonb_agg(jsonb_build_object('mid', qa.member_id, 'self', qa.self, 'guess', qa.guess, 'at', qa.created_at)
+                                                order by qa.created_at) a
+                                 from tf_quiz_a qa where qa.couple_id = c.id group by qa.n) g
+                         left join tf_quiz_q qq on qq.n = g.n), '[]'::jsonb),
+                     'tests', coalesce((select jsonb_agg(jsonb_build_object('mid', ta.member_id, 'test', ta.test, 'ans', ta.ans, 'at', ta.created_at)
+                                                         order by ta.created_at) from tf_test_a ta where ta.couple_id = c.id), '[]'::jsonb),
+                     'dates', coalesce((select jsonb_agg(jsonb_build_object('idea', d.idea, 'mids', d.mids, 'at', d.last,
+                                                         'done', exists (select 1 from tf_dates_done x where x.couple_id = c.id and x.idea = d.idea))
+                                                         order by d.last desc)
+                         from (select td.idea, jsonb_agg(td.member_id order by td.created_at) mids, max(td.created_at) last
+                                 from tf_dates td where td.couple_id = c.id group by td.idea) d), '[]'::jsonb),
+                     'comments', coalesce((select jsonb_agg(jsonb_build_object('k', cm.k, 'mid', cm.member_id, 'body', cm.body, 'at', cm.created_at)
+                                                            order by cm.id) from tf_comments cm where cm.couple_id = c.id), '[]'::jsonb),
+                     'reacts', coalesce((select jsonb_agg(jsonb_build_object('k', r.k, 'mid', r.member_id, 'emoji', r.emoji, 'at', r.created_at)
+                                                          order by r.created_at) from tf_reacts r where r.couple_id = c.id), '[]'::jsonb)
                    ) j
               from tf_couples c cross join lateral tf_streak(c.id) k
              order by 1 desc

@@ -153,6 +153,9 @@ select,textarea{font:inherit}
 .mail{display:block;font-size:14px;overflow-wrap:anywhere}
 .cp-link{white-space:nowrap}
 .cp-mem .pm{display:block}
+.cp-body .cmt{margin:4px 0 0 14px;font-size:13px;color:var(--mut);overflow-wrap:anywhere}
+.cp-body .cmt b{color:var(--ink);font-weight:600}
+.cp-body .ok{color:var(--ok);font-weight:600}
 .cp-test>summary{font-weight:600}
 .cmts p{margin:4px 0 0;overflow-wrap:anywhere}
 .report{margin:0;white-space:pre-wrap;font-size:15px}
@@ -476,7 +479,71 @@ select,textarea{font:inherit}
     if (c.ended_at) t = Math.max(t, Date.parse(c.ended_at) || 0);
     (c.members || []).forEach(function (m) { t = Math.max(t, Date.parse(m.at) || 0); });
     (c.history || []).forEach(function (h) { (h.a || []).forEach(function (a) { t = Math.max(t, Date.parse(a.at) || 0); }); });
+    (c.packs || []).concat(c.quiz || []).forEach(function (g) { (g.a || []).forEach(function (a) { t = Math.max(t, Date.parse(a.at) || 0); }); });
+    (c.tests || []).concat(c.comments || [], c.dates || []).forEach(function (x) { t = Math.max(t, Date.parse(x.at) || 0); });
     return t;
+  }
+  // Twofess-ийн «Тоглох, хамтдаа» хариулт (CEO 2026-12-08). Хайрын хэлний ангилал, болзооны санаа Twofess апп-д байдаг тул
+  // энд ХУУЛБАР (twofess index.html-ийн LL, LP, DI). Тэнд ⛔ дараалал, id солигддоггүй, шинэ санаа төгсгөлд нэмэгддэг:
+  // энд олдохгүй дугаар «Санаа №N» гэж гарна. Twofess-д шинэ ангилал, санаа нэмбэл энд ч нэм.
+  var TF_LL = ['💬 Хайрын үг', '⏳ Хамт өнгөрөөх цаг', '🎁 Бэлэг', '🤝 Туслах үйлдэл', '🤗 Хүрэлцэх'];
+  var TF_LP = [[0, 1], [0, 2], [0, 3], [0, 4], [1, 2], [1, 3], [1, 4], [2, 3], [2, 4], [3, 4], [0, 1], [2, 3], [4, 0], [1, 2], [3, 4]];
+  var TF_DI = { 1: '🍳 Гэртээ хамтдаа шинэ хоол хийх', 2: '🥟 Хоёулаа бууз чимхэх', 3: '🍿 Кино үдэш: хөнжилдөө ороож, попкорн хийх', 4: '🧩 Хоёулаа пазл угсрах', 5: '♟️ Шатар, хөзөр, ширээний тоглоом тоглох', 6: '📷 Хамтдаа хуучин зургуудаа үзэх', 7: '💌 Бие биедээ захиа бичиж солилцох', 8: '🕯️ Гэртээ лаатай оройн хоол', 9: '🌱 Хамтдаа цэцэг, ургамал тарих', 10: '📖 Нэг номыг хоёулаа уншаад ярилцах', 11: '🌆 Зайсан руу алхаж хотыг харах', 12: '☕ Шинэ кафе нээж үзэх', 13: '🎬 Кино театрт очих', 14: '⛸️ Тэшүүр гулгах', 15: '🎳 Боулинг тоглох', 16: '🎤 Караоке дуулах', 17: '🖼️ Музей, үзэсгэлэн үзэх', 18: '🎭 Концерт, театрт очих', 19: '🌃 Шөнө хотын төвөөр алхах', 20: '🏊 Хоёулаа бассейн явах', 21: '🧗 Шинэ спорт оролдох: хананд авирах, бадминтон', 22: '👩‍🍳 Хоолны мастер ангид хамт суух', 23: '🏺 Зураг зурах, ваар хийх анги', 24: '🏞️ Тэрэлж рүү өдрийн аялал', 25: '⛺ Майхантай хөдөө хоноглох', 26: '🐎 Морь унах', 27: '♨️ Халуун рашаанд очих', 28: '🌅 Нар мандахыг хамт харах', 29: '✨ Хотоос гарч од харах', 30: '🚂 Галт тэргээр аялах', 31: '✈️ Гадаад руу хамтдаа аялах', 32: '🧺 Пикник хийх', 33: '🤲 Хамтдаа сайн дурын ажил хийх', 34: '📍 Анх уулзсан газраа очих', 35: '🎁 Бие биедээ гэнэтийн өдөр бэлдэх', 36: '👕 Ижил өнгийн хувцас өмсөөд зураг авахуулах', 37: '📸 Зургийн студид хамт зураг авахуулах', 38: '🗣️ Хоёулаа шинэ хэл сурах', 39: '📵 Утсаа унтраагаад бүтэн өдөр хамт байх', 40: '🍰 Шинэ жороор амттан хийх', 41: '🚲 Хамтдаа дугуй унах', 42: '🧖 Саун, спа явах', 43: '⛰️ Богд уулын оргилд гарах', 44: '📝 Ирээдүйн мөрөөдлийнхөө жагсаалтыг хамт бичих', 45: '⛄ Цасан хүн хийж, цасаар тоглох', 46: '🎓 Хамтдаа сургалтад суух', 47: '💞 Дуртай киногоо дахин хамт үзэх', 48: '🛍️ Зах, дэлгүүр хэсэх' };
+  function tfLove(ans) {
+    var c = [0, 0, 0, 0, 0];
+    (ans || []).forEach(function (v, i) { if (TF_LP[i]) c[TF_LP[i][v ? 1 : 0]]++; });
+    return c.map(function (v, i) { return [v, i]; }).sort(function (a, b) { return b[0] - a[0]; })
+      .map(function (x) { return TF_LL[x[1]] + ' ' + x[0]; }).join(' · ');
+  }
+  // Сэтгэгдэл, сэтгэл хөдлөл: k = d<pos> өдрийн асуулт, p<багц>.<n> багцын асуулт.
+  function tfNotes(c, k, who) {
+    var rx = (c.reacts || []).filter(function (r) { return r.k === k; }).map(function (r) {
+      return esc(who[r.mid] || 'Нэргүй') + ' ' + esc(r.emoji);
+    });
+    var cm = (c.comments || []).filter(function (x) { return x.k === k; }).map(function (x) {
+      return '<p class="cmt"><b>' + esc(who[x.mid] || 'Нэргүй') + '</b> ' + esc(ubWhen(x.at)) + ': ' + esc(x.body) + '</p>';
+    });
+    return (rx.length ? '<p class="cmt">Сэтгэл хөдлөл: ' + rx.join(', ') + '</p>' : '') + cm.join('');
+  }
+  function tfPlayHtml(c, who) {
+    var out = '', packs = c.packs || [], quiz = c.quiz || [], tests = c.tests || [], dates = c.dates || [];
+    if (packs.length) {
+      out += '<h4>Асуултын багц: ' + fmt(packs.length) + ' асуулт</h4><ul class="ans">' + packs.map(function (g) {
+        var list = (g.a || []).map(function (a) {
+          return '<p class="who"><b>' + esc(who[a.mid] || 'Нэргүй') + ' <span class="pm">' + esc(ubWhen(a.at)) + '</span>:</b>' + esc(a.a) + '</p>';
+        }).join('');
+        return '<li><p class="q">' + esc((g.emoji ? g.emoji + ' ' : '') + (g.title || g.pack)) + ' · ' + esc(g.q || 'Асуулт олдсонгүй') + '</p>' + list +
+          ((g.a || []).length < 2 ? '<p class="wait">Хамтрагч хариулаагүй.</p>' : '') + tfNotes(c, 'p' + g.pack + '.' + g.n, who) + '</li>';
+      }).join('') + '</ul>';
+    }
+    if (quiz.length) {
+      out += '<h4>Хайртаа таа: ' + fmt(quiz.length) + ' асуулт</h4><ul class="ans">' + quiz.map(function (g) {
+        var opts = g.opts || [], by = {};
+        (g.a || []).forEach(function (a) { by[a.mid] = a; });
+        var list = (g.a || []).map(function (a) {
+          var other = (g.a || []).filter(function (o) { return o.mid !== a.mid; })[0];
+          var res = other ? (a.guess === other.self ? ' <span class="ok">✓ таасан</span>' : ' ✗ таасангүй') : ' (хайрт нь хариулаагүй)';
+          return '<p class="who"><b>' + esc(who[a.mid] || 'Нэргүй') + ':</b> өөрөө «' + esc(opts[a.self] == null ? '?' : opts[a.self]) +
+            '», хайртаа «' + esc(opts[a.guess] == null ? '?' : opts[a.guess]) + '» гэж таав' + res + '</p>';
+        }).join('');
+        return '<li><p class="q">' + esc(g.q || 'Асуулт олдсонгүй') + '</p>' + list + '</li>';
+      }).join('') + '</ul>';
+    }
+    if (tests.length) {
+      out += '<h4>Хайрын хэлний тест</h4><ul class="ans">' + tests.map(function (t) {
+        return '<li><p class="who"><b>' + esc(who[t.mid] || 'Нэргүй') + ' <span class="pm">' + esc(ubWhen(t.at)) + '</span>:</b>' +
+          esc(t.test === 'love' ? tfLove(t.ans) : t.test + ' ' + JSON.stringify(t.ans)) + '</p></li>';
+      }).join('') + '</ul>';
+    }
+    if (dates.length) {
+      out += '<h4>Болзооны санаа: ' + fmt(dates.length) + '</h4><ul class="ans">' + dates.map(function (d) {
+        var names = (d.mids || []).map(function (m) { return esc(who[m] || 'Нэргүй'); }).join(', ');
+        var both = (d.mids || []).length >= 2;
+        return '<li><p class="who"><b>' + esc(TF_DI[d.idea] || 'Санаа №' + d.idea) + '</b></p><p class="cmt">' + names + ' сонгосон' +
+          (both ? ' · <span class="ok">💞 тохирсон</span>' : '') + (d.done ? ' · хийсэн' : '') + '</p></li>';
+      }).join('') + '</ul>';
+    }
+    return out;
   }
   function coupleHtml(c, open) {
     var ms = c.members || [], hist = c.history || [], who = {};
@@ -496,6 +563,7 @@ select,textarea{font:inherit}
       var extra = [fmt(m.n) + ' хариулт', 'бүртгүүлсэн ' + esc(ubWhen(m.at))];
       if (m.seen) extra.push('сүүлд орсон ' + esc(ubWhen(m.seen)));
       extra.push(m.push ? 'мэдэгдэл асаалттай' : 'мэдэгдэлгүй');
+      if (m.google) extra.push('Google-ээр нэвтэрдэг');
       if (m.from_cid) extra.push('өмнө ' + cpLink(m.from_cid));
       if (m.moved_cid) extra.push('шинэ хос ' + cpLink(m.moved_cid) + ' руу шилжсэн');
       return '<li><b>' + esc(m.name || 'Нэргүй') + '</b><span class="mail">' + (m.email ? esc(m.email) : 'Имэйлгүй') + '</span>' +
@@ -506,7 +574,7 @@ select,textarea{font:inherit}
         return '<p class="who"><b>' + esc(who[a.mid] || 'Нэргүй') + ' <span class="pm">' + esc(ubWhen(a.at)) + '</span>:</b>' + esc(a.a) + '</p>';
       }).join('');
       return '<li><p class="q">Асуулт ' + fmt(h.pos + 1) + ' · ' + esc(h.q || 'Асуулт олдсонгүй') + '</p>' + list +
-        ((h.a || []).length < 2 ? '<p class="wait">Хамтрагч хариулаагүй.</p>' : '') + '</li>';
+        ((h.a || []).length < 2 ? '<p class="wait">Хамтрагч хариулаагүй.</p>' : '') + tfNotes(c, 'd' + h.pos, who) + '</li>';
     }).join('');
     return '<details class="cp" id="tfc-' + esc(c.id) + '"' + (open ? ' open' : '') + '><summary>' +
       '<span class="cp-names">' + names + '</span>' + st + (c.is_test ? '<span class="chip">Туршилт</span>' : '') +
@@ -514,10 +582,12 @@ select,textarea{font:inherit}
       '<dl><dt>Төлөв</dt><dd>' + status + '</dd>' +
         '<dt>Эхэлсэн</dt><dd>' + esc(ubWhen(c.at)) + '</dd>' +
         (c.ended_at ? '' : '<dt>Одоогийн асуулт</dt><dd>' + fmt(c.day) + '</dd>') +
-        '<dt>Дараалсан өдөр</dt><dd>' + fmt(c.streak) + (c.best > c.streak ? ' (хамгийн урт ' + fmt(c.best) + ')' : '') + '</dd></dl>' +
+        '<dt>Дараалсан өдөр</dt><dd>' + fmt(c.streak) + (c.best > c.streak ? ' (хамгийн урт ' + fmt(c.best) + ')' : '') + '</dd>' +
+        (c.anniv ? '<dt>Хамт эхэлсэн</dt><dd>' + esc(String(c.anniv).replace(/-/g, '.')) + '</dd>' : '') + '</dl>' +
       '<ul class="cp-mem">' + rows + '</ul>' +
       '<h4>Түүх: ' + fmt(hist.length) + ' асуулт, ' + fmt(both) + ' нь хоёулаа хариулсан</h4>' +
       (qs ? '<ul class="ans">' + qs + '</ul>' : '<p class="hint">Одоохондоо хариулт алга.</p>') +
+      tfPlayHtml(c, who) +
       '</div></details>';
   }
   function couplesHtml(cs) {
