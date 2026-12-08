@@ -32,8 +32,8 @@
    "logo": "Нил ягаан дэвсгэр дээр хар, цагаан хоёр муур, ягаан зүрх", "icon": "https://twofess.kittera.com/icon.svg", "colors": ["#7c4dff", "#ffc2d6", "#d9443a", "#b8352c", "#f7f2ee", "#1f1a17"], "font": "Golos",
    "metrics": ["device", "start_end", "src", "group"], "metrics_na": {"lock_unlock": "Түгжээтэй контент байхгүй"},
    "social": [],
-   "data": ["tf_couples", "tf_members", "tf_questions", "tf_answers", "tf_hits", "tf_push", "tf_push_queue", "tf_config", "tf_tokens", "tf_email_codes", "tf_reacts", "tf_comments", "tf_packs", "tf_pack_q", "tf_pack_a", "tf_quiz_q", "tf_quiz_a", "tf_test_a", "tf_dates", "tf_dates_done"],
-   "notes": ["Утасны мэдэгдэл (2026-12-08): өдөр бүрийн асуулт, хайрт хариулсан, нэгдсэн. Илгээгч = серверийн push контейнер", "Имэйлээр нэвтрэх (2026-12-08): имэйлээ кодоор холбоод шинэ утас, хөтөч дээр кодоор орно. Код = серверийн push контейнер (Resend), tf_config.mail асаатал нуугдмал", "Нүүр дэлгэцийн апп (PWA); iPhone-д Safari-тай мэдээлэл хуваалцдаггүй тул имэйлээрээ эсвэл өөрийн холбоосоор шилжинэ", "Апп доторх өнгө (улаан) дүрсний нил ягаантай зөрж байна", "Тоглох, хамтдаа (2026-12-08): «Хайртаа таа», асуултын багц, хайрын хэлний тест, болзооны санаа, ой, шагнал, хариулт дээр сэтгэл хөдлөл ба сэтгэгдэл, дараалсан өдрийн хамгаалалт"],
+   "data": ["tf_couples", "tf_members", "tf_questions", "tf_answers", "tf_hits", "tf_push", "tf_push_queue", "tf_config", "tf_tokens", "tf_email_codes", "tf_reacts", "tf_comments", "tf_packs", "tf_pack_q", "tf_pack_a", "tf_quiz_q", "tf_quiz_a", "tf_test_a", "tf_dates", "tf_dates_done", "tf_identities", "tf_social"],
+   "notes": ["Утасны мэдэгдэл (2026-12-08): өдөр бүрийн асуулт, хайрт хариулсан, нэгдсэн. Илгээгч = серверийн push контейнер", "Имэйлээр нэвтрэх (2026-12-08): имэйлээ кодоор холбоод шинэ утас, хөтөч дээр кодоор орно. Код = серверийн push контейнер (Resend), tf_config.mail асаатал нуугдмал", "Нүүр дэлгэцийн апп (PWA); iPhone-д Safari-тай мэдээлэл хуваалцдаггүй тул имэйлээрээ эсвэл өөрийн холбоосоор шилжинэ", "Апп доторх өнгө (улаан) дүрсний нил ягаантай зөрж байна", "Тоглох, хамтдаа (2026-12-08): «Хайртаа таа», асуултын багц, хайрын хэлний тест, болзооны санаа, ой, шагнал, хариулт дээр сэтгэл хөдлөл ба сэтгэгдэл, дараалсан өдрийн хамгаалалт", "Google бүртгэлээр нэвтрэх (2026-12-08): нэг товчоор бүртгүүлж, нэвтэрнэ. Google Cloud төсөл «twofess» (hello@kittera.com), клиент «Twofess web», In production. Шалгалт = серверийн push контейнер, tf_config.google_client хоосон бол товч нуугдана. Facebook, Apple нэвтрэлт компани бүртгэгдтэл хүлээгдэнэ"],
    "materials": [
     {"name": "Автомат reels: өдөр бүр, тоглоомын карт, хөгжимтэй (FB, IG, YouTube; TikTok гараар)", "file": "twofess-reels: сервер media/reels/<дугаар>.mp4", "brand": "twofess", "logo": "twofess", "status": "ok", "store": "api.kittera.com/media/reels/, удирдлага kittera.com/admin/#mkt"}
    ]
@@ -44,6 +44,7 @@
   {"key": "pages", "name": "GitHub Pages", "about": "Сайт бүр өөрийн репогоос", "uses": "kittera.com, тоглоомын дэд хаягууд"},
   {"key": "dns", "name": "Домэйн", "about": "Porkbun · kittera.com, дэд хаяг бүр CNAME", "uses": "Бүх хаяг"},
   {"key": "backup", "name": "Хуулбар ба хяналт", "about": "Өдөр бүр хуулбар, 5 минут тутам шалгалт", "uses": "Сервер"},
-  {"key": "marketing", "name": "Автомат маркетинг", "about": "api.kittera.com · mkt контейнер: reels угсарч Facebook, Instagram, YouTube-д нийтэлнэ, TikTok гараар · хөгжим Mixkit (mkt/music.json)", "uses": "Meowfess, Twofess"}
+  {"key": "marketing", "name": "Автомат маркетинг", "about": "api.kittera.com · mkt контейнер: reels угсарч Facebook, Instagram, YouTube-д нийтэлнэ, TikTok гараар · хөгжим Mixkit (mkt/music.json)", "uses": "Meowfess, Twofess"},
+  {"key": "google-login", "name": "Google нэвтрэлт", "about": "Google Cloud төсөл «twofess» (hello@kittera.com, kittera.com байгууллага), OAuth клиент «Twofess web», In production · ⛔ «kittera» төсөл (YouTube токен) ӨӨР, хөндөхгүй", "uses": "Twofess"}
  ]
 }
