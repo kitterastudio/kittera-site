@@ -123,6 +123,14 @@ select,textarea{font:inherit}
 .cmts{list-style:none;margin:0;padding:0}
 .cmts li{padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}
 .cmts li:last-child{border-bottom:0}
+.ans{list-style:none;margin:0;padding:0}
+.ans>li{padding:12px 0;border-bottom:1px solid var(--line)}
+.ans>li:last-child{border-bottom:0}
+.ans .q{margin:0 0 2px;font-size:14px;font-weight:600}
+.ans .who{margin:8px 0 0;font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}
+.ans .who b{font-weight:600;margin-right:6px}
+.ans .wait{margin:8px 0 0;font-size:13px;color:var(--mut)}
+.ans-more summary{cursor:pointer;margin-top:12px;font-size:14px;font-weight:600}
 .cmts p{margin:4px 0 0;overflow-wrap:anywhere}
 .report{margin:0;white-space:pre-wrap;font-size:15px}
 @media (max-width:560px){.post{grid-template-columns:1fr}.pv{max-width:220px}}
@@ -435,7 +443,32 @@ select,textarea{font:inherit}
       '</dl></div></div>';
   }
 
-  function gameHtml(g, s) {
+  // Twofess: хосуудын бичсэн хариулт (CEO 2026-12-08 «зүгээр харуул, туршилтын шат»). Асуулт × хос нэг мөр, шинэ нь дээр.
+  function answersHtml(ans) {
+    var groups = [], by = {};
+    ans.forEach(function (a) {
+      var k = a.cid + '|' + a.pos;
+      if (!by[k]) { by[k] = { cid: a.cid, q: a.q, at: a.at, test: a.is_test, list: [] }; groups.push(by[k]); }
+      by[k].list.push(a);
+    });
+    function li(gr) {
+      var who = gr.list.slice().reverse().map(function (a) {
+        return '<p class="who"><b>' + esc(a.name || 'Нэргүй') + ':</b>' + esc(a.a) + '</p>';
+      }).join('');
+      return '<li><p class="q">' + esc(gr.q || 'Асуулт олдсонгүй') + '</p>' +
+        '<span class="pm">' + (gr.test ? '<span class="chip">Туршилт</span>' : '') + 'Хос №' + esc(gr.cid) + ' · ' + esc(ubWhen(gr.at)) + '</span>' +
+        who + (gr.list.length < 2 ? '<p class="wait">Хамтрагч хараахан хариулаагүй.</p>' : '') + '</li>';
+    }
+    var head = groups.slice(0, 20).map(li).join(''), rest = groups.slice(20);
+    return '<div class="panel"><h3>Хариултууд</h3>' +
+      (groups.length
+        ? '<p class="hint">' + fmt(ans.length) + ' хариулт · ' + fmt(groups.length) + ' асуулт. Сүүлийн 300 хариулт харагдана.</p><ul class="ans">' + head + '</ul>' +
+          (rest.length ? '<details class="ans-more"><summary>Өмнөх ' + fmt(rest.length) + '</summary><ul class="ans">' + rest.map(li).join('') + '</ul></details>' : '')
+        : '<p class="hint">Одоохондоо хариулт алга.</p>') +
+      '</div>';
+  }
+
+  function gameHtml(g, s, d) {
     var finP = pct(s.finished, s.groups), repP = pct(s.repeat, s.devices);
     return '<section class="game"><div class="game-head"><h2>' + esc(g.name) + '</h2><a href="' + g.url + '">Тоглоом руу</a></div>' +
       '<div class="tiles">' +
@@ -447,6 +480,7 @@ select,textarea{font:inherit}
       '<p class="hint">Таны хуваалцаагүй хүмүүс тоглож эхлэхэд «Өөр утас» өснө. Тоглоом өөрөө түгж байгаагийн шинж энэ.</p>' +
       (g.note ? '<p class="hint">' + esc(g.note) + '</p>' : '') +
       chartHtml(s) + decksHtml(g, s) + '<div class="two">' + srcHtml(s) + lockHtml(g, s) + '</div>' + playHtml(s) +
+      (g.key === 'twofess' ? answersHtml((d && d.answers) || []) : '') +
       (s.testGames ? '<p class="hint">Туршилтын ' + fmt(s.testGames) + ' тоглолтыг тоолоогүй.</p>' : '') +
       '</section>';
   }
@@ -709,9 +743,9 @@ select,textarea{font:inherit}
     var data = res.games || {};
     var parts = GAMES.map(function (g) {
       var d = data[g.key] || {};
-      return { g: g, s: summarize(g, d.plays || [], d.votes || [], d.questions || []) };
+      return { g: g, d: d, s: summarize(g, d.plays || [], d.votes || [], d.questions || []) };
     });
-    out.innerHTML = parts.map(function (p) { return gameHtml(p.g, p.s); }).join('');
+    out.innerHTML = parts.map(function (p) { return gameHtml(p.g, p.s, p.d); }).join('');
     var secs = out.querySelectorAll('.game');
     parts.forEach(function (p, i) { bindChart(secs[i], p.s); });
     signedIn(true);

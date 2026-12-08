@@ -248,7 +248,19 @@ begin
                  'is_test', c.is_test, 'src', r.src) order by r.at)
           from rows r join tf_couples c on c.id = r.cid), '[]'::jsonb),
       'votes', '[]'::jsonb,
-      'questions', '[]'::jsonb
+      'questions', '[]'::jsonb,
+      -- Хосуудын бичсэн хариулт (CEO 2026-12-08 «зүгээр харуул, туршилтын шат»). Сүүлийн 300 хариулт, нэр ба асуулттай.
+      -- ⚠ Twofess-ийн нүүр хуудас, нууцлалын бодлого «хариултыг зөвхөн та хоёр харна» гэж амласан хэвээр.
+      'answers', coalesce((
+        select jsonb_agg(jsonb_build_object('cid', x.couple_id, 'pos', x.pos, 'q', x.q, 'name', x.name, 'a', x.a,
+                                            'at', x.created_at, 'is_test', x.is_test) order by x.created_at desc)
+          from (select a.couple_id, a.pos, q.q, m.name, a.a, a.created_at, c.is_test
+                  from tf_answers a
+                  join tf_members m on m.id = a.member_id
+                  join tf_couples c on c.id = a.couple_id
+                  left join tf_questions q on q.pos = a.pos
+                 order by a.created_at desc
+                 limit 300) x), '[]'::jsonb)
     )
   ));
 end;
