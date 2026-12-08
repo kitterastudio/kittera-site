@@ -256,7 +256,9 @@ def load_sources(con):
     except Exception as e:
         log('meowfess хуудас уншигдсангүй:', e)
     try:
-        rows = con.execute('select pos, q from tf_questions order by pos').fetchall()
+        # {n} = хайртынх нь нэр (апп тавина). Олон нийтийн reels-д «хайрт чинь».
+        rows = con.execute("select pos, regexp_replace(regexp_replace(q, '^[{]n[}]', 'Хайрт чинь'), '[{]n[}]', 'хайрт чинь', 'g') as q "
+                           "from tf_questions order by pos").fetchall()
         src['twofess'] = {'daily': {'name': 'Хосууд', 'note': 'хосууд', 'color': '#d9443a',
                                     'cards': [('q', r['q']) for r in rows]}}
     except Exception as e:

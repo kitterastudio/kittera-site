@@ -231,6 +231,8 @@ select,textarea{font:inherit}
     load();
   });
 
+  // Twofess-ийн асуултын {n} = хайртынх нь нэр. Удирдлагад «хайрт чинь» гэж харуулна.
+  const qn = t => String(t || '').replace(/\{n\}/g, (m, i) => i === 0 ? 'Хайрт чинь' : 'хайрт чинь');
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function fmt(n) { return Number(n || 0).toLocaleString('en-US'); }
   function pct(a, b) { return b ? Math.round(a / b * 100) : null; }
@@ -358,7 +360,26 @@ select,textarea{font:inherit}
     var q = questions.filter(function (r) { return !r.is_test; });
     var qs = {}; q.forEach(function (r) { qs[r.status] = (qs[r.status] || 0) + 1; });
 
+    // Twofess: 7 хоногийн дараа буцаж ирсэн хос (2026-12-08). Бүлэг = tf<хос>d<өдөр>. Эхний өдрөөс 7+ хоног өнгөрсөн хосоос хэд нь
+    // 7 дахь өдрөөс хойш дахин апп-д ирсэн бэ (хэрэглэгч тогтож байгааг хэмжих гол тоо).
+    var ret = null;
+    if (g.key === 'twofess') {
+      var cp = {};
+      real.forEach(function (r) {
+        var m = r.kind === 'start' && /^tf(\d+)d(\d{4})(\d{2})(\d{2})$/.exec(r.game || '');
+        if (!m) return;
+        var dn = Date.UTC(+m[2], +m[3] - 1, +m[4]) / 864e5;
+        var c = cp[m[1]] || (cp[m[1]] = { first: dn, last: dn });
+        c.first = Math.min(c.first, dn); c.last = Math.max(c.last, dn);
+      });
+      var today = Date.parse(ubDay(Date.now())) / 864e5;
+      var el7 = 0, back7 = 0;
+      Object.keys(cp).forEach(function (k) { var c = cp[k]; if (today - c.first >= 7) { el7++; if (c.last - c.first >= 7) back7++; } });
+      ret = { eligible: el7, back: back7 };
+    }
+
     return {
+      ret: ret,
       groups: order.length, a7: a7, b7: b7, finished: finished,
       devices: devKeys.length,
       repeat: devKeys.filter(function (k) { return dev[k] >= 2; }).length,
@@ -512,12 +533,12 @@ select,textarea{font:inherit}
         var list = (g.a || []).map(function (a) {
           return '<p class="who"><b>' + esc(who[a.mid] || 'Нэргүй') + ' <span class="pm">' + esc(ubWhen(a.at)) + '</span>:</b>' + esc(a.a) + '</p>';
         }).join('');
-        return '<li><p class="q">' + esc((g.emoji ? g.emoji + ' ' : '') + (g.title || g.pack)) + ' · ' + esc(g.q || 'Асуулт олдсонгүй') + '</p>' + list +
+        return '<li><p class="q">' + esc((g.emoji ? g.emoji + ' ' : '') + (g.title || g.pack)) + ' · ' + esc(qn(g.q) || 'Асуулт олдсонгүй') + '</p>' + list +
           ((g.a || []).length < 2 ? '<p class="wait">Хамтрагч хариулаагүй.</p>' : '') + tfNotes(c, 'p' + g.pack + '.' + g.n, who) + '</li>';
       }).join('') + '</ul>';
     }
     if (quiz.length) {
-      out += '<h4>Хайртаа таа: ' + fmt(quiz.length) + ' асуулт</h4><ul class="ans">' + quiz.map(function (g) {
+      out += '<h4>Хэр сайн мэдэх вэ?: ' + fmt(quiz.length) + ' асуулт</h4><ul class="ans">' + quiz.map(function (g) {
         var opts = g.opts || [], by = {};
         (g.a || []).forEach(function (a) { by[a.mid] = a; });
         var list = (g.a || []).map(function (a) {
@@ -526,7 +547,7 @@ select,textarea{font:inherit}
           return '<p class="who"><b>' + esc(who[a.mid] || 'Нэргүй') + ':</b> өөрөө «' + esc(opts[a.self] == null ? '?' : opts[a.self]) +
             '», хайртаа «' + esc(opts[a.guess] == null ? '?' : opts[a.guess]) + '» гэж таав' + res + '</p>';
         }).join('');
-        return '<li><p class="q">' + esc(g.q || 'Асуулт олдсонгүй') + '</p>' + list + '</li>';
+        return '<li><p class="q">' + esc(qn(g.q) || 'Асуулт олдсонгүй') + '</p>' + list + '</li>';
       }).join('') + '</ul>';
     }
     if (tests.length) {
@@ -573,7 +594,7 @@ select,textarea{font:inherit}
       var list = (h.a || []).map(function (a) {
         return '<p class="who"><b>' + esc(who[a.mid] || 'Нэргүй') + ' <span class="pm">' + esc(ubWhen(a.at)) + '</span>:</b>' + esc(a.a) + '</p>';
       }).join('');
-      return '<li><p class="q">Асуулт ' + fmt(h.pos + 1) + ' · ' + esc(h.q || 'Асуулт олдсонгүй') + '</p>' + list +
+      return '<li><p class="q">Асуулт ' + fmt(h.pos + 1) + ' · ' + esc(qn(h.q) || 'Асуулт олдсонгүй') + '</p>' + list +
         ((h.a || []).length < 2 ? '<p class="wait">Хамтрагч хариулаагүй.</p>' : '') + tfNotes(c, 'd' + h.pos, who) + '</li>';
     }).join('');
     return '<details class="cp" id="tfc-' + esc(c.id) + '"' + (open ? ' open' : '') + '><summary>' +
@@ -668,6 +689,8 @@ select,textarea{font:inherit}
       '</div>' +
       '<p class="hint">Таны хуваалцаагүй хүмүүс тоглож эхлэхэд «Өөр утас» өснө. Тоглоом өөрөө түгж байгаагийн шинж энэ.</p>' +
       (g.note ? '<p class="hint">' + esc(g.note) + '</p>' : '') +
+      (s.ret ? '<p class="hint"><b>7 хоногийн дараа буцаж ирсэн хос: ' + fmt(s.ret.back) + ' / ' + fmt(s.ret.eligible) +
+        (s.ret.eligible ? ' (' + pct(s.ret.back, s.ret.eligible) + '%)' : '') + '</b>. Эхэлснээс хойш 7+ хоног болсон хосоос 7 дахь өдөр ба түүнээс хойш дахин орсон нь. Зорилт 30%.</p>' : '') +
       chartHtml(s) + decksHtml(g, s) + '<div class="two">' + srcHtml(s) + lockHtml(g, s) + '</div>' + playHtml(s) +
       (g.key === 'twofess' ? couplesHtml((d && d.couples) || []) + membersHtml((d && d.members) || []) : '') +
       (s.testGames ? '<p class="hint">Туршилтын ' + fmt(s.testGames) + ' тоглолтыг тоолоогүй.</p>' : '') +
