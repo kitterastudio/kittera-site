@@ -29,7 +29,7 @@ h2{margin:34px 0 12px;font-size:22px;font-weight:700}
 .node{position:relative;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer;display:flex;gap:12px;align-items:center;min-height:70px}
 .node:hover{border-color:var(--mut)}.node:focus-visible{outline:2px solid var(--info);outline-offset:2px}
 .node[aria-pressed=true]{border:2px solid var(--ink)}
-.lg{width:44px;height:44px;flex:none}.lg svg{width:100%;height:100%}.lg:empty{display:none}
+.lg{width:44px;height:44px;flex:none}.lg img{width:100%;height:100%;display:block;border-radius:10px}.lg:empty{display:none}
 .nt{font-weight:700;font-size:17px;line-height:1.2}.ns{font-size:13px;color:var(--mut);overflow-wrap:anywhere}
 .cnt{position:absolute;top:-9px;right:-9px;min-width:24px;height:24px;padding:0 6px;border-radius:12px;background:var(--bad);color:#fff;font-size:13px;font-weight:700;display:grid;place-items:center}
 .studio{width:100%;max-width:340px}.stem{width:2px;height:26px;background:var(--mut)}
@@ -89,12 +89,9 @@ dt{color:var(--mut);font-size:14px;padding-top:2px}dd{margin:0;overflow-wrap:any
 <script>
 (function () {
  'use strict';
- var LOGO = {
-  kittera: '<svg viewBox="0 0 200 200" aria-hidden="true"><rect width="200" height="200" rx="46" fill="#FFC529"/><g transform="rotate(-9 100 104)"><path d="M100 166 C60 166 30 150 30 119 C30 99 37 86 47 77 L46 46 Q46 33 57 38 L84 59 Q100 54 116 59 L143 38 Q154 33 154 46 L153 77 C163 86 170 99 170 119 C170 150 140 166 100 166 Z" fill="#191919"/><path d="M54 49 L77 63 Q64 66 56 73 Z" fill="#FF9EB1"/><path d="M146 49 L123 63 Q136 66 144 73 Z" fill="#FF9EB1"/><path d="M60 121 Q72 107 84 121" fill="none" stroke="#FFC529" stroke-width="7.5" stroke-linecap="round"/><path d="M116 121 Q128 107 140 121" fill="none" stroke="#FFC529" stroke-width="7.5" stroke-linecap="round"/><ellipse cx="57" cy="138" rx="11" ry="6.5" fill="#FF8FA3"/><ellipse cx="143" cy="138" rx="11" ry="6.5" fill="#FF8FA3"/></g></svg>',
-  meowfess: '<svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="19" fill="#f2483c" transform="rotate(-7 32 32)"/><path fill="#fff" d="M18 19h28a3 3 0 0 1 3 3v17a3 3 0 0 1-3 3H29l-9.5 7v-7H18a3 3 0 0 1-3-3V22a3 3 0 0 1 3-3z"/></svg>',
-  twofess: '<svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#d9443a"/><circle cx="25" cy="32" r="11" fill="none" stroke="#fff" stroke-width="5"/><circle cx="39" cy="32" r="11" fill="none" stroke="#fff" stroke-width="5"/></svg>'
- };
- var NAMES = { repo: 'Репо', cname: 'Хаягийн тохиргоо', site: 'Сайт нээгдэх', listed: 'kittera.com жагсаалт', admin: 'Админы статистик', metrics: '5 хэмжүүр', social: 'Сошиал', brand: 'Материалын брэнд' };
+ // Лого гараар зурахгүй: бүртгэлийн icon (бодит дүрсний файл) шууд харагдана, тиймээс хуучрахгүй.
+ function logo(b) { var u = b && b.icon; return u && /^(https:\/\/[a-z0-9.-]+\.kittera\.com\/|\.\.\/)[\w.\/-]+$/i.test(u) ? '<img src="' + esc(u) + '" alt="" width="44" height="44">' : ''; }
+ var NAMES = { unreg: 'Бүртгэлгүй зүйл', repo: 'Репо', cname: 'Хаягийн тохиргоо', site: 'Сайт нээгдэх', listed: 'kittera.com жагсаалт', admin: 'Админы статистик', metrics: '5 хэмжүүр', social: 'Сошиал', brand: 'Материалын брэнд' };
  var STATE = { ok: 'Зөв', bad: 'Засах', info: 'Мэдээлэл', unknown: 'Шалгаагүй', try: 'Туршилт' };
  var $ = function (id) { return document.getElementById(id); };
  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -104,7 +101,7 @@ dt{color:var(--mut);font-size:14px;padding-top:2px}dd{margin:0;overflow-wrap:any
 
  function issues() {
   var out = [];
-  REG.games.forEach(function (g) {
+  [REG.studio].concat(REG.games).forEach(function (g) {
    var c = ST.games[g.key] || {};
    Object.keys(NAMES).forEach(function (k) {
     var r = c[k]; if (r && r.state !== 'ok') out.push({ key: g.key, level: r.state, title: g.name + ': ' + NAMES[k], why: r.why });
@@ -122,8 +119,8 @@ dt{color:var(--mut);font-size:14px;padding-top:2px}dd{margin:0;overflow-wrap:any
  function pick(k) { sel = k; try { history.replaceState(null, '', '#' + k); } catch (e) {} drawTree(); drawCard(); }
  function drawTree() {
   var s = REG.studio;
-  $('tree').innerHTML = '<div class="studio">' + node(s.key, s.name, s.domain, LOGO.kittera) + '</div><div class="stem"></div>' +
-   '<div class="games">' + REG.games.map(function (g) { return '<div>' + node(g.key, g.name, g.domain, LOGO[g.key]) + '</div>'; }).join('') +
+  $('tree').innerHTML = '<div class="studio">' + node(s.key, s.name, s.domain, logo(s)) + '</div><div class="stem"></div>' +
+   '<div class="games">' + REG.games.map(function (g) { return '<div>' + node(g.key, g.name, g.domain, logo(g)) + '</div>'; }).join('') +
    '<div><div class="node add" aria-hidden="true"><span class="lg" style="display:grid;place-items:center;font-size:26px;font-weight:700">+</span><span><span class="nt">Дараагийн тоглоом</span><br><span class="ns">бүртгэлд нэмэхэд энд гарна</span></span></div></div></div>' +
    '<div class="infra"><p>Бүгд хуваалцдаг дэд бүтэц</p><div class="irow">' + REG.infra.map(function (i) { return node(i.key, i.name, i.about, ''); }).join('') + '</div></div>';
   Array.prototype.forEach.call($('tree').querySelectorAll('.node[data-k]'), function (b) { b.addEventListener('click', function () { pick(b.getAttribute('data-k')); }); });
@@ -137,7 +134,7 @@ dt{color:var(--mut);font-size:14px;padding-top:2px}dd{margin:0;overflow-wrap:any
   var c = ST.games[b.key];
   var checks = c ? Object.keys(NAMES).filter(function (k) { return c[k]; }).map(function (k) { return '<div class="st"><span class="tag ' + esc(c[k].state) + '">' + esc(STATE[c[k].state] || c[k].state) + '</span><span><b>' + esc(NAMES[k]) + '</b><br><span class="note">' + esc(c[k].why) + '</span></span></div>'; }).join('') : '';
   var mats = (b.materials || []).length ? b.materials.map(function (m) { return '<div class="st"><span class="tag ' + esc(m.status) + '">' + esc(STATE[m.status] || m.status) + '</span><span>' + esc(m.name) + '<br><span class="note">' + esc(m.file) + ' · ' + esc(m.store || '') + '</span></span></div>'; }).join('') : '<span class="note">Одоогоор алга</span>';
-  $('card').innerHTML = '<div class="head"><span class="lg">' + (LOGO[b.key] || '') + '</span><h3>' + esc(b.name) + '</h3></div><p class="role">' + esc(b.role) + '</p><dl>' +
+  $('card').innerHTML = '<div class="head"><span class="lg">' + logo(b) + '</span><h3>' + esc(b.name) + '</h3></div><p class="role">' + esc(b.role) + '</p><dl>' +
    '<dt>Хаяг</dt><dd>' + esc(b.domain) + '</dd><dt>Репо</dt><dd>' + esc(b.repo) + '</dd>' +
    (b.internal ? '<dt>Дотоод нэр</dt><dd>' + esc(b.internal) + '</dd>' : '') +
    '<dt>Лого</dt><dd>' + esc(b.logo) + '</dd>' +

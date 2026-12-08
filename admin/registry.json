@@ -1,9 +1,9 @@
 {
- "_readme": "Kittera-гийн бүтцийн бүртгэл. Ганц эх сурвалж: admin/structure.html үүнээс зурагдана, tools/registry_check.py үүнийг бодит байдалтай тулгана. Шинэ тоглоом, сошиал хаяг, материал нэмэхдээ ЗӨВХӨН энд нэм.",
+ "_readme": "Kittera-гийн бүтцийн бүртгэл. Ганц эх сурвалж: admin/structure.html үүнээс зурагдана, tools/registry_check.py үүнийг бодит байдалтай тулгана. Шинэ тоглоом, сошиал хаяг, материал нэмэхдээ ЗӨВХӨН энд нэм. Лого, өнгө, хэмжүүр солигдвол ТЭР засвартай хамт энд зас. icon = дүрсийн бодит файл (зураглал түүнийг шууд харуулна, шалгалт студийн логотой тулгана). metrics_na = тухайн тоглоомд утгагүй хэмжүүр ба шалтгаан. Материалын status bad = татгалзсан, ашиглахгүй.",
  "studio": {
   "key": "kittera", "name": "Kittera", "role": "Студи. Монгол тоглоомуудын бие даасан брэнд.",
   "domain": "kittera.com", "repo": "kitterastudio/kittera-site",
-  "logo": "Шар дэвсгэр дээрх хар муур", "logo_file": "icon.svg",
+  "logo": "Шар дэвсгэр дээрх ДАН хар муур (өөр тэмдэггүй)", "logo_file": "icon.svg", "icon": "../icon.svg",
   "colors": ["#FFC529", "#191919", "#FF9EB1"], "font": "Golos Text",
   "social": ["facebook.com/kitterastudio", "instagram.com/kitterastudio", "tiktok.com/@kitterastudio", "youtube.com/@kitterastudio"],
   "data": ["games_admin", "games_admin_sessions", "games_admin_fails"],
@@ -14,7 +14,7 @@
   {
    "key": "meowfess", "name": "Meowfess", "role": "Тоглоом. Найзуудаасаа асуулт асуудаг үдэшлэгийн тоглоом.",
    "internal": "helchih", "domain": "meowfess.kittera.com", "repo": "kitterastudio/helchih",
-   "logo": "Улаан ярианы дүрс", "colors": ["#f2483c", "#3b67f5", "#8452f2", "#0c9e86", "#ea7d12", "#160e20"], "font": "Montserrat",
+   "logo": "Шар дэвсгэр дээр хар муур, «...» ярианы бөмбөлөг, улаан ба ягаан конфетти", "icon": "https://meowfess.kittera.com/icon.svg", "colors": ["#f2483c", "#3b67f5", "#8452f2", "#0c9e86", "#ea7d12", "#160e20"], "font": "Montserrat",
    "metrics": ["device", "start_end", "src", "lock_unlock", "group"],
    "social": [],
    "data": ["helchih_plays", "helchih_votes", "helchih_questions"],
@@ -28,11 +28,11 @@
   {
    "key": "twofess", "name": "Twofess", "role": "Тоглоом. Хосуудын өдөр бүрийн асуулт.",
    "domain": "twofess.kittera.com", "repo": "kitterastudio/twofess",
-   "logo": "Улаан дээр хоёр цагираг", "colors": ["#d9443a", "#b8352c", "#f7f2ee", "#1f1a17"], "font": "Golos",
-   "metrics": [],
+   "logo": "Нил ягаан дэвсгэр дээр хар, цагаан хоёр муур, ягаан зүрх", "icon": "https://twofess.kittera.com/icon.svg", "colors": ["#7c4dff", "#ffc2d6", "#d9443a", "#b8352c", "#f7f2ee", "#1f1a17"], "font": "Golos",
+   "metrics": ["device", "start_end", "src", "group"], "metrics_na": {"lock_unlock": "Түгжээтэй контент байхгүй"},
    "social": [],
    "data": ["tf_couples", "tf_members", "tf_questions", "tf_answers", "tf_hits"],
-   "notes": ["Репо одоогоор kitterastudio дор биш: шилжүүлэх ёстой"],
+   "notes": ["Репо одоогоор kitterastudio дор биш: шилжүүлэх ёстой", "Апп доторх өнгө (улаан) дүрсний нил ягаантай зөрж байна"],
    "materials": []
   }
  ],
