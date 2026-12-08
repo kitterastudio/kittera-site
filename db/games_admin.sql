@@ -249,27 +249,44 @@ begin
           from rows r join tf_couples c on c.id = r.cid), '[]'::jsonb),
       'votes', '[]'::jsonb,
       'questions', '[]'::jsonb,
-      -- Хосуудын бичсэн хариулт (CEO 2026-12-08 «зүгээр харуул, туршилтын шат»). Сүүлийн 300 хариулт, нэр ба асуулттай.
-      -- Имэйл = бүтэн хаяг (tf_members.email, 2026-12-08-нөөс), өмнө нь холбосон хүнд дахин нэвтрэх хүртэл далдалсан (s***@gmail.com).
-      -- ⚠ Twofess-ийн нүүр хуудас, нууцлалын бодлого «хариултыг зөвхөн та хоёр харна» гэж амласан хэвээр.
-      'answers', coalesce((
-        select jsonb_agg(jsonb_build_object('cid', x.couple_id, 'pos', x.pos, 'q', x.q, 'name', x.name, 'a', x.a,
-                                            'email', x.email_hint, 'at', x.created_at, 'is_test', x.is_test, 'ended', x.ended) order by x.created_at desc)
-          from (select a.couple_id, a.pos, q.q, m.name, a.a, coalesce(m.email, m.email_hint) email_hint, a.created_at, c.is_test,
-                       c.ended_at is not null ended
-                  from tf_answers a
-                  join tf_members m on m.id = a.member_id
-                  join tf_couples c on c.id = a.couple_id
-                  left join tf_questions q on q.pos = a.pos
-                 order by a.created_at desc
-                 limit 300) x), '[]'::jsonb),
-      -- Бүртгүүлсэн хүмүүс (сүүлийн 300): нэр, имэйл, хос, хэзээ, сүүлд орсон, хариултын тоо.
+      -- Хосууд (CEO 2026-12-08 «хосуудын бүртгэл болон түүх зөв харагдах»): сүүлд идэвхтэй 200 хос. Хос бүр: хоёр хүн
+      -- (нэр, бүтэн имэйл, хэзээ, сүүлд орсон, хариултын тоо, мэдэгдэл, өмнөх/дараагийн хос), төлөв (хамт, ганцаараа, дууссан, хэн
+      -- дуусгасан), дараалсан өдөр, асуулт бүрийн хариулт (түүх). Хосоо дуусгаад шинэ хос эхлүүлсэн хүн хос бүрт тусдаа мөртэй:
+      -- from_cid = өмнөх хос, moved_cid = дараагийн хос. Бүртгэлээ устгасан хүний мэдээлэл үлдэхгүй (tf_delete_account).
+      -- ⚠ Twofess-ийн нүүр хуудас, нууцлалын бодлого «хариултыг зөвхөн та хоёр харна» гэж амласан хэвээр (CEO «туршилтын шат»).
+      'couples', coalesce((
+        select jsonb_agg(x.j order by x.last_at desc)
+          from (
+            select greatest(c.created_at, coalesce(c.ended_at, c.created_at),
+                            coalesce((select max(a.created_at) from tf_answers a where a.couple_id = c.id), c.created_at)) last_at,
+                   jsonb_build_object(
+                     'id', c.id, 'is_test', c.is_test, 'at', c.created_at, 'ended_at', c.ended_at,
+                     'ended_by', (select e.name from tf_members e where e.id = c.ended_by),
+                     'day', c.cur + 1, 'streak', k.streak, 'best', k.best,
+                     'members', coalesce((select jsonb_agg(jsonb_build_object(
+                         'id', m.id, 'name', m.name, 'email', coalesce(m.email, m.email_hint), 'at', m.created_at, 'seen', m.last_seen,
+                         'n', (select count(*) from tf_answers a where a.member_id = m.id),
+                         'push', exists (select 1 from tf_push p where p.member_id = m.id),
+                         'moved_cid', (select n.couple_id from tf_members n where n.id = m.moved_to),
+                         'from_cid', (select o.couple_id from tf_members o where o.moved_to = m.id order by o.id desc limit 1)
+                       ) order by m.created_at, m.id) from tf_members m where m.couple_id = c.id), '[]'::jsonb),
+                     'history', coalesce((select jsonb_agg(jsonb_build_object('pos', h.pos, 'q', q.q, 'a', h.a) order by h.pos desc)
+                         from (select a.pos, jsonb_agg(jsonb_build_object('mid', a.member_id, 'a', a.a, 'at', a.created_at)
+                                                       order by a.created_at) a
+                                 from tf_answers a where a.couple_id = c.id group by a.pos) h
+                         left join tf_questions q on q.pos = h.pos), '[]'::jsonb)
+                   ) j
+              from tf_couples c cross join lateral tf_streak(c.id) k
+             order by 1 desc
+             limit 200) x), '[]'::jsonb),
+      -- Бүртгүүлсэн хүмүүс (сүүлийн 300 мөр): нэр, имэйл, хос, хэзээ, сүүлд орсон, хариултын тоо. moved_to = шинэ хос дахь
+      -- мөр нь (нэг хүний гинж): удирдлага гинжийг нэг хүн болгож харуулна.
       'members', coalesce((
         select jsonb_agg(jsonb_build_object('id', x.id, 'cid', x.couple_id, 'name', x.name, 'email', x.email,
                                             'at', x.created_at, 'seen', x.last_seen, 'n', x.n, 'is_test', x.is_test,
-                                            'ended', x.ended, 'moved', x.moved) order by x.created_at desc)
+                                            'ended', x.ended, 'moved', x.moved_to is not null, 'moved_to', x.moved_to) order by x.created_at desc)
           from (select m.id, m.couple_id, m.name, coalesce(m.email, m.email_hint) email, m.created_at, m.last_seen, c.is_test,
-                       c.ended_at is not null ended, m.moved_to is not null moved,
+                       c.ended_at is not null ended, m.moved_to,
                        (select count(*) from tf_answers a where a.member_id = m.id)::int n
                   from tf_members m join tf_couples c on c.id = m.couple_id
                  order by m.created_at desc

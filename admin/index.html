@@ -133,6 +133,27 @@ select,textarea{font:inherit}
 .ans-more summary{cursor:pointer;margin-top:12px;font-size:14px;font-weight:600}
 .mem td{overflow-wrap:anywhere;vertical-align:top}
 .mem td .pm{display:block}
+.cp{margin:0;border-top:1px solid var(--line)}
+.panel>.cp:first-of-type{border-top:0}
+.cp>summary{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:12px 0;color:var(--ink);font-size:15px;list-style:none}
+.cp>summary::-webkit-details-marker{display:none}
+.cp>summary::before{content:"▸";color:var(--mut);font-size:12px;width:10px}
+.cp[open]>summary::before{content:"▾"}
+.cp-names{font-weight:600;overflow-wrap:anywhere}
+.cp-meta{flex-basis:100%;padding-left:18px}
+.cp-body{padding:0 0 14px 18px}
+.cp-body dl{font-size:14px}
+.cp-body h4{margin:16px 0 0;font-size:14px;font-weight:600}
+.chip.c-together{border-color:var(--ok);color:var(--ok)}
+.chip.c-ended{color:var(--mut)}
+.cp-test{margin-top:14px}
+.cp-mem{list-style:none;margin:12px 0 0;padding:0;border-top:1px solid var(--line)}
+.cp-mem li{padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}
+.cp-mem b{font-weight:600}
+.mail{display:block;font-size:14px;overflow-wrap:anywhere}
+.cp-link{white-space:nowrap}
+.cp-mem .pm{display:block}
+.cp-test>summary{font-weight:600}
 .cmts p{margin:4px 0 0;overflow-wrap:anywhere}
 .report{margin:0;white-space:pre-wrap;font-size:15px}
 @media (max-width:560px){.post{grid-template-columns:1fr}.pv{max-width:220px}}
@@ -445,48 +466,126 @@ select,textarea{font:inherit}
       '</dl></div></div>';
   }
 
-  // Twofess: хосуудын бичсэн хариулт (CEO 2026-12-08 «зүгээр харуул, туршилтын шат»). Асуулт × хос нэг мөр, шинэ нь дээр.
-  function answersHtml(ans) {
-    var groups = [], by = {};
-    ans.forEach(function (a) {
-      var k = a.cid + '|' + a.pos;
-      if (!by[k]) { by[k] = { cid: a.cid, q: a.q, at: a.at, test: a.is_test, ended: a.ended, list: [] }; groups.push(by[k]); }
-      by[k].list.push(a);
-    });
-    function li(gr) {
-      var who = gr.list.slice().reverse().map(function (a) {
-        return '<p class="who"><b>' + esc(a.name || 'Нэргүй') + (a.email ? ' <span class="pm">' + esc(a.email) + '</span>' : '') + ':</b>' + esc(a.a) + '</p>';
+  // Twofess: хосууд (CEO 2026-12-08 «хосуудын бүртгэл болон түүх зөв харагдах»). Хос бүр нэг нугалаа: хоёр хүн (имэйл, хэзээ,
+  // сүүлд орсон, мэдэгдэл, өмнөх/дараагийн хос), төлөв, асуулт бүрийн хариулт. Туршилтын хос тусдаа нугалаанд.
+  // Нэр, хариулт = хэрэглэгчийн бичвэр тул ҮРГЭЛЖ esc(). Хариултыг харуулах нь CEO-гийн шийдвэр («туршилтын шат»).
+  function ubDate(iso) { return iso ? ubIso(Date.parse(iso)).slice(0, 10).replace(/-/g, '.') : ''; }
+  function cpLink(cid) { return '<a class="cp-link" href="#tfc-' + esc(cid) + '">№' + esc(cid) + '</a>'; }
+  function coupleLast(c) {
+    var t = Date.parse(c.at) || 0;
+    if (c.ended_at) t = Math.max(t, Date.parse(c.ended_at) || 0);
+    (c.members || []).forEach(function (m) { t = Math.max(t, Date.parse(m.at) || 0); });
+    (c.history || []).forEach(function (h) { (h.a || []).forEach(function (a) { t = Math.max(t, Date.parse(a.at) || 0); }); });
+    return t;
+  }
+  function coupleHtml(c, open) {
+    var ms = c.members || [], hist = c.history || [], who = {};
+    ms.forEach(function (m) { who[m.id] = m.name || 'Нэргүй'; });
+    var both = hist.filter(function (h) { return (h.a || []).length >= 2; }).length;
+    var st = c.ended_at ? '<span class="chip c-ended">Дууссан</span>'
+      : ms.length >= 2 ? '<span class="chip c-together">Хамт</span>' : '<span class="chip">Ганцаараа</span>';
+    var names = ms.length ? ms.map(function (m) { return esc(m.name || 'Нэргүй'); }).join(' · ') : 'Хүнгүй';
+    var last = coupleLast(c);
+    var meta = ['№' + esc(c.id), ubDate(c.at) + '-аас', fmt(both) + ' асуулт хоёулаа'];
+    if (c.streak) meta.push('🔥 ' + fmt(c.streak));
+    if (last) meta.push('сүүлд ' + esc(ubWhen(new Date(last).toISOString())));
+    var status = c.ended_at
+      ? 'Дууссан ' + esc(ubWhen(c.ended_at)) + (c.ended_by ? ' (' + esc(c.ended_by) + ' дуусгасан)' : '')
+      : ms.length >= 2 ? 'Хамт' : 'Ганцаараа, хайртаа урьж байна';
+    var rows = ms.map(function (m) {
+      var extra = [fmt(m.n) + ' хариулт', 'бүртгүүлсэн ' + esc(ubWhen(m.at))];
+      if (m.seen) extra.push('сүүлд орсон ' + esc(ubWhen(m.seen)));
+      extra.push(m.push ? 'мэдэгдэл асаалттай' : 'мэдэгдэлгүй');
+      if (m.from_cid) extra.push('өмнө ' + cpLink(m.from_cid));
+      if (m.moved_cid) extra.push('шинэ хос ' + cpLink(m.moved_cid) + ' руу шилжсэн');
+      return '<li><b>' + esc(m.name || 'Нэргүй') + '</b><span class="mail">' + (m.email ? esc(m.email) : 'Имэйлгүй') + '</span>' +
+        '<span class="pm">' + extra.join(' · ') + '</span></li>';
+    }).join('');
+    var qs = hist.map(function (h) {
+      var list = (h.a || []).map(function (a) {
+        return '<p class="who"><b>' + esc(who[a.mid] || 'Нэргүй') + ' <span class="pm">' + esc(ubWhen(a.at)) + '</span>:</b>' + esc(a.a) + '</p>';
       }).join('');
-      return '<li><p class="q">' + esc(gr.q || 'Асуулт олдсонгүй') + '</p>' +
-        '<span class="pm">' + (gr.test ? '<span class="chip">Туршилт</span>' : '') + (gr.ended ? '<span class="chip">Хос дууссан</span>' : '') +
-        'Хос №' + esc(gr.cid) + ' · ' + esc(ubWhen(gr.at)) + '</span>' +
-        who + (gr.list.length < 2 && !gr.ended ? '<p class="wait">Хамтрагч хараахан хариулаагүй.</p>' : '') + '</li>';
-    }
-    var head = groups.slice(0, 20).map(li).join(''), rest = groups.slice(20);
-    return '<div class="panel"><h3>Хариултууд</h3>' +
-      (groups.length
-        ? '<p class="hint">' + fmt(ans.length) + ' хариулт · ' + fmt(groups.length) + ' асуулт. Сүүлийн 300 хариулт харагдана.</p><ul class="ans">' + head + '</ul>' +
-          (rest.length ? '<details class="ans-more"><summary>Өмнөх ' + fmt(rest.length) + '</summary><ul class="ans">' + rest.map(li).join('') + '</ul></details>' : '')
-        : '<p class="hint">Одоохондоо хариулт алга.</p>') +
+      return '<li><p class="q">Асуулт ' + fmt(h.pos + 1) + ' · ' + esc(h.q || 'Асуулт олдсонгүй') + '</p>' + list +
+        ((h.a || []).length < 2 ? '<p class="wait">Хамтрагч хариулаагүй.</p>' : '') + '</li>';
+    }).join('');
+    return '<details class="cp" id="tfc-' + esc(c.id) + '"' + (open ? ' open' : '') + '><summary>' +
+      '<span class="cp-names">' + names + '</span>' + st + (c.is_test ? '<span class="chip">Туршилт</span>' : '') +
+      '<span class="pm cp-meta">' + meta.join(' · ') + '</span></summary><div class="cp-body">' +
+      '<dl><dt>Төлөв</dt><dd>' + status + '</dd>' +
+        '<dt>Эхэлсэн</dt><dd>' + esc(ubWhen(c.at)) + '</dd>' +
+        (c.ended_at ? '' : '<dt>Одоогийн асуулт</dt><dd>' + fmt(c.day) + '</dd>') +
+        '<dt>Дараалсан өдөр</dt><dd>' + fmt(c.streak) + (c.best > c.streak ? ' (хамгийн урт ' + fmt(c.best) + ')' : '') + '</dd></dl>' +
+      '<ul class="cp-mem">' + rows + '</ul>' +
+      '<h4>Түүх: ' + fmt(hist.length) + ' асуулт, ' + fmt(both) + ' нь хоёулаа хариулсан</h4>' +
+      (qs ? '<ul class="ans">' + qs + '</ul>' : '<p class="hint">Одоохондоо хариулт алга.</p>') +
+      '</div></details>';
+  }
+  function couplesHtml(cs) {
+    var real = cs.filter(function (c) { return !c.is_test; }), test = cs.filter(function (c) { return c.is_test; });
+    var on = real.filter(function (c) { return !c.ended_at && (c.members || []).length >= 2; }).length;
+    var open = real.length <= 3;
+    return '<div class="panel"><h3>Хосууд</h3>' +
+      (real.length
+        ? '<p class="hint">' + fmt(real.length) + ' хос · ' + fmt(on) + ' нь хамт. Сүүлд идэвхтэй нь дээр. Хос дээр дарж хоёр хүн ба асуулт бүрийн хариултыг харна.</p>' +
+          real.map(function (c) { return coupleHtml(c, open); }).join('')
+        : '<p class="hint">Одоохондоо бодит хос алга.</p>') +
+      (test.length ? '<details class="cp-test"><summary>Туршилтын хос (' + fmt(test.length) + ')</summary>' +
+        test.map(function (c) { return coupleHtml(c, false); }).join('') + '</details>' : '') +
       '</div>';
   }
 
-  // Twofess: бүртгүүлсэн хүмүүс, имэйлтэй (бүтэн хаяг 2026-12-08-нөөс; өмнөх нь дахин нэвтрэх хүртэл далдалсан).
+  // Twofess: бүртгүүлсэн хүмүүс. Хосоо дуусгаад шинэ хос эхлүүлсэн хүн DB-д хос бүрт тусдаа мөртэй (moved_to гинж);
+  // энд гинжийг НЭГ хүн болгоно. Имэйл бүтэн (2026-12-08-нөөс; өмнө холбосон нь дахин нэвтрэх хүртэл далдалсан).
   function membersHtml(ms) {
     if (!ms.length) return '<div class="panel"><h3>Бүртгүүлсэн хүмүүс</h3><p class="hint">Одоохондоо алга.</p></div>';
-    var rows = ms.map(function (m) {
-      return '<tr><td>' + esc(m.name || 'Нэргүй') + '<span class="pm">' + (m.is_test ? 'Туршилт · ' : '') +
-        (m.moved ? 'Шинэ хос руу шилжсэн · ' : m.ended ? 'Хос дууссан · ' : '') + esc(ubWhen(m.at)) + '</span></td>' +
-        '<td>' + (m.email ? esc(m.email) : '<span class="pm">Имэйлгүй</span>') + '</td>' +
-        '<td class="n">№' + esc(m.cid) + '</td><td class="n">' + fmt(m.n) + '</td></tr>';
-    }).join('');
-    var withMail = ms.filter(function (m) { return m.email; }).length;
-    var people = ms.filter(function (m) { return !m.moved; }).length;
-    return '<div class="panel"><h3>Бүртгүүлсэн хүмүүс</h3><p class="hint">' + fmt(people) + ' хүн · ' + fmt(withMail) + ' нь имэйлтэй. ' +
-      'Хосоо дуусгаад шинэ хос эхлүүлсэн хүн хос бүрт тусдаа мөртэй (хуучин мөр нь «Шинэ хос руу шилжсэн»). ' +
+    var byId = {};
+    ms.forEach(function (m) { byId[m.id] = m; });
+    function headOf(m) { var k = 0; while (m.moved_to && byId[m.moved_to] && k++ < 50) m = byId[m.moved_to]; return m; }
+    var people = {}, order = [];
+    ms.forEach(function (m) {
+      var h = headOf(m);
+      if (!people[h.id]) { people[h.id] = { head: h, rows: [] }; order.push(h.id); }
+      people[h.id].rows.push(m);
+    });
+    var list = order.map(function (id) {
+      var p = people[id], h = p.head;
+      var rows = p.rows.slice().sort(function (a, b) { return Date.parse(a.at) - Date.parse(b.at); });
+      var mail = h.email || (rows.filter(function (r) { return r.email; }).pop() || {}).email || '';
+      var seen = rows.reduce(function (t, r) { return Math.max(t, Date.parse(r.seen) || 0); }, 0);
+      return { h: h, rows: rows, mail: mail, first: rows[0].at, seen: seen,
+               n: rows.reduce(function (t, r) { return t + (r.n || 0); }, 0),
+               prev: rows.filter(function (r) { return r.id !== h.id; }).map(function (r) { return r.cid; }) };
+    }).sort(function (a, b) { return Date.parse(b.first) - Date.parse(a.first); });
+    function tr(x) {
+      var extra = ['бүртгүүлсэн ' + esc(ubWhen(x.first))];
+      if (x.seen) extra.push('сүүлд орсон ' + esc(ubWhen(new Date(x.seen).toISOString())));
+      if (x.h.ended) extra.push('хос дууссан');
+      if (x.prev.length) extra.push('өмнөх хос ' + x.prev.map(cpLink).join(', '));
+      return '<tr><td>' + esc(x.h.name || 'Нэргүй') + '<span class="mail">' + (x.mail ? esc(x.mail) : 'Имэйлгүй') + '</span>' +
+        '<span class="pm">' + extra.join(' · ') + '</span></td>' +
+        '<td class="n">' + cpLink(x.h.cid) + '</td>' +
+        '<td class="n">' + fmt(x.n) + '</td></tr>';
+    }
+    var head = '<table class="mem"><thead><tr><th>Хүн</th><th class="n">Хос</th><th class="n">Хариулт</th></tr></thead><tbody>';
+    var real = list.filter(function (x) { return !x.h.is_test; }), test = list.filter(function (x) { return x.h.is_test; });
+    var withMail = real.filter(function (x) { return x.mail; }).length;
+    return '<div class="panel"><h3>Бүртгүүлсэн хүмүүс</h3><p class="hint">' + fmt(real.length) + ' хүн · ' + fmt(withMail) + ' нь имэйлтэй. ' +
+      'Хосоо дуусгаад шинэ хос эхлүүлсэн хүн нэг мөрөнд: «Хос» нь одоогийнх, өмнөх хос нь нэрийн доор. Бүртгэлээ устгасан хүн харагдахгүй: мэдээлэл нь бүрмөсөн устдаг. ' +
       'Од (***) бүхий хаяг = бүтэн хаяг хадгалж эхлэхээс өмнө холбосон; дахин нэвтрэхэд бүтнээрээ гарна.</p>' +
-      '<table class="mem"><thead><tr><th>Нэр</th><th>Имэйл</th><th class="n">Хос</th><th class="n">Хариулт</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
+      (real.length ? head + real.map(tr).join('') + '</tbody></table>' : '<p class="hint">Одоохондоо бодит хүн алга.</p>') +
+      (test.length ? '<details class="cp-test"><summary>Туршилтын ' + fmt(test.length) + ' хүн</summary>' + head + test.map(tr).join('') + '</tbody></table></details>' : '') +
+      '</div>';
   }
+  // «№6» холбоос: тэр хосын нугалааг (туршилтын нугалаа дотор ч) нээгээд гүйлгэнэ.
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a.cp-link');
+    if (!a) return;
+    var t = document.getElementById(a.getAttribute('href').slice(1));
+    if (!t) return;
+    e.preventDefault();
+    for (var p = t; p; p = p.parentElement) if (p.tagName === 'DETAILS') p.open = true;
+    t.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  });
 
   function gameHtml(g, s, d) {
     var finP = pct(s.finished, s.groups), repP = pct(s.repeat, s.devices);
@@ -500,7 +599,7 @@ select,textarea{font:inherit}
       '<p class="hint">Таны хуваалцаагүй хүмүүс тоглож эхлэхэд «Өөр утас» өснө. Тоглоом өөрөө түгж байгаагийн шинж энэ.</p>' +
       (g.note ? '<p class="hint">' + esc(g.note) + '</p>' : '') +
       chartHtml(s) + decksHtml(g, s) + '<div class="two">' + srcHtml(s) + lockHtml(g, s) + '</div>' + playHtml(s) +
-      (g.key === 'twofess' ? answersHtml((d && d.answers) || []) + membersHtml((d && d.members) || []) : '') +
+      (g.key === 'twofess' ? couplesHtml((d && d.couples) || []) + membersHtml((d && d.members) || []) : '') +
       (s.testGames ? '<p class="hint">Туршилтын ' + fmt(s.testGames) + ' тоглолтыг тоолоогүй.</p>' : '') +
       '</section>';
   }
