@@ -31,13 +31,13 @@
    "logo": "Нил ягаан дэвсгэр дээр хар, цагаан хоёр муур, ягаан зүрх", "icon": "https://twofess.kittera.com/icon.svg", "colors": ["#7c4dff", "#ffc2d6", "#d9443a", "#b8352c", "#f7f2ee", "#1f1a17"], "font": "Golos",
    "metrics": ["device", "start_end", "src", "group"], "metrics_na": {"lock_unlock": "Түгжээтэй контент байхгүй"},
    "social": [],
-   "data": ["tf_couples", "tf_members", "tf_questions", "tf_answers", "tf_hits"],
-   "notes": ["Апп доторх өнгө (улаан) дүрсний нил ягаантай зөрж байна"],
+   "data": ["tf_couples", "tf_members", "tf_questions", "tf_answers", "tf_hits", "tf_push", "tf_push_queue"],
+   "notes": ["Утасны мэдэгдэл (2026-12-08): өдөр бүрийн асуулт, хайрт хариулсан, нэгдсэн. Илгээгч = серверийн push контейнер", "Нүүр дэлгэцийн апп (PWA); iPhone-д Safari-тай мэдээлэл хуваалцдаггүй тул өөрийн холбоосоор шилжинэ", "Апп доторх өнгө (улаан) дүрсний нил ягаантай зөрж байна"],
    "materials": []
   }
  ],
  "infra": [
-  {"key": "server", "name": "Тоглоомын сервер", "about": "api.kittera.com · /opt/games · Postgres, PostgREST, Caddy", "uses": "Бүх тоглоом, админ"},
+  {"key": "server", "name": "Тоглоомын сервер", "about": "api.kittera.com · /opt/games · Postgres, PostgREST, Caddy, мэдэгдэл илгээгч (push)", "uses": "Бүх тоглоом, админ, Twofess-ийн мэдэгдэл"},
   {"key": "pages", "name": "GitHub Pages", "about": "Сайт бүр өөрийн репогоос", "uses": "kittera.com, тоглоомын дэд хаягууд"},
   {"key": "dns", "name": "Домэйн", "about": "Porkbun · kittera.com, дэд хаяг бүр CNAME", "uses": "Бүх хаяг"},
   {"key": "backup", "name": "Хуулбар ба хяналт", "about": "Өдөр бүр хуулбар, 5 минут тутам шалгалт", "uses": "Сервер"}
