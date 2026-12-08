@@ -28,7 +28,8 @@ body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.55 "Golos",s
 a{color:inherit}
 .wrap{max-width:960px;margin:0 auto;padding:0 20px}
 .top{display:flex;align-items:center;justify-content:space-between;padding:20px 0}
-.brand{font-weight:700;font-size:17px;text-decoration:none;letter-spacing:-.01em}
+.brand{display:inline-flex;align-items:center;gap:10px;font-weight:700;font-size:17px;text-decoration:none;letter-spacing:-.01em}
+.brand img{display:block;width:32px;height:32px}
 .intro{padding:28px 0 32px;max-width:640px}
 .intro h1{margin:0;font-size:clamp(26px,5.2vw,36px);line-height:1.2;font-weight:700;letter-spacing:-.015em}
 .intro p{margin:12px 0 0;font-size:17px;color:var(--mut)}
@@ -61,7 +62,7 @@ a{color:inherit}
 <body>
 <div class="wrap">
   <header class="top">
-    <a class="brand" href="./">Kittera</a>
+    <a class="brand" href="./"><img src="icon.svg" width="32" height="32" alt="">Kittera</a>
   </header>
 
   <main>
