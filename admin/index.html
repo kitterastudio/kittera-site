@@ -13,9 +13,9 @@
 @font-face{font-family:"Golos";font-style:normal;font-weight:400 900;font-display:swap;src:url(../fonts/golos-cyr.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
 @font-face{font-family:"Golos";font-style:normal;font-weight:400 900;font-display:swap;src:url(../fonts/golos-cyr-ext.woff2) format("woff2");unicode-range:U+0460-052F,U+1C80-1C88,U+20B4,U+2DE0-2DFF,U+A640-A69F,U+FE2E-FE2F}
 @font-face{font-family:"Golos";font-style:normal;font-weight:400 900;font-display:swap;src:url(../fonts/golos-lat.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
-:root{color-scheme:light dark;--bg:#f6f5f2;--card:#fff;--ink:#191919;--mut:#666;--line:#e2dfd8;--grid:#ecebe7;--bar:#257de0;--btn:#191919;--btn-ink:#fff;--err:#c62f30;--r:8px}
+:root{color-scheme:light dark;--bg:#f6f5f2;--card:#fff;--ink:#191919;--mut:#666;--line:#e2dfd8;--grid:#ecebe7;--bar:#257de0;--btn:#191919;--btn-ink:#fff;--err:#c62f30;--ok:#23875a;--r:8px}
 @media (prefers-color-scheme:dark){
-  :root{--bg:#121212;--card:#191919;--ink:#efefef;--mut:#9c9c9c;--line:#2e2e2e;--grid:#262626;--bar:#338ced;--btn:#efefef;--btn-ink:#191919;--err:#eb6263}
+  :root{--bg:#121212;--card:#191919;--ink:#efefef;--mut:#9c9c9c;--line:#2e2e2e;--grid:#262626;--bar:#338ced;--btn:#efefef;--btn-ink:#191919;--err:#eb6263;--ok:#4cbf86}
 }
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
@@ -79,6 +79,53 @@ dt{color:var(--mut)}
 dd{margin:0}
 .panel table+dl{margin-top:14px}
 @media (min-width:760px){.two{grid-template-columns:1fr 1fr}}
+/* Хэсэг солих таб */
+.tabs{display:flex;gap:22px;margin:0 0 18px;border-bottom:1px solid var(--line)}
+.tabs[hidden]{display:none}
+.tabs button{border:0;background:none;color:var(--mut);font-weight:600;font-size:15px;min-height:44px;padding:0 2px;border-bottom:2px solid transparent;margin-bottom:-1px;cursor:pointer}
+.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--ink)}
+.tabs button:focus-visible{outline:2px solid var(--bar);outline-offset:2px}
+/* Маркетинг */
+select,textarea{font:inherit}
+.mk-sec{margin-top:30px}
+.mk-sec>h2{margin:0;font-size:20px;font-weight:700}
+.mk-sec>.hint{margin:4px 0 0}
+.mk-top{display:grid;gap:16px;margin-top:6px}
+.mk-top .panel{margin-top:0}
+@media (min-width:760px){.mk-top{grid-template-columns:1fr 1fr}}
+.chans{list-style:none;margin:0;padding:0;display:grid;gap:8px;font-size:15px}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--mut);margin-right:8px;vertical-align:1px}
+.dot.on{background:var(--ok)}
+.dot.man{background:transparent;box-shadow:inset 0 0 0 1.5px var(--mut)}
+.mode{margin:0 0 12px;font-size:15px}
+.mk-set{display:grid;gap:12px;margin-top:12px}
+.mk-set label span{display:block;margin-bottom:4px;font-size:14px;color:var(--mut)}
+.mk-set select,.mk-set input{display:block;width:100%;min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font-size:16px}
+.post{display:grid;grid-template-columns:168px minmax(0,1fr);gap:16px;margin-top:12px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px}
+.pv video,.pv .novid{display:block;width:100%;aspect-ratio:9/16;border-radius:6px;background:#000;object-fit:cover}
+.pv .novid{display:flex;align-items:center;justify-content:center;color:#999;font-size:13px}
+.pm{font-size:13px;color:var(--mut)}
+.chip{display:inline-block;padding:0 8px;border-radius:999px;font-size:12px;line-height:20px;font-weight:600;border:1px solid var(--line);color:var(--ink);margin-right:6px;white-space:nowrap}
+.chip.c-approved,.chip.c-published{border-color:var(--ok);color:var(--ok)}
+.chip.c-failed{border-color:var(--err);color:var(--err)}
+.hook{margin:6px 0 10px;font-size:18px;line-height:1.3;font-weight:700}
+.card-q{margin:0 0 10px;font-size:14px;color:var(--mut)}
+.cap span{display:block;margin-bottom:4px;font-size:13px;color:var(--mut)}
+.cap textarea{display:block;width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.45;resize:vertical}
+.capt{margin:0;white-space:pre-wrap;font-size:14px}
+.acts{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px}
+.acts .btn{min-height:40px;padding:0 16px}
+.acts a{font-size:14px;color:var(--mut)}
+.met{margin:10px 0 0;padding:0;list-style:none;font-size:14px;display:grid;gap:4px}
+.met b{font-weight:600}
+.mk-msg{margin:12px 0 0;font-size:14px;color:var(--err)}
+.mk-msg:empty{display:none}
+.cmts{list-style:none;margin:0;padding:0}
+.cmts li{padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}
+.cmts li:last-child{border-bottom:0}
+.cmts p{margin:4px 0 0;overflow-wrap:anywhere}
+.report{margin:0;white-space:pre-wrap;font-size:15px}
+@media (max-width:560px){.post{grid-template-columns:1fr}.pv{max-width:220px}}
 </style>
 </head>
 <body>
@@ -87,8 +134,12 @@ dd{margin:0}
     <a class="back" href="../">← Тоглоомууд</a>
     <button class="btn btn-quiet" id="logout" type="button" hidden>Гарах</button>
   </header>
-  <h1>Тоглоомын явц</h1>
-  <p class="sub">Хэдэн бүлэг тоглосон, буцаж ирж байгаа эсэх. Туршилтын тоглолтыг тоолоогүй.</p>
+  <nav class="tabs" id="tabs" role="tablist" aria-label="Хэсэг" hidden>
+    <button type="button" role="tab" data-tab="stats" aria-selected="true">Тоглоомын явц</button>
+    <button type="button" role="tab" data-tab="mkt" aria-selected="false">Маркетинг</button>
+  </nav>
+  <h1 id="title">Тоглоомын явц</h1>
+  <p class="sub" id="lede">Хэдэн бүлэг тоглосон, буцаж ирж байгаа эсэх. Туршилтын тоглолтыг тоолоогүй.</p>
   <div class="bar-row" id="meta" hidden>
     <span id="when"></span>
     <button class="btn btn-quiet" id="reload" type="button">Шинэчлэх</button>
@@ -115,7 +166,30 @@ dd{margin:0}
   var out = document.getElementById('out');
   var meta = document.getElementById('meta');
   var logoutBtn = document.getElementById('logout');
-  function signedIn(on) { meta.hidden = !on; logoutBtn.hidden = !on; }
+  var tabsEl = document.getElementById('tabs');
+  function signedIn(on) { meta.hidden = !on; logoutBtn.hidden = !on; tabsEl.hidden = !on; }
+
+  // Хэсэг: тоглоомын явц (өгөгдмөл) ба маркетинг. Хаягийн #mkt-ээр шууд нээгдэнэ.
+  var TABS = {
+    stats: ['Тоглоомын явц', 'Хэдэн бүлэг тоглосон, буцаж ирж байгаа эсэх. Туршилтын тоглолтыг тоолоогүй.'],
+    mkt: ['Маркетинг', 'Сервер өдөр бүр reels бэлдэж, сошиалд нийтэлж, юу ажилласныг тооцоод дараагийн постоо өөрөө сонгоно.']
+  };
+  var tab = location.hash === '#mkt' ? 'mkt' : 'stats';
+  function setTab(t) {
+    tab = t;
+    document.getElementById('title').textContent = TABS[t][0];
+    document.getElementById('lede').textContent = TABS[t][1];
+    tabsEl.querySelectorAll('[role=tab]').forEach(function (b) { b.setAttribute('aria-selected', b.dataset.tab === t ? 'true' : 'false'); });
+  }
+  setTab(tab);
+  tabsEl.addEventListener('click', function (e) {
+    var b = e.target.closest('[role=tab]');
+    if (!b || b.dataset.tab === tab) return;
+    history.replaceState(null, '', b.dataset.tab === 'mkt' ? '#mkt' : location.pathname);
+    setTab(b.dataset.tab);
+    window.scrollTo(0, 0);
+    load();
+  });
 
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function fmt(n) { return Number(n || 0).toLocaleString('en-US'); }
@@ -390,6 +464,214 @@ dd{margin:0}
     chart.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse') hide(); });
   }
 
+  // ─────────────── Маркетинг (db/marketing.sql, mkt/mkt.py) ───────────────
+  var MEDIA = 'https://api.kittera.com';
+  var CH = { facebook: 'Facebook', instagram: 'Instagram' };
+  var ST = { draft: 'Ноорог', approved: 'Батлагдсан', rejected: 'Татгалзсан', publishing: 'Нийтэлж байна', published: 'Нийтлэгдсэн', failed: 'Нийтэлж чадсангүй' };
+  var CAT = { question: 'Асуулт', praise: 'Магтаал', complaint: 'Гомдол', idea: 'Санал', other: 'Бусад', spam: 'Спам' };
+  var MK_WHY = {
+    locked: 'Нийтлэгдэж эхэлсэн пост тул өөрчлөх боломжгүй.',
+    caption: 'Бичвэр 10–2000 тэмдэгттэй байна.',
+    gone: 'Пост олдсонгүй. Хуудсаа шинэчилнэ үү.',
+    bad: 'Утга буруу байна.'
+  };
+  var WINDOW = 3 * 3600e3; // товлосон цагаас 3 цагийн дотор л нийтлэгдэнэ (mkt.py publish)
+
+  function ubIso(ms) { return new Date(ms + 8 * 3600e3).toISOString(); }
+  function ubWhen(iso) { var d = ubIso(Date.parse(iso)); return d.slice(5, 10) + ' ' + d.slice(11, 16); }
+
+  function themeLabels(m) { var o = {}; (m.themes || []).forEach(function (t) { o[t.key] = t.label; }); return o; }
+
+  function mkStatusHtml(m) {
+    var st = m.settings || {}, rd = st.ready || {}, now = Date.parse(m.now);
+    var auto = st.auto_from ? Date.parse(st.auto_from) : null;
+    var mode = st.paused ? 'Түр зогсоосон. Шинэ ноорог ч, нийтлэл ч хийгдэхгүй.'
+      : auto === null ? 'Ноорог бүрийг та батална. Батлаагүй пост нийтлэгдэхгүй.'
+      : auto > now ? ubIso(auto).slice(0, 10) + ' хүртэл ноорог бүрийг та батална. Түүнээс хойш товлосон цагтаа өөрөө нийтлэгдэнэ.'
+      : 'Автомат: ноорог товлосон цагтаа өөрөө нийтлэгдэнэ. Хүсвэл түүнээс өмнө татгалзана.';
+    var chans = ['facebook', 'instagram'].map(function (c) {
+      return '<li><span class="dot' + (rd[c] ? ' on' : '') + '"></span>' + CH[c] + ' · ' + (rd[c] ? 'холбогдсон' : 'холбогдоогүй') + '</li>';
+    }).join('') + '<li><span class="dot man"></span>TikTok, YouTube · видеог татаж гараар оруулна</li>';
+    var perDay = [0, 1, 2, 3].map(function (n) { return '<option value="' + n + '"' + (n === st.per_day ? ' selected' : '') + '>' + (n ? 'Өдөрт ' + n : 'Ноорог бэлдэхгүй') + '</option>'; }).join('');
+    var hours = []; for (var h = 7; h <= 23; h++) hours.push('<option value="' + h + '"' + (h === st.post_hour ? ' selected' : '') + '>' + (h < 10 ? '0' : '') + h + ':00</option>');
+    return '<div class="mk-top">' +
+      '<div class="panel"><h3>Сувгууд</h3><ul class="chans">' + chans + '</ul>' +
+        (rd.facebook || rd.instagram ? '' : '<p class="hint">Сувгийг холбох хүртэл ноорог бэлдсээр байна, нийтлэгдэхгүй. Видеог татаж гараар оруулж болно.</p>') +
+      '</div>' +
+      '<div class="panel"><h3>Горим</h3><p class="mode">' + esc(mode) + '</p>' +
+        '<button class="btn btn-quiet" type="button" data-mk="pause">' + (st.paused ? 'Үргэлжлүүлэх' : 'Түр зогсоох') + '</button>' +
+        '<details><summary>Тохиргоо</summary><form class="mk-set" id="mk-set">' +
+          '<label><span>Хэдэн пост</span><select name="per_day">' + perDay + '</select></label>' +
+          '<label><span>Нийтлэх цаг (Улаанбаатар)</span><select name="post_hour">' + hours.join('') + '</select></label>' +
+          '<label><span>Батлахгүйгээр нийтэлж эхлэх өдөр (хоосон бол үргэлж батална)</span><input type="date" name="auto_from" value="' + (auto ? ubIso(auto).slice(0, 10) : '') + '"></label>' +
+          '<div><button class="btn" type="submit">Хадгалах</button></div>' +
+        '</form></details>' +
+      '</div></div>';
+  }
+
+  function metricsHtml(p) {
+    var ch = p.channels || {}, mt = p.metrics || {};
+    var rows = Object.keys(CH).filter(function (c) { return ch[c]; }).map(function (c) {
+      var r = ch[c], x = mt[c];
+      if (!r.id) return '<li><b>' + CH[c] + '</b> · чадсангүй' + (r.err ? ': ' + esc(String(r.err).slice(0, 140)) : '') + '</li>';
+      var nums = x ? [['үзсэн', x.views], ['хүрсэн', x.reach], ['таалагдсан', x.likes], ['сэтгэгдэл', x.comments], ['хуваалцсан', x.shares], ['хадгалсан', x.saves]]
+        .filter(function (k) { return k[1] !== null && k[1] !== undefined; }).map(function (k) { return k[0] + ' ' + fmt(k[1]); }).join(' · ') : 'хандалт удахгүй татагдана';
+      var link = /^https:\/\//.test(r.url || '') ? ' · <a href="' + esc(r.url) + '" target="_blank" rel="noopener">нээх</a>' : '';
+      return '<li><b>' + CH[c] + '</b> · ' + nums + link + '</li>';
+    }).join('');
+    return rows ? '<ul class="met">' + rows + '</ul>' : '';
+  }
+
+  // Бичвэр бүтэн харагдах мөрийн тоо (нуусан хэсэгт ч зөв, scrollHeight хэрэглэхгүй).
+  function capRows(t) {
+    var n = String(t || '').split('\n').reduce(function (a, l) { return a + Math.max(1, Math.ceil(l.length / 40)); }, 0);
+    return Math.min(14, Math.max(4, n));
+  }
+
+  function postHtml(p, labels, now) {
+    var st = p.status, editable = st === 'draft' || st === 'approved' || st === 'rejected';
+    var late = (st === 'draft' || st === 'approved') && Date.parse(p.scheduled_at) < now - WINDOW;
+    var video = p.video ? MEDIA + p.video : '', cover = p.cover ? MEDIA + p.cover : '';
+    var acts = [];
+    if (st === 'draft' || st === 'rejected') acts.push('<button class="btn" type="button" data-mk="approve">' + (st === 'rejected' ? 'Дахин батлах' : late ? 'Батлах (5 минутын дараа)' : 'Батлах') + '</button>');
+    if (st === 'draft' || st === 'approved') acts.push('<button class="btn btn-quiet" type="button" data-mk="reject">Татгалзах</button>');
+    if (editable) acts.push('<button class="btn btn-quiet" type="button" data-mk="save" hidden>Бичвэр хадгалах</button>');
+    if (video) acts.push('<a href="' + esc(video) + '" target="_blank" rel="noopener">Видео татах</a>');
+    return '<article class="post" data-id="' + esc(p.id) + '">' +
+      '<div class="pv">' + (video ? '<video src="' + esc(video) + '" poster="' + esc(cover) + '" controls playsinline preload="none"></video>' : '<div class="novid">Видео бэлэн болоогүй</div>') + '</div>' +
+      '<div>' +
+        '<div class="pm"><span class="chip c-' + esc(st) + '">' + (ST[st] || esc(st)) + '</span>' +
+          esc(ubWhen(p.published_at || p.scheduled_at)) + ' · ' + esc(labels[p.theme] || p.theme) + '</div>' +
+        '<p class="hook">' + esc(p.hook) + '</p>' +
+        '<p class="card-q">Карт: ' + esc(p.card) + '</p>' +
+        (editable ? '<label class="cap"><span>Бичвэр (Facebook, Instagram-д ижил)</span><textarea rows="' + capRows(p.caption) + '" maxlength="2000">' + esc(p.caption) + '</textarea></label>'
+          : '<p class="capt">' + esc(p.caption) + '</p>') +
+        metricsHtml(p) +
+        (p.error ? '<p class="mk-msg">' + esc(String(p.error).slice(0, 200)) + '</p>' : '') +
+        (acts.length ? '<div class="acts">' + acts.join('') + '</div>' : '') +
+        '<p class="mk-msg" role="alert"></p>' +
+      '</div></article>';
+  }
+
+  function themesHtml(m) {
+    var th = (m.themes || []).filter(function (t) { return t.active; });
+    var scored = th.filter(function (t) { return t.score !== null && t.score !== undefined; });
+    if (!scored.length) {
+      return '<div class="panel"><h3>Юу ажиллаж байна</h3><p class="hint">Нийтлэлүүд хандалт авмагц аль сэдэв сайн ажилласан нь энд гарна. ' +
+        'Одоогоор ' + th.length + ' сэдэв ижил магадлалтай сонгогдож байна. Сайн ажилласан сэдэв цаашид илүү олон сонгогдоно.</p></div>';
+    }
+    var sum = th.reduce(function (a, t) { return a + Number(t.weight); }, 0) || 1;
+    var row = function (t) {
+      var sc = t.score === null || t.score === undefined ? '·' : '×' + Number(t.score).toFixed(1);
+      return '<tr><td>' + esc(t.label) + '</td><td class="n">' + fmt(t.posts) + '</td><td class="n">' + sc + '</td><td class="n">' + Math.round(Number(t.weight) / sum * 100) + '%</td></tr>';
+    };
+    var head = '<table><thead><tr><th>Сэдэв</th><th class="n">Пост</th><th class="n">Үр дүн</th><th class="n">Сонгох %</th></tr></thead><tbody>';
+    var top = th.slice(0, 6).map(row).join(''), rest = th.slice(6).map(row).join('');
+    return '<div class="panel"><h3>Юу ажиллаж байна</h3>' + head + top + '</tbody></table>' +
+      (rest ? '<details><summary>Бусад сэдэв (' + (th.length - 6) + ')</summary>' + head + rest + '</tbody></table></details>' : '') +
+      '<p class="hint">Үр дүн ×1.0 = дундаж пост. Үзэлт, таалагдсан, хуваалцсан тооноос бодно. Сайн сэдэв илүү олон сонгогдоно, 20% нь шинэ сэдэв туршина.</p></div>';
+  }
+
+
+  function commentsHtml(m) {
+    var cs = m.comments || [], n = {};
+    cs.forEach(function (c) { if (c.category) n[c.category] = (n[c.category] || 0) + 1; });
+    var sum = Object.keys(CAT).filter(function (k) { return n[k]; }).map(function (k) { return CAT[k] + ' ' + n[k]; }).join(' · ');
+    var list = cs.filter(function (c) { return c.category !== 'spam'; }).slice(0, 12).map(function (c) {
+      return '<li><span class="chip">' + (CAT[c.category] || 'Ангилаагүй') + '</span><span class="pm">' + (CH[c.channel] || esc(c.channel)) +
+        (c.created_at ? ' · ' + esc(ubWhen(c.created_at)) : '') + '</span><p>' + esc(c.text) + '</p></li>';
+    }).join('');
+    return '<div class="panel"><h3>Сэтгэгдэл</h3>' +
+      (cs.length ? (sum ? '<p class="hint">' + esc(sum) + '</p>' : '') + '<ul class="cmts">' + list + '</ul>'
+        : '<p class="hint">Одоохондоо алга. Нийтлэгдсэн постын сэтгэгдлийг 6 цаг тутам татаж, автоматаар ангилна. Хариуг та өөрөө бичнэ.</p>') +
+      '</div>';
+  }
+
+  function mktHtml(m) {
+    var now = Date.parse(m.now), labels = themeLabels(m), posts = m.posts || [];
+    var upcoming = posts.filter(function (p) { return (p.status === 'draft' || p.status === 'approved') && Date.parse(p.scheduled_at) >= now - WINDOW; })
+      .sort(function (a, b) { return Date.parse(a.scheduled_at) - Date.parse(b.scheduled_at); });
+    var done = posts.filter(function (p) { return p.status === 'published' || p.status === 'publishing' || p.status === 'failed'; });
+    var old = posts.filter(function (p) { return upcoming.indexOf(p) < 0 && done.indexOf(p) < 0; });
+    var r = m.report;
+    return mkStatusHtml(m) + '<p class="mk-msg" id="mk-msg" role="alert"></p>' +
+      '<section class="mk-sec"><h2>Удахгүй нийтлэгдэх</h2><p class="hint">Сервер өглөө бүр дараагийн 3 өдрийн постыг бэлдэнэ. Бичвэрийг засаж болно, видеон дээрх бичвэр өөрчлөгдөхгүй.</p>' +
+        (upcoming.map(function (p) { return postHtml(p, labels, now); }).join('') || '<p class="sub">Одоохондоо ноорог алга. Дараагийн ноорог өглөө 9 цагт бэлэн болно.</p>') +
+      '</section>' +
+      '<section class="mk-sec"><h2>Нийтлэгдсэн</h2>' +
+        (done.map(function (p) { return postHtml(p, labels, now); }).join('') || '<p class="sub">Одоохондоо нийтлэгдсэн пост алга.</p>') +
+      '</section>' +
+      '<div class="two">' + themesHtml(m) + commentsHtml(m) + '</div>' +
+      '<div class="panel"><h3>Долоо хоногийн тайлан</h3>' +
+        (r ? '<p class="pm">' + esc(r.period_from) + ' – ' + esc(r.period_to) + '</p><p class="report">' + esc(r.summary) + '</p>'
+          : '<p class="hint">Эхний тайлан нийтлэлүүд хандалт авсны дараа гарна.</p>') +
+      '</div>' +
+      (old.length ? '<details class="mk-sec"><summary>Хугацаа өнгөрсөн, татгалзсан (' + old.length + ')</summary>' +
+        old.map(function (p) { return postHtml(p, labels, now); }).join('') + '</details>' : '');
+  }
+
+  async function mkCall(fn, body) {
+    var res = await rpc(fn, Object.assign({ token: getToken() }, body));
+    if (res && res.why === 'auth') { setToken(''); load(); return null; }
+    return res;
+  }
+
+  function bindMkt(m) {
+    var top = document.getElementById('mk-msg');
+    out.querySelector('[data-mk=pause]').onclick = async function () {
+      this.disabled = true;
+      try { var res = await mkCall('mkt_admin_settings', { paused: !(m.settings && m.settings.paused) }); if (res && res.ok) return load(); top.textContent = MK_WHY[res && res.why] || WHY.net; }
+      catch (e) { top.textContent = WHY.net; }
+      this.disabled = false;
+    };
+    document.getElementById('mk-set').onsubmit = async function (e) {
+      e.preventDefault();
+      var f = e.target, d = f.auto_from.value;
+      var body = { per_day: +f.per_day.value, post_hour: +f.post_hour.value, auto_from: d ? d + 'T00:00:00+08:00' : '' };
+      var b = f.querySelector('button'); b.disabled = true;
+      try { var res = await mkCall('mkt_admin_settings', body); if (res && res.ok) return load(); top.textContent = MK_WHY[res && res.why] || WHY.net; }
+      catch (err) { top.textContent = WHY.net; }
+      b.disabled = false;
+    };
+    out.querySelectorAll('.post').forEach(function (el) {
+      var id = el.dataset.id, ta = el.querySelector('textarea'), save = el.querySelector('[data-mk=save]'), msg = el.querySelector('.mk-msg[role=alert]');
+      var orig = ta ? ta.value : '';
+      if (ta) ta.addEventListener('input', function () { save.hidden = ta.value === orig; });
+      el.querySelectorAll('button[data-mk]').forEach(function (b) {
+        b.onclick = async function () {
+          msg.textContent = '';
+          var act = b.dataset.mk, buttons = el.querySelectorAll('button');
+          buttons.forEach(function (x) { x.disabled = true; });
+          try {
+            // Засаад шууд батлавал эхлээд бичвэрийг хадгална.
+            if (ta && ta.value !== orig && act !== 'reject') {
+              var r1 = await mkCall('mkt_admin_post', { id: id, action: 'edit', caption: ta.value });
+              if (!r1) return;
+              if (!r1.ok) throw new Error(r1.why);
+            }
+            if (act !== 'save') {
+              var r2 = await mkCall('mkt_admin_post', { id: id, action: act });
+              if (!r2) return;
+              if (!r2.ok) throw new Error(r2.why);
+            }
+            return load();
+          } catch (err) {
+            msg.textContent = MK_WHY[err && err.message] || WHY.net;
+          }
+          buttons.forEach(function (x) { x.disabled = false; });
+        };
+      });
+    });
+  }
+
+  async function loadMkt(tok) {
+    var m = await rpc('mkt_admin_state', { token: tok });
+    if (!m || !m.ok) { setToken(''); return load(); }
+    out.innerHTML = mktHtml(m);
+    bindMkt(m);
+    signedIn(true);
+  }
+
   async function load() {
     var tok = getToken();
     out.innerHTML = '<p class="sub">Ачаалж байна…</p>';
@@ -398,25 +680,33 @@ dd{margin:0}
         var st = await rpc('games_admin_state', {});
         return showForm(!!(st && st.setup));
       }
-      var res = await rpc('games_admin_stats', { token: tok });
-      if (!res || !res.ok) { setToken(''); return load(); }
-      var data = res.games || {};
-      var parts = GAMES.map(function (g) {
-        var d = data[g.key] || {};
-        return { g: g, s: summarize(g, d.plays || [], d.votes || [], d.questions || []) };
-      });
-      out.innerHTML = parts.map(function (p) { return gameHtml(p.g, p.s); }).join('');
-      var secs = out.querySelectorAll('.game');
-      parts.forEach(function (p, i) { bindChart(secs[i], p.s); });
+      if (tab === 'mkt') {
+        await loadMkt(tok);
+      } else {
+        await loadStats(tok);
+      }
       var now = new Date(Date.now() + 8 * 3600e3).toISOString();
       document.getElementById('when').textContent = 'Шинэчилсэн ' + now.slice(5, 10) + ' ' + now.slice(11, 16);
-      signedIn(true);
     } catch (e) {
       signedIn(false);
       out.innerHTML = '<div class="note"><p class="msg">' + WHY.net + '</p>' +
         '<button class="btn" type="button" id="retry">Дахин оролдох</button></div>';
       document.getElementById('retry').onclick = load;
     }
+  }
+
+  async function loadStats(tok) {
+    var res = await rpc('games_admin_stats', { token: tok });
+    if (!res || !res.ok) { setToken(''); return load(); }
+    var data = res.games || {};
+    var parts = GAMES.map(function (g) {
+      var d = data[g.key] || {};
+      return { g: g, s: summarize(g, d.plays || [], d.votes || [], d.questions || []) };
+    });
+    out.innerHTML = parts.map(function (p) { return gameHtml(p.g, p.s); }).join('');
+    var secs = out.querySelectorAll('.game');
+    parts.forEach(function (p, i) { bindChart(secs[i], p.s); });
+    signedIn(true);
   }
 
   document.getElementById('reload').onclick = load;

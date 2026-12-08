@@ -1,0 +1,717 @@
+#!/usr/bin/env python3
+"""Kittera · автомат маркетинг (2026-12-08).
+
+  draft    дараагийн 2 хоногийн хоосон цаг бүрд reels-ийн ноорог: сэдэв сонгох → Claude бичвэр → видео
+  publish  товлосон цаг болсон, батлагдсан (эсвэл автомат үеийн) постыг Facebook, Instagram-д нийтлэх
+  pull     нийтэлсэн постын хандалт, сэтгэгдлийг татах
+  analyze  сэтгэгдлийг ангилах, сэдэв бүрийн оноо → дараагийн сонголтын жин, 7 хоногийн тайлан
+  selftest цэвэр функцуудын шалгалт (DB, сүлжээ хэрэггүй)
+  sample   жишээ видео /media/sample.mp4 (DB-д бичихгүй)
+
+Дүрэм:
+  · Тоо бодох, сэдэв сонгох нь энгийн код (үнэгүй). AI зөвхөн хоёр газар: бичвэр (Sonnet), сэтгэгдэл ангилах (Haiku).
+  · Шинэ видеог кредитээр ҮҮСГЭХГҮЙ, render.py-оор угсарна.
+  · Сэтгэгдлийн зөвхөн бичвэрийг хадгална (нэр, профайл үгүй).
+  · Нууц түлхүүрүүд /opt/games/mkt.env-д (репод БИЧИХГҮЙ).
+"""
+import datetime as dt
+import json
+import os
+import random
+import re
+import sys
+import time
+
+UB = dt.timezone(dt.timedelta(hours=8))
+MEDIA = '/media'
+PUBLIC_MEDIA = 'https://api.kittera.com/media'
+GAME_URL = {'meowfess': 'meowfess.kittera.com', 'twofess': 'twofess.kittera.com'}
+SONNET = os.environ.get('MKT_MODEL', 'claude-sonnet-5-5')
+HAIKU = os.environ.get('MKT_MODEL_SMALL', 'claude-haiku-5-5')
+GRAPH_VER = os.environ.get('FB_GRAPH_VERSION', 'v21.0')
+GRAPH = f'https://graph.facebook.com/{GRAPH_VER}'
+
+MEOWFESS_KINDS = {'q': 'Асуулт', 'w': 'Хэн нь вэ?', 'a': 'Аль нь вэ?', 'n': 'Гараа өргө', 'd': 'Даалгавар'}
+GAME_ABOUT = {
+    'meowfess': 'Meowfess бол найзуудтайгаа нэг утсаар ээлжлэн тоглодог асуулт, даалгаврын тоглоом. '
+                'Үнэгүй, бүртгэлгүй, хөтөч дээр шууд тоглоно.',
+    'twofess': 'Twofess бол хосуудын өдөр бүрийн асуулт. Хоёулаа нууцаар хариулж, хоёулаа хариулсны дараа л '
+               'бие биеийнхээ хариултыг харна. Үнэгүй, бүртгэлгүй.',
+}
+DEFAULT_HOOK = {
+    'meowfess': 'Найзуудаасаа үүнийг асуугаад үз',
+    'twofess': 'Хайртаасаа өнөөдөр үүнийг асуу',
+}
+# Видеоны төгсгөлийн уриалга багц бүрт (үзэгчидтэй таарна).
+DECK_CTA = {'friends': 'Найзуудтайгаа тогло', 'work': 'Хамт олонтойгоо тогло', 'couple': 'Хайртайгаа тогло',
+            'family': 'Гэр бүлээрээ тогло', 'new': 'Шинэ танилуудтайгаа тогло'}
+DASHES = re.compile('[‒–—―−]')
+
+log = lambda *a: print(dt.datetime.now(UB).strftime('%m-%d %H:%M'), *a, flush=True)
+
+
+# ─────────────────────────── цэвэр функцууд (selftest шалгана) ───────────────────────────
+
+def slot_hours(per_day, post_hour):
+    """Өдөрт хэдэн пост → аль цагуудад (УБ). Өглөө 7-оос эрт тавихгүй."""
+    if per_day <= 0:
+        return []
+    offs = {1: [0], 2: [-7, 0], 3: [-10, -5, 0]}[min(per_day, 3)]
+    return sorted({max(7, post_hour + o) for o in offs})
+
+
+def clean_text(s, maxlen):
+    """Урт зураасыг таслал болгоно (Kittera-гийн дүрэм), илүү хоосон зайг шахна."""
+    s = re.sub(r'[ \t]*' + DASHES.pattern + r'[ \t]*', ', ', s or '')
+    s = re.sub(r'[ \t]*,([ \t]*,)+', ',', s)
+    s = re.sub(r'[ \t]+', ' ', s).strip().strip('"«»“”')
+    return s[:maxlen].strip()
+
+
+def build_caption(game, caption, hashtags):
+    """Сайтын хаяг ЯГ НЭГ удаа, төгсгөлд hashtag (тоглоомын нэр заавал)."""
+    url = GAME_URL[game]
+    cap = clean_text(caption, 600)
+    if url not in cap:
+        cap = cap.rstrip('.') + '.\n\nТоглох: ' + url
+    tags = []
+    for t in hashtags or []:
+        t = '#' + re.sub(r'[^0-9A-Za-zА-Яа-яЁёӨөҮү_]', '', str(t).lstrip('#'))
+        if len(t) > 2 and t.lower() not in [x.lower() for x in tags]:
+            tags.append(t)
+    if ('#' + game) not in [x.lower() for x in tags]:
+        tags.insert(0, '#' + game)
+    return cap + '\n\n' + ' '.join(tags[:5])
+
+
+def parse_json(text):
+    m = re.search(r'\{.*\}|\[.*\]', text or '', re.S)
+    if not m:
+        raise ValueError('JSON алга')
+    return json.loads(m.group(0))
+
+
+def parse_decks(html):
+    """Meowfess-ийн хуудаснаас нээлттэй багцуудыг уншина. Түгжээтэй, насанд хүрэгчдийн багц ОРОХГҮЙ."""
+    out = {}
+    for m in re.finditer(r"\n\s*(\w+):\{name:'([^']+)', note:'([^']*)', color:'(#[0-9a-fA-F]{6})'([^`]*?)src:`([^`]*)`", html):
+        key, name, note, color, flags, src = m.groups()
+        if 'lock:true' in flags or 'adult:true' in flags:
+            continue
+        cards = []
+        for line in src.split('\n'):
+            line = line.strip()
+            mm = re.match(r'^([qwandr])([123]) (.+)$', line)
+            if not mm or mm.group(1) not in MEOWFESS_KINDS or mm.group(2) == '3':
+                continue
+            q = mm.group(3)
+            if '{' in q or len(q) > 160:
+                continue
+            cards.append((mm.group(1), q))
+        out[key] = {'name': name, 'note': note, 'color': color, 'cards': cards}
+    return out
+
+
+def post_scores(rows):
+    """rows: [{'post_id','theme','views','eng'}]. Пост бүрийн оноо = (үзэлт ба оролцооны хувь) ÷ медиан. 1 = дундаж."""
+    if not rows:
+        return {}
+    def med(xs):
+        xs = sorted(xs)
+        n = len(xs)
+        return (xs[n // 2] if n % 2 else (xs[n // 2 - 1] + xs[n // 2]) / 2) if n else 0
+    mv = med([r['views'] for r in rows]) or 1
+    rates = [r['eng'] / max(r['views'], 1) for r in rows]
+    mr = med(rates) or 1e-6
+    out = {}
+    for r, rate in zip(rows, rates):
+        out[r['post_id']] = 0.5 * min(r['views'] / mv, 3) + 0.5 * min(rate / mr, 3)
+    return out
+
+
+def theme_weights(scores_by_theme, prior_n=3):
+    """Цөөн датад хэт итгэхгүйн тулд дундаж руу (1) татна. Жин = оноо², 0.3–3 хооронд."""
+    out = {}
+    for th, scores in scores_by_theme.items():
+        s = (sum(scores) + prior_n * 1.0) / (len(scores) + prior_n)
+        out[th] = (round(s, 3), round(max(0.3, min(3.0, s * s)), 3), len(scores))
+    return out
+
+
+def pick_theme(themes, last_theme=None, explore=0.2, rnd=random):
+    """themes: [(key, weight)]. 20% санамсаргүй (шинэ сэдэв турших), бусад нь жингээр. Өмнөхийг давтахгүй."""
+    pool = [t for t in themes if t[0] != last_theme] or themes
+    if not pool:
+        return None
+    if rnd.random() < explore:
+        return rnd.choice(pool)[0]
+    total = sum(max(w, 0.01) for _, w in pool)
+    x = rnd.random() * total
+    for k, w in pool:
+        x -= max(w, 0.01)
+        if x <= 0:
+            return k
+    return pool[-1][0]
+
+
+# ─────────────────────────── DB, гадны дуудлага ───────────────────────────
+
+def db():
+    import psycopg
+    from psycopg.rows import dict_row
+    return psycopg.connect(host=os.environ.get('PGHOST', 'db'), dbname='games', user='games',
+                           password=os.environ['PGPASSWORD'], autocommit=True, row_factory=dict_row)
+
+
+def claude(model, system, user, schema, effort='low'):
+    """Хариуг JSON schema-гаар хязгаарлана (structured outputs). Бодолт токены хэсгийг иддэг тул max_tokens өндөр,
+    харин effort 'low' нь бодолтыг богино байлгана. Татгалзвал ижил ангиллын өөр загвар руу шилжинэ (fallbacks)."""
+    import anthropic
+    client = anthropic.Anthropic(max_retries=2, timeout=180)
+    r = client.beta.messages.create(
+        model=model, max_tokens=16000, system=system,
+        messages=[{'role': 'user', 'content': user}],
+        output_config={'effort': effort, 'format': {'type': 'json_schema', 'schema': schema}},
+        betas=['server-side-fallback-2026-07-01'], extra_body={'fallbacks': 'default'})
+    if r.stop_reason == 'refusal':
+        raise RuntimeError('Claude татгалзав')
+    if r.stop_reason == 'max_tokens':
+        raise RuntimeError('Claude хариу таслагдав')
+    text = next((b.text for b in r.content if b.type == 'text'), '')
+    return json.loads(text)
+
+
+COPY_SCHEMA = {
+    'type': 'object',
+    'properties': {
+        'hook': {'type': 'string'},
+        'caption': {'type': 'string'},
+        'hashtags': {'type': 'array', 'items': {'type': 'string'}},
+    },
+    'required': ['hook', 'caption', 'hashtags'],
+    'additionalProperties': False,
+}
+
+
+def fb_tokens():
+    return {
+        'page': os.environ.get('FB_PAGE_ID', ''), 'token': os.environ.get('FB_PAGE_TOKEN', ''),
+        'ig': os.environ.get('IG_USER_ID', ''),
+    }
+
+
+def channel_ready(ch, tk):
+    return bool(tk['token'] and (tk['page'] if ch == 'facebook' else tk['ig'] if ch == 'instagram' else False))
+
+
+# ─────────────────────────── draft ───────────────────────────
+
+WRITER_SYSTEM = """Чи Kittera тоглоомын студийн сошиал постыг бичнэ. Уншигч нь 18–35 насны монгол залуус.
+Дүрэм:
+- Монгол хүн өөрөө ярьдаг шиг, байгалийн ярианы хэлээр бич. Англиас орчуулсан мэт бүтэц хэрэглэхгүй.
+- Урт зураас (— эсвэл –) ХЭЗЭЭ Ч хэрэглэхгүй. Таслал, цэг, «·» хэрэглэнэ.
+- «хуучин хайрт» биш «EX» (EX-тэйгээ, EX-ээ).
+- Асуултын хариуг бичихгүй, тоглоомын дүрмийг урт тайлбарлахгүй. Байхгүй боломж, үнэ, хямдрал зохиохгүй. AI гэж дурдахгүй.
+- hook: видеоны эхний 2 секундэд том үсгээр гарна. 7-оос цөөн үг, сониуч татсан, emoji, hashtag, хашилтгүй.
+- caption: 1–3 богино өгүүлбэр, дараа нь сайтын хаягийг нэг удаа бичээд үнэгүй, бүртгэлгүй гэдгийг хэл. Хамгийн ихдээ 1 emoji. Hashtag caption-д бичихгүй.
+- hashtags: 3–5, жижиг үсгээр.
+Зөвхөн JSON буцаа: {"hook": "...", "caption": "...", "hashtags": ["#...", "..."]}"""
+
+
+def write_copy(game, audience, kind_name, question, recent_hooks):
+    user = (f"Тоглоом: {GAME_ABOUT[game]}\nСайт: {GAME_URL[game]}\nЭнэ постын үзэгчид: {audience}\n"
+            f"Картын төрөл: {kind_name}\nВидеон дээр гарах карт: «{question}»\n"
+            f"Сүүлийн hook-ууд (давтахгүй): {'; '.join(recent_hooks[:10]) or 'алга'}")
+    data = claude(SONNET, WRITER_SYSTEM, user, COPY_SCHEMA)
+    hook = clean_text(data.get('hook', ''), 70)
+    if len(hook) < 4:
+        hook = DEFAULT_HOOK[game]
+    return hook, build_caption(game, data.get('caption', ''), data.get('hashtags', []))
+
+
+def fallback_copy(game, audience):
+    cap = (f'{audience} хамт байхдаа нэг утсаар тоглоорой.' if game == 'meowfess'
+           else 'Өдөр бүр нэг асуулт, хоёулаа хариулсны дараа л харна.')
+    return DEFAULT_HOOK[game], build_caption(game, cap + ' ' + GAME_URL[game] + ' · Үнэгүй, бүртгэлгүй.', [])
+
+
+def load_sources(con):
+    import requests
+    src = {}
+    try:
+        html = requests.get('https://meowfess.kittera.com/', timeout=30).text
+        src['meowfess'] = parse_decks(html)
+    except Exception as e:
+        log('meowfess хуудас уншигдсангүй:', e)
+    try:
+        rows = con.execute('select pos, q from tf_questions order by pos').fetchall()
+        src['twofess'] = {'daily': {'name': 'Хосууд', 'note': 'хосууд', 'color': '#d9443a',
+                                    'cards': [('q', r['q']) for r in rows]}}
+    except Exception as e:
+        log('twofess асуулт уншигдсангүй:', e)
+    return src
+
+
+def ensure_themes(con, src):
+    for game, decks in src.items():
+        for dk, d in decks.items():
+            kinds = {}
+            for k, _ in d['cards']:
+                kinds[k] = kinds.get(k, 0) + 1
+            for k, n in kinds.items():
+                if n < 3:
+                    continue
+                key = f'{game}:{dk}:{k}'
+                label = (f"{d['name']} · {MEOWFESS_KINDS.get(k, k)}" if game == 'meowfess'
+                         else 'Twofess · Өдрийн асуулт')
+                con.execute('insert into mkt_themes (key, game, deck, kind, label) values (%s,%s,%s,%s,%s) '
+                            'on conflict (key) do nothing', (key, game, dk, k, label))
+
+
+def cmd_draft():
+    con = db()
+    st = con.execute('select * from mkt_settings where id = 1').fetchone()
+    if st['paused']:
+        log('түр зогссон')
+        return
+    src = load_sources(con)
+    src = {g: v for g, v in src.items() if g in st['games']}
+    if not src:
+        log('асуултын эх сурвалж алга')
+        return
+    ensure_themes(con, src)
+    now = dt.datetime.now(dt.timezone.utc)
+    today = now.astimezone(UB).date()
+    slots = []
+    for d in range(3):
+        day = today + dt.timedelta(days=d)
+        for h in slot_hours(st['per_day'], st['post_hour']):
+            t = dt.datetime(day.year, day.month, day.day, h, tzinfo=UB)
+            if t > now + dt.timedelta(hours=1):
+                slots.append(t)
+    made = 0
+    for t in slots:
+        busy = con.execute("select 1 from mkt_posts where scheduled_at = %s and status <> 'rejected'", (t,)).fetchone()
+        if busy or made >= 4:
+            continue
+        themes = [(r['key'], float(r['weight'])) for r in con.execute(
+            'select key, weight from mkt_themes where active and game = any(%s)', (list(src),)).fetchall()
+            if r['key'].split(':')[1] in src.get(r['key'].split(':')[0], {})]
+        last = con.execute('select theme from mkt_posts order by scheduled_at desc limit 1').fetchone()
+        th = pick_theme(themes, last['theme'] if last else None)
+        if not th:
+            log('сэдэв алга')
+            return
+        game, dk, kind = th.split(':')
+        deck = src[game][dk]
+        used = {r['card'] for r in con.execute('select card from mkt_posts order by id desc limit 300').fetchall()}
+        cards = [q for k, q in deck['cards'] if k == kind and q not in used] or [q for k, q in deck['cards'] if k == kind]
+        question = random.choice(cards)
+        kind_name = MEOWFESS_KINDS.get(kind, 'Асуулт') if game == 'meowfess' else 'Өдрийн асуулт'
+        audience = deck['note'] or deck['name']
+        recent = [r['hook'] for r in con.execute('select hook from mkt_posts order by id desc limit 10').fetchall()]
+        try:
+            hook, caption = write_copy(game, audience, kind_name, question, recent)
+            via = 'claude'
+        except Exception as e:
+            log('бичвэр бичигдсэнгүй, бэлэн загвар:', e)
+            hook, caption = fallback_copy(game, audience)
+            via = 'fallback'
+        row = con.execute(
+            'insert into mkt_posts (theme, game, card, card_kind, hook, caption, scheduled_at, meta) '
+            'values (%s,%s,%s,%s,%s,%s,%s,%s) returning id',
+            (th, game, question, kind, hook, caption, t, json.dumps({'copy': via, 'deck': dk}))).fetchone()
+        pid = row['id']
+        try:
+            render_post(con, src, {'id': pid, 'theme': th, 'game': game, 'hook': hook, 'card': question})
+        except Exception as e:
+            con.execute("update mkt_posts set status = 'failed', error = %s where id = %s", (f'видео: {e}'[:400], pid))
+            log('видео угсрагдсангүй', pid, e)
+            continue
+        con.execute('update mkt_themes set posts = posts + 1 where key = %s', (th,))
+        made += 1
+        log('ноорог', pid, th, t.astimezone(UB).strftime('%m-%d %H:%M'), hook)
+    log('шинэ ноорог', made)
+
+
+def render_post(con, src, p):
+    """Постын видеог одоогийн hook, карт, багцын өнгөөр (дахин) угсарна."""
+    from render import render_reel
+    _, dk, kind = p['theme'].split(':')
+    deck = src[p['game']][dk]
+    kind_name = MEOWFESS_KINDS.get(kind, 'Асуулт') if p['game'] == 'meowfess' else 'Өдрийн асуулт'
+    label = (deck['name'] + ' · ' + kind_name).upper() if p['game'] == 'meowfess' else 'ӨНӨӨДРИЙН АСУУЛТ'
+    os.makedirs(f'{MEDIA}/reels', exist_ok=True)
+    render_reel(f"{MEDIA}/reels/{p['id']}.mp4", f"{MEDIA}/reels/{p['id']}.jpg", p['game'], deck['color'], label,
+                p['hook'], p['card'], DECK_CTA.get(dk) if p['game'] == 'meowfess' else None)
+    con.execute('update mkt_posts set video = %s, cover = %s where id = %s',
+                (f"/media/reels/{p['id']}.mp4", f"/media/reels/{p['id']}.jpg", p['id']))
+
+
+def cmd_rerender():
+    """python mkt.py rerender 4 5 6 — ноорог, батлагдсан постын видеог дахин угсарна."""
+    con = db()
+    src = load_sources(con)
+    for pid in sys.argv[2:]:
+        p = con.execute("select * from mkt_posts where id = %s and status in ('draft','approved')", (int(pid),)).fetchone()
+        if p:
+            render_post(con, src, p)
+            log('дахин угсрав', pid)
+
+
+# ─────────────────────────── publish ───────────────────────────
+
+def graph(method, path, tk, **params):
+    import requests
+    params['access_token'] = tk['token']
+    url = path if path.startswith('http') else f'{GRAPH}/{path}'
+    r = requests.request(method, url, params=params, timeout=90)
+    try:
+        js = r.json()
+    except Exception:
+        js = {}
+    if r.status_code >= 400 or 'error' in js:
+        msg = (js.get('error') or {}).get('message') or r.text[:200]
+        raise RuntimeError(f'Facebook {r.status_code}: {msg}')
+    return js
+
+
+def channel_caption(game, caption, ch):
+    """Facebook-д дарагдах холбоос, хаанаас ирснийг тоглоом тоолно (?src=facebook)."""
+    url = GAME_URL[game]
+    if ch == 'facebook' and game == 'meowfess':
+        return caption.replace(url, f'https://{url}/?src=facebook', 1)
+    return caption
+
+
+def publish_facebook(p, tk):
+    import requests
+    page = tk['page']
+    st = graph('POST', f'{page}/video_reels', tk, upload_phase='start')
+    vid = st['video_id']
+    r = requests.post(st.get('upload_url') or f'https://rupload.facebook.com/video-upload/{GRAPH_VER}/{vid}',
+                      headers={'Authorization': f"OAuth {tk['token']}", 'file_url': PUBLIC_MEDIA + p['video'][len('/media'):]},
+                      timeout=180)
+    if r.status_code >= 400:
+        raise RuntimeError(f'Facebook upload {r.status_code}: {r.text[:200]}')
+    graph('POST', f'{page}/video_reels', tk, upload_phase='finish', video_id=vid, video_state='PUBLISHED',
+          description=channel_caption(p['game'], p['caption'], 'facebook'))
+    url = ''
+    for _ in range(6):
+        try:
+            url = graph('GET', vid, tk, fields='permalink_url').get('permalink_url', '')
+        except Exception:
+            url = ''
+        if url:
+            break
+        time.sleep(10)
+    if url and url.startswith('/'):
+        url = 'https://www.facebook.com' + url
+    return {'id': vid, 'url': url}
+
+
+def publish_instagram(p, tk):
+    ig = tk['ig']
+    c = graph('POST', f'{ig}/media', tk, media_type='REELS', share_to_feed='true',
+              video_url=PUBLIC_MEDIA + p['video'][len('/media'):],
+              cover_url=PUBLIC_MEDIA + (p['cover'] or '')[len('/media'):] if p.get('cover') else None,
+              caption=channel_caption(p['game'], p['caption'], 'instagram'))
+    cid = c['id']
+    for _ in range(40):
+        s = graph('GET', cid, tk, fields='status_code').get('status_code')
+        if s == 'FINISHED':
+            break
+        if s in ('ERROR', 'EXPIRED'):
+            raise RuntimeError(f'Instagram боловсруулалт: {s}')
+        time.sleep(10)
+    else:
+        raise RuntimeError('Instagram боловсруулалт удаан')
+    m = graph('POST', f'{ig}/media_publish', tk, creation_id=cid)
+    mid = m['id']
+    url = graph('GET', mid, tk, fields='permalink').get('permalink', '')
+    return {'id': mid, 'url': url}
+
+
+def cmd_publish():
+    con = db()
+    st = con.execute('select * from mkt_settings where id = 1').fetchone()
+    tk = fb_tokens()
+    ready = {c: channel_ready(c, tk) for c in ('facebook', 'instagram')}
+    if ready != {k: st['ready'].get(k) for k in ready}:
+        con.execute('update mkt_settings set ready = %s where id = 1', (json.dumps(ready),))
+    if st['paused']:
+        return
+    chans = [c for c in st['channels'] if ready.get(c)]
+    if not chans:
+        return  # Суваг холбогдоогүй: ноорог үүссээр, нийтлэх юм алга.
+    now = dt.datetime.now(dt.timezone.utc)
+    auto = st['auto_from'] is not None and now >= st['auto_from']
+    due = con.execute("select * from mkt_posts where status in ('draft','approved') and video is not null "
+                      "and scheduled_at <= now() and scheduled_at > now() - interval '3 hours' order by scheduled_at").fetchall()
+    for p in due:
+        if p['status'] == 'draft':
+            if not auto:
+                continue
+            con.execute("update mkt_posts set status = 'approved', decided_at = now(), decided_by = 'auto' "
+                        "where id = %s and status = 'draft'", (p['id'],))
+        got = con.execute("update mkt_posts set status = 'publishing' where id = %s and status = 'approved' returning id",
+                          (p['id'],)).fetchone()
+        if not got:
+            continue
+        res, ok = dict(p['channels'] or {}), 0
+        for ch in chans:
+            if (res.get(ch) or {}).get('id'):
+                ok += 1
+                continue
+            try:
+                res[ch] = (publish_facebook if ch == 'facebook' else publish_instagram)(p, tk)
+                res[ch]['at'] = dt.datetime.now(dt.timezone.utc).isoformat()
+                ok += 1
+                log('нийтлэв', p['id'], ch, res[ch].get('url', ''))
+            except Exception as e:
+                res[ch] = {'err': str(e)[:300]}
+                log('нийтлэгдсэнгүй', p['id'], ch, e)
+        con.execute('update mkt_posts set status = %s, channels = %s, published_at = case when %s then now() else null end, '
+                    'error = %s where id = %s',
+                    ('published' if ok else 'failed', json.dumps(res), bool(ok),
+                     None if ok else '; '.join(f"{k}: {v.get('err')}" for k, v in res.items() if v.get('err'))[:400], p['id']))
+
+
+# ─────────────────────────── pull ───────────────────────────
+
+FB_METRICS = ['blue_reels_play_count', 'post_impressions_unique', 'post_video_avg_time_watched']
+IG_METRICS = ['views', 'reach', 'likes', 'comments', 'shares', 'saved', 'ig_reels_avg_watch_time']
+
+
+def insight_values(js):
+    out = {}
+    for d in js.get('data', []):
+        vals = d.get('values') or [{}]
+        v = vals[-1].get('value') if vals else d.get('total_value', {}).get('value')
+        if v is None and 'total_value' in d:
+            v = d['total_value'].get('value')
+        if isinstance(v, (int, float)):
+            out[d.get('name')] = v
+    return out
+
+
+def pull_facebook(con, p, vid, tk):
+    m = {}
+    for name in FB_METRICS:  # нэг бүрчлэн: Meta нэрийг сольдог, нэг нь унахад бусад нь ирнэ
+        try:
+            m.update(insight_values(graph('GET', f'{vid}/video_insights', tk, metric=name)))
+        except Exception:
+            pass
+    info = {}
+    try:
+        info = graph('GET', vid, tk, fields='likes.summary(true).limit(0),comments.summary(true).limit(0)')
+    except Exception:
+        pass
+    row = dict(views=m.get('blue_reels_play_count'), reach=m.get('post_impressions_unique'),
+               likes=((info.get('likes') or {}).get('summary') or {}).get('total_count'),
+               comments=((info.get('comments') or {}).get('summary') or {}).get('total_count'),
+               shares=None, saves=None,
+               avg_watch_s=(m['post_video_avg_time_watched'] / 1000.0) if m.get('post_video_avg_time_watched') else None)
+    save_metrics(con, p['id'], 'facebook', row)
+    try:
+        cs = graph('GET', f'{vid}/comments', tk, fields='id,message,created_time', limit=100).get('data', [])
+        for c in cs:
+            if c.get('message'):
+                con.execute('insert into mkt_comments (id, post_id, channel, created_at, text) values (%s,%s,%s,%s,%s) '
+                            'on conflict (id) do nothing', ('facebook:' + c['id'], p['id'], 'facebook',
+                                                            c.get('created_time'), c['message'][:2000]))
+    except Exception:
+        pass
+
+
+def pull_instagram(con, p, mid, tk):
+    m = {}
+    for name in IG_METRICS:
+        try:
+            m.update(insight_values(graph('GET', f'{mid}/insights', tk, metric=name)))
+        except Exception:
+            pass
+    row = dict(views=m.get('views'), reach=m.get('reach'), likes=m.get('likes'), comments=m.get('comments'),
+               shares=m.get('shares'), saves=m.get('saved'),
+               avg_watch_s=(m['ig_reels_avg_watch_time'] / 1000.0) if m.get('ig_reels_avg_watch_time') else None)
+    save_metrics(con, p['id'], 'instagram', row)
+    try:
+        cs = graph('GET', f'{mid}/comments', tk, fields='id,text,timestamp', limit=100).get('data', [])
+        for c in cs:
+            if c.get('text'):
+                con.execute('insert into mkt_comments (id, post_id, channel, created_at, text) values (%s,%s,%s,%s,%s) '
+                            'on conflict (id) do nothing', ('instagram:' + c['id'], p['id'], 'instagram',
+                                                            c.get('timestamp'), c['text'][:2000]))
+    except Exception:
+        pass
+
+
+def save_metrics(con, pid, ch, row):
+    if all(v is None for v in row.values()):
+        return
+    day = dt.datetime.now(UB).date()
+    con.execute('insert into mkt_metrics (post_id, channel, day, views, reach, likes, comments, shares, saves, avg_watch_s) '
+                'values (%(p)s,%(c)s,%(d)s,%(views)s,%(reach)s,%(likes)s,%(comments)s,%(shares)s,%(saves)s,%(avg_watch_s)s) '
+                'on conflict (post_id, channel, day) do update set views = excluded.views, reach = excluded.reach, '
+                'likes = excluded.likes, comments = excluded.comments, shares = excluded.shares, saves = excluded.saves, '
+                'avg_watch_s = excluded.avg_watch_s, fetched_at = now()',
+                dict(row, p=pid, c=ch, d=day))
+
+
+def cmd_pull():
+    con = db()
+    tk = fb_tokens()
+    if not tk['token']:
+        return
+    posts = con.execute("select * from mkt_posts where status = 'published' and published_at > now() - interval '30 days'").fetchall()
+    for p in posts:
+        ch = p['channels'] or {}
+        if (ch.get('facebook') or {}).get('id'):
+            pull_facebook(con, p, ch['facebook']['id'], tk)
+        if (ch.get('instagram') or {}).get('id'):
+            pull_instagram(con, p, ch['instagram']['id'], tk)
+    log('хандалт татав', len(posts))
+
+
+# ─────────────────────────── analyze ───────────────────────────
+
+CLASSIFY_SYSTEM = """Монгол сошиал сэтгэгдлийг ангил. Ангилал: question (асуулт), praise (магтаал, таалагдсан),
+complaint (гомдол, алдаа), idea (санаа, хүсэлт), spam (зар, хамаагүй холбоос), other (бусад, найзаа тэмдэглэсэн г.м.).
+Оролтын дарааллаар, сэтгэгдэл бүрд нэг ангилал."""
+CATS = {'question', 'praise', 'complaint', 'idea', 'spam', 'other'}
+CLASSIFY_SCHEMA = {
+    'type': 'object',
+    'properties': {'cats': {'type': 'array', 'items': {'type': 'string', 'enum': sorted(CATS)}}},
+    'required': ['cats'],
+    'additionalProperties': False,
+}
+
+
+def classify_comments(con):
+    rows = con.execute('select id, text from mkt_comments where category is null order by created_at limit 50').fetchall()
+    if not rows:
+        return 0
+    try:
+        cats = claude(HAIKU, CLASSIFY_SYSTEM,
+                      '\n'.join(f'{i + 1}. {r["text"][:300]}' for i, r in enumerate(rows)), CLASSIFY_SCHEMA).get('cats', [])
+    except Exception as e:
+        log('сэтгэгдэл ангилагдсангүй:', e)
+        return 0
+    for r, c in zip(rows, cats if isinstance(cats, list) else []):
+        c = c if c in CATS else 'other'
+        con.execute('update mkt_comments set category = %s, analyzed_at = now() where id = %s', (c, r['id']))
+    return len(rows)
+
+
+def cmd_analyze():
+    con = db()
+    n = classify_comments(con)
+    # Пост бүрийн сүүлийн хандалт (суваг бүрийн хамгийн сүүлийн өдөр), нийтэлснээс 24+ цаг өнгөрсөн.
+    rows = con.execute("""
+        select p.id as post_id, p.theme,
+               coalesce(sum(m.views), 0) as views,
+               coalesce(sum(coalesce(m.likes,0) + 2*coalesce(m.comments,0) + 3*coalesce(m.shares,0) + 2*coalesce(m.saves,0)), 0) as eng
+          from mkt_posts p
+          join lateral (select distinct on (channel) * from mkt_metrics where post_id = p.id order by channel, day desc) m on true
+         where p.status = 'published' and p.published_at < now() - interval '24 hours'
+           and p.published_at > now() - interval '60 days'
+         group by p.id, p.theme""").fetchall()
+    rows = [dict(r, views=float(r['views']), eng=float(r['eng'])) for r in rows]
+    sc = post_scores(rows)
+    by_theme = {}
+    for r in rows:
+        by_theme.setdefault(r['theme'], []).append(sc[r['post_id']])
+    for th, (score, weight, nposts) in theme_weights(by_theme).items():
+        con.execute('update mkt_themes set score = %s, weight = %s, updated_at = now() where key = %s', (score, weight, th))
+    log('шинжилгээ: сэтгэгдэл', n, 'пост', len(rows), 'сэдэв', len(by_theme))
+    weekly_report(con, rows, sc)
+
+
+def weekly_report(con, rows, sc):
+    if not con.execute("select 1 from mkt_posts where status = 'published' limit 1").fetchone():
+        return  # нийтэлсэн пост алга бол тайлан утгагүй
+    last = con.execute('select created_at from mkt_reports order by id desc limit 1').fetchone()
+    if last and last['created_at'] > dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=6, hours=20):
+        return
+    to = dt.datetime.now(UB).date()
+    fr = to - dt.timedelta(days=7)
+    week = con.execute("""
+        select p.id, p.hook, p.theme,
+               coalesce((select sum(views) from (select distinct on (channel) views from mkt_metrics
+                          where post_id = p.id order by channel, day desc) z), 0) as views
+          from mkt_posts p where p.status = 'published' and p.published_at >= %s order by views desc""",
+                       (dt.datetime(fr.year, fr.month, fr.day, tzinfo=UB),)).fetchall()
+    cats = {r['category']: r['n'] for r in con.execute(
+        "select category, count(*) n from mkt_comments where created_at >= now() - interval '7 days' group by category").fetchall()}
+    plays = {}
+    try:
+        for r in con.execute("""select src, count(*) n from helchih_plays where kind = 'start' and not is_test
+                                 and created_at >= now() - interval '7 days' and src in ('facebook','instagram','tiktok')
+                                 group by src""").fetchall():
+            plays[r['src']] = r['n']
+    except Exception:
+        pass
+    themes = con.execute('select label, score, posts from mkt_themes where score is not null order by score desc').fetchall()
+    lines = [f'{len(week)} пост нийтлэгдэж, нийт {int(sum(float(w["views"]) for w in week))} удаа үзэгдсэн.']
+    if week:
+        lines.append(f'Хамгийн их үзэгдсэн: «{week[0]["hook"]}» ({int(float(week[0]["views"]))}).')
+    if themes:
+        lines.append(f'Хамгийн сайн сэдэв: {themes[0]["label"]}. Хамгийн сул: {themes[-1]["label"]}.')
+    if plays:
+        lines.append('Сошиалаас Meowfess тоглосон: ' + ', '.join(f'{k} {v}' for k, v in plays.items()) + '.')
+    if cats:
+        names = {'question': 'асуулт', 'praise': 'магтаал', 'complaint': 'гомдол', 'idea': 'санаа', 'spam': 'спам', 'other': 'бусад'}
+        lines.append('Сэтгэгдэл: ' + ', '.join(f'{names.get(k, k or "ангилаагүй")} {v}' for k, v in cats.items()) + '.')
+    con.execute('insert into mkt_reports (period_from, period_to, summary, data) values (%s,%s,%s,%s)',
+                (fr, to, ' '.join(lines), json.dumps({'posts': len(week), 'plays': plays, 'comments': cats}, default=str)))
+    log('7 хоногийн тайлан')
+
+
+# ─────────────────────────── selftest, sample ───────────────────────────
+
+def cmd_selftest():
+    assert slot_hours(1, 20) == [20]
+    assert slot_hours(2, 20) == [13, 20]
+    assert slot_hours(3, 9) == [7, 9]
+    assert slot_hours(0, 20) == []
+    assert clean_text('Сайн — байна – уу', 100) == 'Сайн, байна, уу'
+    c = build_caption('meowfess', 'Найзуудаа шалга', ['#тоглоом', 'найзууд', '#тоглоом'])
+    assert c.count('meowfess.kittera.com') == 1 and '#meowfess' in c and c.count('#тоглоом') == 1, c
+    c2 = build_caption('twofess', 'Тогло twofess.kittera.com', ['#twofess'])
+    assert c2.count('twofess.kittera.com') == 1
+    assert '—' not in build_caption('meowfess', 'А — Б', [])
+    html = ("\n friends:{name:'Найзууд', note:'Үдэшлэг', color:'#ea6a12', src:`\nq1 Сайн уу?\nw1 Хэн нь {B}?\nq3 Халуун?\n`"
+            "\n hot:{name:'Халуун 18+', note:'x', color:'#d63b3b', adult:true, lock:true, count:9, src:`\nq1 Нууц?\n`")
+    d = parse_decks(html)
+    assert list(d) == ['friends'] and d['friends']['cards'] == [('q', 'Сайн уу?')], d
+    rows = [{'post_id': 1, 'theme': 'a', 'views': 100, 'eng': 10}, {'post_id': 2, 'theme': 'a', 'views': 300, 'eng': 30},
+            {'post_id': 3, 'theme': 'b', 'views': 50, 'eng': 1}]
+    s = post_scores(rows)
+    assert s[2] > s[1] > s[3], s
+    w = theme_weights({'a': [s[1], s[2]], 'b': [s[3]]})
+    assert w['a'][1] > w['b'][1] and 0.3 <= w['b'][1] <= 3, w
+    r = random.Random(1)
+    picks = [pick_theme([('a', 3), ('b', 0.3)], None, 0.0, r) for _ in range(400)]
+    assert picks.count('a') > picks.count('b') * 4, picks.count('a')
+    assert pick_theme([('a', 1), ('b', 1)], 'a', 0.0, r) == 'b'
+    assert parse_json('```json\n{"hook": "x"}\n```') == {'hook': 'x'}
+    print('selftest OK')
+
+
+def cmd_sample():
+    from render import render_reel
+    render_reel(f'{MEDIA}/sample.mp4', f'{MEDIA}/sample.jpg', 'meowfess', '#ea6a12', 'НАЙЗУУД · АСУУЛТ',
+                'Найзуудаасаа үүнийг асуугаад үз', 'Гэнэт 10 сая төгрөг олбол эхлээд юунд зарцуулах вэ?')
+    render_reel(f'{MEDIA}/sample2.mp4', f'{MEDIA}/sample2.jpg', 'twofess', None, 'ӨНӨӨДРИЙН АСУУЛТ',
+                'Хайртаасаа өнөөдөр үүнийг асуу', 'Та хоёрын анхны уулзалтаас юу хамгийн их санаанд үлдсэн бэ?')
+    print('sample OK')
+
+
+if __name__ == '__main__':
+    cmd = sys.argv[1] if len(sys.argv) > 1 else ''
+    fn = {'draft': cmd_draft, 'publish': cmd_publish, 'pull': cmd_pull, 'analyze': cmd_analyze,
+          'selftest': cmd_selftest, 'sample': cmd_sample, 'rerender': cmd_rerender}.get(cmd)
+    if not fn:
+        print(__doc__)
+        sys.exit(2)
+    fn()
