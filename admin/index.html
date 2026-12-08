@@ -450,7 +450,7 @@ select,textarea{font:inherit}
     var groups = [], by = {};
     ans.forEach(function (a) {
       var k = a.cid + '|' + a.pos;
-      if (!by[k]) { by[k] = { cid: a.cid, q: a.q, at: a.at, test: a.is_test, list: [] }; groups.push(by[k]); }
+      if (!by[k]) { by[k] = { cid: a.cid, q: a.q, at: a.at, test: a.is_test, ended: a.ended, list: [] }; groups.push(by[k]); }
       by[k].list.push(a);
     });
     function li(gr) {
@@ -458,8 +458,9 @@ select,textarea{font:inherit}
         return '<p class="who"><b>' + esc(a.name || 'Нэргүй') + (a.email ? ' <span class="pm">' + esc(a.email) + '</span>' : '') + ':</b>' + esc(a.a) + '</p>';
       }).join('');
       return '<li><p class="q">' + esc(gr.q || 'Асуулт олдсонгүй') + '</p>' +
-        '<span class="pm">' + (gr.test ? '<span class="chip">Туршилт</span>' : '') + 'Хос №' + esc(gr.cid) + ' · ' + esc(ubWhen(gr.at)) + '</span>' +
-        who + (gr.list.length < 2 ? '<p class="wait">Хамтрагч хараахан хариулаагүй.</p>' : '') + '</li>';
+        '<span class="pm">' + (gr.test ? '<span class="chip">Туршилт</span>' : '') + (gr.ended ? '<span class="chip">Хос дууссан</span>' : '') +
+        'Хос №' + esc(gr.cid) + ' · ' + esc(ubWhen(gr.at)) + '</span>' +
+        who + (gr.list.length < 2 && !gr.ended ? '<p class="wait">Хамтрагч хараахан хариулаагүй.</p>' : '') + '</li>';
     }
     var head = groups.slice(0, 20).map(li).join(''), rest = groups.slice(20);
     return '<div class="panel"><h3>Хариултууд</h3>' +
@@ -474,12 +475,15 @@ select,textarea{font:inherit}
   function membersHtml(ms) {
     if (!ms.length) return '<div class="panel"><h3>Бүртгүүлсэн хүмүүс</h3><p class="hint">Одоохондоо алга.</p></div>';
     var rows = ms.map(function (m) {
-      return '<tr><td>' + esc(m.name || 'Нэргүй') + '<span class="pm">' + (m.is_test ? 'Туршилт · ' : '') + esc(ubWhen(m.at)) + '</span></td>' +
+      return '<tr><td>' + esc(m.name || 'Нэргүй') + '<span class="pm">' + (m.is_test ? 'Туршилт · ' : '') +
+        (m.moved ? 'Шинэ хос руу шилжсэн · ' : m.ended ? 'Хос дууссан · ' : '') + esc(ubWhen(m.at)) + '</span></td>' +
         '<td>' + (m.email ? esc(m.email) : '<span class="pm">Имэйлгүй</span>') + '</td>' +
         '<td class="n">№' + esc(m.cid) + '</td><td class="n">' + fmt(m.n) + '</td></tr>';
     }).join('');
     var withMail = ms.filter(function (m) { return m.email; }).length;
-    return '<div class="panel"><h3>Бүртгүүлсэн хүмүүс</h3><p class="hint">' + fmt(ms.length) + ' хүн · ' + fmt(withMail) + ' нь имэйлтэй. ' +
+    var people = ms.filter(function (m) { return !m.moved; }).length;
+    return '<div class="panel"><h3>Бүртгүүлсэн хүмүүс</h3><p class="hint">' + fmt(people) + ' хүн · ' + fmt(withMail) + ' нь имэйлтэй. ' +
+      'Хосоо дуусгаад шинэ хос эхлүүлсэн хүн хос бүрт тусдаа мөртэй (хуучин мөр нь «Шинэ хос руу шилжсэн»). ' +
       'Од (***) бүхий хаяг = бүтэн хаяг хадгалж эхлэхээс өмнө холбосон; дахин нэвтрэхэд бүтнээрээ гарна.</p>' +
       '<table class="mem"><thead><tr><th>Нэр</th><th>Имэйл</th><th class="n">Хос</th><th class="n">Хариулт</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
   }

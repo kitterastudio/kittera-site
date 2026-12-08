@@ -254,8 +254,9 @@ begin
       -- ⚠ Twofess-ийн нүүр хуудас, нууцлалын бодлого «хариултыг зөвхөн та хоёр харна» гэж амласан хэвээр.
       'answers', coalesce((
         select jsonb_agg(jsonb_build_object('cid', x.couple_id, 'pos', x.pos, 'q', x.q, 'name', x.name, 'a', x.a,
-                                            'email', x.email_hint, 'at', x.created_at, 'is_test', x.is_test) order by x.created_at desc)
-          from (select a.couple_id, a.pos, q.q, m.name, a.a, coalesce(m.email, m.email_hint) email_hint, a.created_at, c.is_test
+                                            'email', x.email_hint, 'at', x.created_at, 'is_test', x.is_test, 'ended', x.ended) order by x.created_at desc)
+          from (select a.couple_id, a.pos, q.q, m.name, a.a, coalesce(m.email, m.email_hint) email_hint, a.created_at, c.is_test,
+                       c.ended_at is not null ended
                   from tf_answers a
                   join tf_members m on m.id = a.member_id
                   join tf_couples c on c.id = a.couple_id
@@ -265,8 +266,10 @@ begin
       -- Бүртгүүлсэн хүмүүс (сүүлийн 300): нэр, имэйл, хос, хэзээ, сүүлд орсон, хариултын тоо.
       'members', coalesce((
         select jsonb_agg(jsonb_build_object('id', x.id, 'cid', x.couple_id, 'name', x.name, 'email', x.email,
-                                            'at', x.created_at, 'seen', x.last_seen, 'n', x.n, 'is_test', x.is_test) order by x.created_at desc)
+                                            'at', x.created_at, 'seen', x.last_seen, 'n', x.n, 'is_test', x.is_test,
+                                            'ended', x.ended, 'moved', x.moved) order by x.created_at desc)
           from (select m.id, m.couple_id, m.name, coalesce(m.email, m.email_hint) email, m.created_at, m.last_seen, c.is_test,
+                       c.ended_at is not null ended, m.moved_to is not null moved,
                        (select count(*) from tf_answers a where a.member_id = m.id)::int n
                   from tf_members m join tf_couples c on c.id = m.couple_id
                  order by m.created_at desc
