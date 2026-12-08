@@ -32,7 +32,7 @@
    "metrics": ["device", "start_end", "src", "group"], "metrics_na": {"lock_unlock": "Түгжээтэй контент байхгүй"},
    "social": [],
    "data": ["tf_couples", "tf_members", "tf_questions", "tf_answers", "tf_hits"],
-   "notes": ["Репо одоогоор kitterastudio дор биш: шилжүүлэх ёстой", "Апп доторх өнгө (улаан) дүрсний нил ягаантай зөрж байна"],
+   "notes": ["Апп доторх өнгө (улаан) дүрсний нил ягаантай зөрж байна"],
    "materials": []
   }
  ],
