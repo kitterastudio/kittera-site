@@ -250,17 +250,26 @@ begin
       'votes', '[]'::jsonb,
       'questions', '[]'::jsonb,
       -- Хосуудын бичсэн хариулт (CEO 2026-12-08 «зүгээр харуул, туршилтын шат»). Сүүлийн 300 хариулт, нэр ба асуулттай.
-      -- Имэйл = зөвхөн далдалсан хэлбэр (email_hint, s***@gmail.com): Twofess бүтэн хаягийг хадгалдаггүй (зөвхөн хэш).
+      -- Имэйл = бүтэн хаяг (tf_members.email, 2026-12-08-нөөс), өмнө нь холбосон хүнд дахин нэвтрэх хүртэл далдалсан (s***@gmail.com).
       -- ⚠ Twofess-ийн нүүр хуудас, нууцлалын бодлого «хариултыг зөвхөн та хоёр харна» гэж амласан хэвээр.
       'answers', coalesce((
         select jsonb_agg(jsonb_build_object('cid', x.couple_id, 'pos', x.pos, 'q', x.q, 'name', x.name, 'a', x.a,
                                             'email', x.email_hint, 'at', x.created_at, 'is_test', x.is_test) order by x.created_at desc)
-          from (select a.couple_id, a.pos, q.q, m.name, a.a, m.email_hint, a.created_at, c.is_test
+          from (select a.couple_id, a.pos, q.q, m.name, a.a, coalesce(m.email, m.email_hint) email_hint, a.created_at, c.is_test
                   from tf_answers a
                   join tf_members m on m.id = a.member_id
                   join tf_couples c on c.id = a.couple_id
                   left join tf_questions q on q.pos = a.pos
                  order by a.created_at desc
+                 limit 300) x), '[]'::jsonb),
+      -- Бүртгүүлсэн хүмүүс (сүүлийн 300): нэр, имэйл, хос, хэзээ, сүүлд орсон, хариултын тоо.
+      'members', coalesce((
+        select jsonb_agg(jsonb_build_object('id', x.id, 'cid', x.couple_id, 'name', x.name, 'email', x.email,
+                                            'at', x.created_at, 'seen', x.last_seen, 'n', x.n, 'is_test', x.is_test) order by x.created_at desc)
+          from (select m.id, m.couple_id, m.name, coalesce(m.email, m.email_hint) email, m.created_at, m.last_seen, c.is_test,
+                       (select count(*) from tf_answers a where a.member_id = m.id)::int n
+                  from tf_members m join tf_couples c on c.id = m.couple_id
+                 order by m.created_at desc
                  limit 300) x), '[]'::jsonb)
     )
   ));

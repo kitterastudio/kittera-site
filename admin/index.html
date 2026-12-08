@@ -131,6 +131,8 @@ select,textarea{font:inherit}
 .ans .who b{font-weight:600;margin-right:6px}
 .ans .wait{margin:8px 0 0;font-size:13px;color:var(--mut)}
 .ans-more summary{cursor:pointer;margin-top:12px;font-size:14px;font-weight:600}
+.mem td{overflow-wrap:anywhere;vertical-align:top}
+.mem td .pm{display:block}
 .cmts p{margin:4px 0 0;overflow-wrap:anywhere}
 .report{margin:0;white-space:pre-wrap;font-size:15px}
 @media (max-width:560px){.post{grid-template-columns:1fr}.pv{max-width:220px}}
@@ -468,6 +470,20 @@ select,textarea{font:inherit}
       '</div>';
   }
 
+  // Twofess: бүртгүүлсэн хүмүүс, имэйлтэй (бүтэн хаяг 2026-12-08-нөөс; өмнөх нь дахин нэвтрэх хүртэл далдалсан).
+  function membersHtml(ms) {
+    if (!ms.length) return '<div class="panel"><h3>Бүртгүүлсэн хүмүүс</h3><p class="hint">Одоохондоо алга.</p></div>';
+    var rows = ms.map(function (m) {
+      return '<tr><td>' + esc(m.name || 'Нэргүй') + '<span class="pm">' + (m.is_test ? 'Туршилт · ' : '') + esc(ubWhen(m.at)) + '</span></td>' +
+        '<td>' + (m.email ? esc(m.email) : '<span class="pm">Имэйлгүй</span>') + '</td>' +
+        '<td class="n">№' + esc(m.cid) + '</td><td class="n">' + fmt(m.n) + '</td></tr>';
+    }).join('');
+    var withMail = ms.filter(function (m) { return m.email; }).length;
+    return '<div class="panel"><h3>Бүртгүүлсэн хүмүүс</h3><p class="hint">' + fmt(ms.length) + ' хүн · ' + fmt(withMail) + ' нь имэйлтэй. ' +
+      'Од (***) бүхий хаяг = бүтэн хаяг хадгалж эхлэхээс өмнө холбосон; дахин нэвтрэхэд бүтнээрээ гарна.</p>' +
+      '<table class="mem"><thead><tr><th>Нэр</th><th>Имэйл</th><th class="n">Хос</th><th class="n">Хариулт</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
+  }
+
   function gameHtml(g, s, d) {
     var finP = pct(s.finished, s.groups), repP = pct(s.repeat, s.devices);
     return '<section class="game"><div class="game-head"><h2>' + esc(g.name) + '</h2><a href="' + g.url + '">Тоглоом руу</a></div>' +
@@ -480,7 +496,7 @@ select,textarea{font:inherit}
       '<p class="hint">Таны хуваалцаагүй хүмүүс тоглож эхлэхэд «Өөр утас» өснө. Тоглоом өөрөө түгж байгаагийн шинж энэ.</p>' +
       (g.note ? '<p class="hint">' + esc(g.note) + '</p>' : '') +
       chartHtml(s) + decksHtml(g, s) + '<div class="two">' + srcHtml(s) + lockHtml(g, s) + '</div>' + playHtml(s) +
-      (g.key === 'twofess' ? answersHtml((d && d.answers) || []) : '') +
+      (g.key === 'twofess' ? answersHtml((d && d.answers) || []) + membersHtml((d && d.members) || []) : '') +
       (s.testGames ? '<p class="hint">Туршилтын ' + fmt(s.testGames) + ' тоглолтыг тоолоогүй.</p>' : '') +
       '</section>';
   }
