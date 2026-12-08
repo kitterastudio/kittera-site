@@ -1,15 +1,19 @@
 """Reels видео угсрагч: 1080×1920, 30 кадр/сек, 10 секунд.
 
 Кадр бүрийг Pillow-оор зурж ffmpeg-д дамжуулна (диск рүү кадр бичихгүй). Кредит, гадны үйлчилгээ хэрэггүй.
-Дараалал: 0–2.6 с дэгээ бичвэр · 2.6–7.7 с асуултын карт · 7.7–10 с «тогло» гэсэн уриалга.
+Дараалал: 0–1.15 с дэгээ бичвэр (эхний кадраас бүтэн харагдана) · 1.15–7.9 с асуултын карт · 7.7–10 с «тогло» гэсэн уриалга.
+Хүн эхний секундэд гүйлгэх эсэхээ шийддэг тул дэгээ аажим гарч ирэхгүй, асуулт ~1.3 секундэд бүтэн харагдана.
+Хөгжим: music={'path', 'start'} өгвөл тэр хэсгийг -16 LUFS болгож эхэнд, төгсгөлд намсгана; өгөөгүй бол чимээгүй.
 Бичвэр бүгд дэлгэцийн голд: Instagram, Facebook-ийн товчнууд доод 20%, баруун захыг халхалдаг.
 """
+import os
 import subprocess
 from functools import lru_cache
 
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 W, H, FPS, SECS = 1080, 1920, 30, 10.0
+HOOK_END, CARD_IN = 1.15, 1.15  # дэгээ бүрэн алга болсны дараа карт орно (давхцвал бичвэр бужигнана)
 
 FONT_FILES = {'meowfess': '/fonts/Montserrat.ttf', 'twofess': '/fonts/Golos.ttf'}
 
@@ -178,19 +182,19 @@ class Reel:
         img = self.bg.copy()
         img.alpha_composite(self.brand, ((W - self.brand.width) // 2, 190))
         cy = 980  # агуулгын төв (дээд, доод товчнуудаас зайтай)
-        # 1. Дэгээ бичвэр
-        if t < 2.9:
-            op = ease(t / 0.45) * (1 - ease((t - 2.35) / 0.45))
-            dy = (1 - ease(t / 0.55)) * 46
+        # 1. Дэгээ бичвэр: эхний кадраас бүтэн, 0.9 с-ээс бүдгэрч 1.15 с-д алга
+        if t < HOOK_END:
+            x = max(0.0, min(1.0, (t - (HOOK_END - 0.25)) / 0.25))
+            op = 1 - x * x  # эхэндээ удаан бүдгэрнэ: бичвэр уншигдах хугацаа үлдэнэ
             if op > 0:
                 img.alpha_composite(with_opacity(self.hook, op),
-                                    ((W - self.hook.width) // 2, int(cy - self.hook.height / 2 + dy)))
-        # 2. Асуултын карт
-        if 2.55 <= t < 7.95:
-            k_in = ease((t - 2.55) / 0.55)
+                                    ((W - self.hook.width) // 2, int(cy - self.hook.height / 2 - (1 - op) * 40)))
+        # 2. Асуултын карт: 1.15 с-д орж ирээд 7.9 с хүртэл
+        if CARD_IN <= t < 7.95:
+            k_in = ease((t - CARD_IN) / 0.4)
             k_out = ease((t - 7.45) / 0.45)
             op = k_in * (1 - k_out)
-            dy = (1 - k_in) * 150 - k_out * 80 - (t - 2.55) * 6
+            dy = (1 - k_in) * 150 - k_out * 80 - (t - CARD_IN) * 6
             if op > 0:
                 img.alpha_composite(with_opacity(self.card, op),
                                     ((W - self.card.width) // 2, int(cy - self.card.height / 2 + dy)))
@@ -203,14 +207,23 @@ class Reel:
         return img
 
 
-def render_reel(out_mp4, out_jpg, game, color_hex, label, hook, question, cta=None):
-    """Видео + нүүр зураг (карт харагдаж байгаа агшин). Алдаа гарвал exception шиднэ."""
+AUDIO_FILTER = ('[1:a]aformat=channel_layouts=stereo,loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000,'
+                f'afade=t=in:st=0:d=0.15,afade=t=out:st={SECS - 1.2}:d=1.2[a]')
+
+
+def render_reel(out_mp4, out_jpg, game, color_hex, label, hook, question, cta=None, music=None):
+    """Видео + нүүр зураг (карт харагдаж байгаа агшин). Алдаа гарвал exception шиднэ.
+    music = {'path': файл, 'start': секунд}; файл байхгүй бол чимээгүй угсарна."""
     reel = Reel(game, color_hex, label, hook, question, cta)
     cmd = ['ffmpeg', '-y', '-loglevel', 'error',
-           '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-',
-           '-f', 'lavfi', '-i', 'anullsrc=channel_layout=stereo:sample_rate=48000',
-           '-shortest', '-c:v', 'libx264', '-preset', 'medium', '-crf', '20', '-pix_fmt', 'yuv420p',
-           '-profile:v', 'high', '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', out_mp4]
+           '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-']
+    if music and os.path.exists(music['path']):
+        cmd += ['-ss', f"{music.get('start', 0):.2f}", '-t', str(SECS + 1), '-i', music['path'],
+                '-filter_complex', AUDIO_FILTER, '-map', '0:v', '-map', '[a]']
+    else:
+        cmd += ['-f', 'lavfi', '-i', 'anullsrc=channel_layout=stereo:sample_rate=48000']
+    cmd += ['-t', str(SECS), '-shortest', '-c:v', 'libx264', '-preset', 'medium', '-crf', '20', '-pix_fmt', 'yuv420p',
+            '-profile:v', 'high', '-c:a', 'aac', '-b:a', '160k', '-movflags', '+faststart', out_mp4]
     p = subprocess.Popen(cmd, stdin=subprocess.PIPE)
     try:
         for i in range(int(SECS * FPS)):

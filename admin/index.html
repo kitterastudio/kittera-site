@@ -551,7 +551,8 @@ select,textarea{font:inherit}
           esc(ubWhen(p.published_at || p.scheduled_at)) + ' · ' + esc(labels[p.theme] || p.theme) + '</div>' +
         '<p class="hook">' + esc(p.hook) + '</p>' +
         '<p class="card-q">Карт: ' + esc(p.card) + '</p>' +
-        (editable ? '<label class="cap"><span>Бичвэр (Facebook, Instagram-д ижил)</span><textarea rows="' + capRows(p.caption) + '" maxlength="2000">' + esc(p.caption) + '</textarea></label>'
+        (p.music ? '<p class="card-q">Хөгжим: ' + esc(p.music) + '</p>' : '') +
+        (editable ? '<label class="cap"><span>Бичвэр (бүх сувагт ижил)</span><textarea rows="' + capRows(p.caption) + '" maxlength="2000">' + esc(p.caption) + '</textarea></label>'
           : '<p class="capt">' + esc(p.caption) + '</p>') +
         metricsHtml(p) +
         (p.error ? '<p class="mk-msg">' + esc(String(p.error).slice(0, 200)) + '</p>' : '') +

@@ -20,10 +20,14 @@ import os
 import random
 import re
 import sys
+import subprocess
 import time
+from array import array
 
 UB = dt.timezone(dt.timedelta(hours=8))
 MEDIA = '/media'
+MUSIC = os.environ.get('MUSIC_DIR', '/music')  # аудио файл (сервер /opt/games/mkt/music), жагсаалт = music.json
+MUSIC_LIST = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'music.json')
 PUBLIC_MEDIA = 'https://api.kittera.com/media'
 GAME_URL = {'meowfess': 'meowfess.kittera.com', 'twofess': 'twofess.kittera.com'}
 SONNET = os.environ.get('MKT_MODEL', 'claude-sonnet-5-5')
@@ -342,18 +346,90 @@ def cmd_draft():
     log('шинэ ноорог', made)
 
 
+def best_window(levels, n, lo=0):
+    """levels = блок бүрийн дууны хүч. n блок урттай хамгийн чанга хэсгийн эхлэх индекс (lo-оос хойш).
+    Хөгжмийн оршил ихэвчлэн нам тул 10 секундэд хамгийн «амьд» хэсгийг сонгоно."""
+    if len(levels) < n + lo:
+        return 0
+    cur = sum(levels[lo:lo + n])
+    best, at = cur, lo
+    for i in range(lo + 1, len(levels) - n + 1):
+        cur += levels[i + n - 1] - levels[i - 1]
+        if cur > best:
+            best, at = cur, i
+    return at
+
+
+def music_start(path, length=10.0, block=0.5):
+    """Дууны файлаас length секундын хамгийн чанга хэсгийн эхлэлийг (секунд) олно. Төгсгөлийн 2 с-ийг алгасна."""
+    raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', path, '-ac', '1', '-ar', '8000', '-f', 's16le', '-'],
+                         capture_output=True, check=True).stdout
+    pcm = array('h')
+    pcm.frombytes(raw[:len(raw) // 2 * 2])
+    step = int(8000 * block)
+    levels = [sum(abs(v) for v in pcm[i:i + step]) / step for i in range(0, len(pcm) - step + 1, step)]
+    levels = levels[:max(0, len(levels) - int(2 / block))]
+    return best_window(levels, int(length / block), lo=int(2 / block)) * block
+
+
+def music_tracks(game):
+    """music.json-оос тухайн тоглоомын, серверт файл нь байгаа аянууд."""
+    try:
+        tracks = json.load(open(MUSIC_LIST))['tracks']
+    except (OSError, ValueError, KeyError):
+        return []
+    return [dict(t, path=f"{MUSIC}/{t['game']}/{t['id']}.mp3") for t in tracks
+            if t.get('game') == game and os.path.exists(f"{MUSIC}/{t['game']}/{t['id']}.mp3")]
+
+
+def pick_music(tracks, pid):
+    """Пост бүрт ээлжлэн өөр ая (дугаараар тогтмол: дахин угсрахад ижил ая)."""
+    return sorted(tracks, key=lambda t: t['id'])[pid % len(tracks)] if tracks else None
+
+
 def render_post(con, src, p):
-    """Постын видеог одоогийн hook, карт, багцын өнгөөр (дахин) угсарна."""
+    """Постын видеог одоогийн hook, карт, багцын өнгөөр (дахин) угсарна. Хөгжим = music.json-оос ээлжлэн."""
     from render import render_reel
     _, dk, kind = p['theme'].split(':')
     deck = src[p['game']][dk]
     kind_name = MEOWFESS_KINDS.get(kind, 'Асуулт') if p['game'] == 'meowfess' else 'Өдрийн асуулт'
     label = (deck['name'] + ' · ' + kind_name).upper() if p['game'] == 'meowfess' else 'ӨНӨӨДРИЙН АСУУЛТ'
+    track = pick_music(music_tracks(p['game']), p['id'])
+    music = None
+    if track:
+        try:
+            music = {'path': track['path'], 'start': music_start(track['path'])}
+        except Exception as e:  # хөгжим уншигдахгүй бол чимээгүй угсарна, видео бүтэлгүйтэхгүй
+            log('хөгжим уншигдсангүй', track['path'], e)
     os.makedirs(f'{MEDIA}/reels', exist_ok=True)
     render_reel(f"{MEDIA}/reels/{p['id']}.mp4", f"{MEDIA}/reels/{p['id']}.jpg", p['game'], deck['color'], label,
-                p['hook'], p['card'], DECK_CTA.get(dk) if p['game'] == 'meowfess' else None)
-    con.execute('update mkt_posts set video = %s, cover = %s where id = %s',
-                (f"/media/reels/{p['id']}.mp4", f"/media/reels/{p['id']}.jpg", p['id']))
+                p['hook'], p['card'], DECK_CTA.get(dk) if p['game'] == 'meowfess' else None, music)
+    v = int(time.time())  # ?v= = дахин угсарсны дараа хөтөч хуучин видеог кэшээс харуулахгүй
+    meta = {'music': f"{track['name']} · {track['artist']}" if music else None,
+            'music_id': track['id'] if music else None}
+    con.execute('update mkt_posts set video = %s, cover = %s, meta = coalesce(meta, \'{}\'::jsonb) || %s::jsonb '
+                'where id = %s',
+                (f"/media/reels/{p['id']}.mp4?v={v}", f"/media/reels/{p['id']}.jpg?v={v}", json.dumps(meta), p['id']))
+
+
+def media_path(url):
+    """/media/reels/5.mp4?v=123 → /media/reels/5.mp4 (контейнер доторх файл)."""
+    return (url or '').split('?')[0]
+
+
+def cmd_music_fetch():
+    """python mkt.py music-fetch — music.json-ийн дутуу аяыг Mixkit-ээс татна (сервер дахин босгоход)."""
+    import requests
+    for t in json.load(open(MUSIC_LIST))['tracks']:
+        path = f"{MUSIC}/{t['game']}/{t['id']}.mp3"
+        if os.path.exists(path):
+            continue
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        r = requests.get(f"https://assets.mixkit.co/music/{t['id']}/{t['id']}.mp3", timeout=60,
+                         headers={'User-Agent': 'Mozilla/5.0'})
+        r.raise_for_status()
+        open(path, 'wb').write(r.content)
+        log('ая татав', path)
 
 
 def cmd_rerender():
@@ -485,7 +561,7 @@ def publish_youtube(p, tk):
                     'categoryId': '20', 'defaultLanguage': 'mn', 'defaultAudioLanguage': 'mn'},
         'status': {'privacyStatus': 'public', 'selfDeclaredMadeForKids': False},
     }
-    data = open(p['video'], 'rb').read()  # /media/reels/<id>.mp4 (контейнерт ижил замаар)
+    data = open(media_path(p['video']), 'rb').read()  # /media/reels/<id>.mp4 (контейнерт ижил замаар)
     start = yt_api('POST', 'upload/youtube/v3/videos?uploadType=resumable&part=snippet,status', tk,
                    headers={'Content-Type': 'application/json; charset=UTF-8', 'X-Upload-Content-Type': 'video/mp4',
                             'X-Upload-Content-Length': str(len(data))}, data=json.dumps(meta))
@@ -788,6 +864,13 @@ def cmd_selftest():
     assert len(yt_title('ү' * 300, 'twofess')) <= 100
     tk = {'token': '', 'page': '', 'ig': '', 'yt_id': 'a', 'yt_secret': 'b', 'yt_refresh': 'c'}
     assert channel_ready('youtube', tk) and not channel_ready('facebook', tk) and set(PUBLISHERS) == set(CHANNELS)
+    assert best_window([1, 1, 1, 5, 5, 1, 1], 2) == 3 and best_window([1, 2], 5) == 0
+    assert best_window([9, 9, 1, 1, 4, 4], 2, lo=2) == 4
+    tr = [{'id': 7}, {'id': 3}, {'id': 5}]
+    assert [pick_music(tr, i)['id'] for i in range(4)] == [3, 5, 7, 3] and pick_music([], 1) is None
+    assert media_path('/media/reels/5.mp4?v=9') == '/media/reels/5.mp4' and media_path(None) == ''
+    ml = json.load(open(MUSIC_LIST))['tracks']
+    assert ml and all(t['game'] in ('meowfess', 'twofess') and isinstance(t['id'], int) and t['name'] for t in ml)
     print('selftest OK')
 
 
@@ -803,7 +886,8 @@ def cmd_sample():
 if __name__ == '__main__':
     cmd = sys.argv[1] if len(sys.argv) > 1 else ''
     fn = {'draft': cmd_draft, 'publish': cmd_publish, 'pull': cmd_pull, 'analyze': cmd_analyze,
-          'selftest': cmd_selftest, 'sample': cmd_sample, 'rerender': cmd_rerender}.get(cmd)
+          'selftest': cmd_selftest, 'sample': cmd_sample, 'rerender': cmd_rerender,
+          'music-fetch': cmd_music_fetch}.get(cmd)
     if not fn:
         print(__doc__)
         sys.exit(2)

@@ -1,0 +1,16 @@
+{
+  "_note": "Видеоны хөгжим. Аудио файл репод БАЙХГҮЙ (сервер /opt/games/mkt/music/, контейнерт /music). Татах: python mkt.py music-fetch. Лиценз: Mixkit Stock Music Free License (сошиал, YouTube, зар зөвшөөрнө; тоглоом дотор, ТВ, CD хориотой; зохиогч заах шаардлагагүй). Claim ирвэл team@mixkit.co.",
+  "tracks": [
+    {"game": "meowfess", "id": 1142, "name": "Gummies", "artist": "Michael Ramir C."},
+    {"game": "meowfess", "id": 729, "name": "Pop Track 03", "artist": "Lily J"},
+    {"game": "meowfess", "id": 1007, "name": "Move Your Body", "artist": "Michael Ramir C."},
+    {"game": "meowfess", "id": 1145, "name": "I Pity The Fool", "artist": "Michael Ramir C."},
+    {"game": "meowfess", "id": 1077, "name": "Sounds Good", "artist": "Michael Ramir C."},
+    {"game": "meowfess", "id": 953, "name": "Feel Alive", "artist": "Michael Ramir C."},
+    {"game": "twofess", "id": 227, "name": "J.B. R&B Music", "artist": "Arulo"},
+    {"game": "twofess", "id": 664, "name": "Pop One", "artist": "Francisco Alvear"},
+    {"game": "twofess", "id": 43, "name": "True Love", "artist": "Ahjay Stelino"},
+    {"game": "twofess", "id": 40, "name": "Lounging By Moonlight", "artist": "Ahjay Stelino"},
+    {"game": "twofess", "id": 854, "name": "Old Letter", "artist": "Michael Ramir C."}
+  ]
+}

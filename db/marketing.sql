@@ -143,7 +143,8 @@ begin
                    select jsonb_object_agg(m.channel, to_jsonb(m) - 'post_id' - 'channel')
                      from (select distinct on (channel) * from mkt_metrics where post_id = p.id order by channel, day desc) m
                  ), '{}'::jsonb),
-                 'n_comments', (select count(*) from mkt_comments c where c.post_id = p.id)) as x
+                 'n_comments', (select count(*) from mkt_comments c where c.post_id = p.id),
+                 'music', p.meta->>'music') as x
           from mkt_posts p
          order by p.scheduled_at desc
          limit 60) q), '[]'::jsonb),
