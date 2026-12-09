@@ -105,6 +105,15 @@ select,textarea{font:inherit}
 .pv video,.pv .novid{display:block;width:100%;aspect-ratio:9/16;border-radius:6px;background:#000;object-fit:cover}
 .pv .novid{display:flex;align-items:center;justify-content:center;color:#999;font-size:13px}
 .pm{font-size:13px;color:var(--mut)}
+.fn-row{margin:0 0 12px}
+.fn-lab{display:flex;justify-content:space-between;gap:12px;font-size:14px;margin:0 0 4px}
+.fn-lab b{white-space:nowrap}
+.fn-bar{height:10px;border-radius:5px;background:var(--grid);overflow:hidden}
+.fn-bar i{display:block;height:100%;border-radius:5px;background:var(--bar)}
+.fn-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.fn td,.fn th{white-space:nowrap}
+.panel h4{margin:16px 0 0;font-size:14px;font-weight:600}
+.panel>details{margin-top:12px}
 .chip{display:inline-block;padding:0 8px;border-radius:999px;font-size:12px;line-height:20px;font-weight:600;border:1px solid var(--line);color:var(--ink);margin-right:6px;white-space:nowrap}
 .chip.c-approved,.chip.c-published{border-color:var(--ok);color:var(--ok)}
 .chip.c-failed{border-color:var(--err);color:var(--err)}
@@ -611,6 +620,54 @@ select,textarea{font:inherit}
       tfPlayHtml(c, who) +
       '</div></details>';
   }
+  // Twofess: шилжилтийн самбар (2026-12-09). Хэрэглэгч хаана унаж байгааг хос үүссэн хугацаагаар (сар, 7 хоног).
+  // Мөр бүр [үүссэн өдөр, урьсан, нэгдсэн цаг, анх хоёулаа хариулсан цаг, сүүлд хоёулаа хариулсан цаг] (db/games_admin.sql).
+  function funnelHtml(rows) {
+    if (!rows.length) return '<div class="panel"><h3>Шилжилт</h3><p class="hint">Одоохондоо бодит хос алга.</p></div>';
+    var now = Date.now(), D7 = 7 * 864e5;
+    function week(d) { var t = Date.parse(d + 'T00:00:00Z'); return new Date(t - ((new Date(t).getUTCDay() + 6) % 7) * 864e5).toISOString().slice(0, 10); }
+    function agg(keyOf) {
+      var g = {}, order = [];
+      rows.forEach(function (r) {
+        var k = keyOf(r[0]);
+        if (!g[k]) { g[k] = { reg: 0, inv: 0, join: 0, first: 0, el: 0, ret: 0 }; order.push(k); }
+        var x = g[k];
+        x.reg++;
+        if (r[1]) x.inv++;
+        if (r[2]) {
+          x.join++;
+          var jt = Date.parse(r[2]);
+          // 7 хоногийн дараа: нэгдсэнээс 7+ хоног болсон хосоос, 7 дахь өдөр ба түүнээс хойш хоёулаа хариулсан нь.
+          if (now - jt >= D7) { x.el++; if (r[4] && Date.parse(r[4]) - jt >= D7) x.ret++; }
+        }
+        if (r[3]) x.first++;
+      });
+      return order.sort().reverse().map(function (k) { return [k, g[k]]; });
+    }
+    function cell(n, base) { return fmt(n) + (base ? ' <span class="pm">' + pct(n, base) + '%</span>' : ''); }
+    function retCell(x) { return x.el ? fmt(x.ret) + ' / ' + fmt(x.el) + ' <span class="pm">' + pct(x.ret, x.el) + '%</span>' : '<span class="pm">·</span>'; }
+    function table(list, lab) {
+      return '<div class="fn-wrap"><table class="fn"><thead><tr><th>' + lab + '</th><th class="n">Бүртгүүлсэн</th><th class="n">Урьсан</th><th class="n">Нэгдсэн</th>' +
+        '<th class="n">Эхний асуулт</th><th class="n">7 хоногийн дараа</th></tr></thead><tbody>' +
+        list.map(function (e) { var x = e[1]; return '<tr><td>' + esc(e[0]) + '</td><td class="n">' + fmt(x.reg) + '</td><td class="n">' +
+          cell(x.inv, x.reg) + '</td><td class="n">' + cell(x.join, x.reg) + '</td><td class="n">' + cell(x.first, x.reg) + '</td><td class="n">' +
+          retCell(x) + '</td></tr>'; }).join('') + '</tbody></table></div>';
+    }
+    var all = agg(function () { return 'Бүгд'; })[0][1];
+    var steps = [['Бүртгүүлсэн', all.reg], ['Хайртаа урьсан', all.inv], ['Хайрт нэгдсэн', all.join], ['Хоёулаа эхний асуултад хариулсан', all.first]];
+    var bars = steps.map(function (s, i) {
+      var p = pct(s[1], all.reg) || 0, drop = i ? steps[i - 1][1] - s[1] : 0;
+      return '<div class="fn-row"><div class="fn-lab"><span>' + esc(s[0]) + '</span><b>' + fmt(s[1]) + ' · ' + p + '%</b></div>' +
+        '<div class="fn-bar"><i style="width:' + p + '%"></i></div>' + (drop > 0 ? '<span class="pm">' + fmt(drop) + ' нь энд зогссон</span>' : '') + '</div>';
+    }).join('');
+    return '<div class="panel"><h3>Шилжилт: хэрэглэгч хаана унаж байна</h3>' + bars +
+      '<p class="hint"><b>7 хоногийн дараа хариулсаар: ' + (all.el ? fmt(all.ret) + ' / ' + fmt(all.el) + ' хос (' + pct(all.ret, all.el) + '%)' : 'хараахан 7 хоног болоогүй') +
+      '</b>. Хайрт нь нэгдсэнээс 7+ хоног болсон хосоос 7 дахь өдөр ба түүнээс хойш хоёулаа хариулсан нь.</p>' +
+      '<h4>Сараар</h4>' + table(agg(function (d) { return d.slice(0, 7); }), 'Сар') +
+      '<details><summary>7 хоногоор (Даваа гарагаас)</summary>' + table(agg(week), '7 хоног') + '</details>' +
+      '<p class="hint">Хос үүссэн өдрөөр бүлэглэв. Хувь = тухайн үеийн бүртгүүлсэн хосоос. Урьсан = холбоосыг илгээсэн, хуулсан ' +
+      '(2026-12-09-нөөс тэмдэглэнэ; өмнөх нь хайрт нэгдсэн бол урьсанд тооцогдоно). Туршилтын хос, хосоо дуусгаад дахин эхлүүлсэн хүний шинэ хос орохгүй.</p></div>';
+  }
   function couplesHtml(cs) {
     var real = cs.filter(function (c) { return !c.is_test; }), test = cs.filter(function (c) { return c.is_test; });
     var on = real.filter(function (c) { return !c.ended_at && (c.members || []).length >= 2; }).length;
@@ -692,7 +749,7 @@ select,textarea{font:inherit}
       (s.ret ? '<p class="hint"><b>7 хоногийн дараа буцаж ирсэн хос: ' + fmt(s.ret.back) + ' / ' + fmt(s.ret.eligible) +
         (s.ret.eligible ? ' (' + pct(s.ret.back, s.ret.eligible) + '%)' : '') + '</b>. Эхэлснээс хойш 7+ хоног болсон хосоос 7 дахь өдөр ба түүнээс хойш дахин орсон нь. Зорилт 30%.</p>' : '') +
       chartHtml(s) + decksHtml(g, s) + '<div class="two">' + srcHtml(s) + lockHtml(g, s) + '</div>' + playHtml(s) +
-      (g.key === 'twofess' ? couplesHtml((d && d.couples) || []) + membersHtml((d && d.members) || []) : '') +
+      (g.key === 'twofess' ? funnelHtml((d && d.funnel) || []) + couplesHtml((d && d.couples) || []) + membersHtml((d && d.members) || []) : '') +
       (s.testGames ? '<p class="hint">Туршилтын ' + fmt(s.testGames) + ' тоглолтыг тоолоогүй.</p>' : '') +
       '</section>';
   }

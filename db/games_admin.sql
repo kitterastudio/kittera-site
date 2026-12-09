@@ -306,6 +306,20 @@ begin
               from tf_couples c cross join lateral tf_streak(c.id) k
              order by 1 desc
              limit 200) x), '[]'::jsonb),
+      -- Шилжилтийн самбар (2026-12-09): бүртгүүлсэн → урьсан → хайрт нэгдсэн → хоёулаа эхний асуултад хариулсан → 7 хоногийн
+      -- дараа хариулсаар. Хос бүр нэг мөр: [үүссэн өдөр (УБ), урьсан эсэх, нэгдсэн цаг, анх хоёулаа хариулсан цаг, сүүлд хоёулаа
+      -- хариулсан цаг]. Урьсан = холбоосыг илгээсэн/хуулсан (tf_couples.invite_sent_at, 2026-12-09-нөөс), эсвэл хайрт нь нэгдсэн.
+      -- Туршилтын хос, хосоо дуусгаад дахин эхлүүлсэн хүний шинэ хос (moved_to) ОРОХГҮЙ: шинэ бүртгэл биш.
+      'funnel', coalesce((
+        select jsonb_agg(jsonb_build_array(to_char((c.created_at at time zone 'Asia/Ulaanbaatar')::date, 'YYYY-MM-DD'),
+                 c.invite_sent_at is not null or j.at is not null, j.at, f.first_at, f.last_at) order by c.id)
+          from tf_couples c
+          join lateral (select m.id from tf_members m where m.couple_id = c.id order by m.id limit 1) cr on true
+          left join lateral (select m.created_at at from tf_members m where m.couple_id = c.id order by m.id offset 1 limit 1) j on true
+          left join lateral (select min(z.t) first_at, max(z.t) last_at
+                               from (select max(a.created_at) t from tf_answers a where a.couple_id = c.id
+                                      group by a.pos having count(*) >= 2) z) f on true
+         where not c.is_test and not exists (select 1 from tf_members o where o.moved_to = cr.id)), '[]'::jsonb),
       -- Бүртгүүлсэн хүмүүс (сүүлийн 300 мөр): нэр, имэйл, хос, хэзээ, сүүлд орсон, хариултын тоо. moved_to = шинэ хос дахь
       -- мөр нь (нэг хүний гинж): удирдлага гинжийг нэг хүн болгож харуулна.
       'members', coalesce((
