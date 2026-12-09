@@ -134,6 +134,9 @@ select,textarea{font:inherit}
 .pv img{display:block;width:100%;aspect-ratio:4/5;border-radius:6px;object-fit:cover}
 .pv .novid{display:flex;align-items:center;justify-content:center;color:#999;font-size:13px}
 .pm{font-size:13px;color:var(--mut)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:0 0 16px}
+.kpi{display:flex;flex-direction:column;gap:2px;padding:12px 14px;border:1px solid var(--line);border-radius:var(--r);background:var(--bg)}
+.kpi b{font-size:26px;line-height:1.1}
 .fn-row{margin:0 0 12px}
 .fn-lab{display:flex;justify-content:space-between;gap:12px;font-size:14px;margin:0 0 4px}
 .fn-lab b{white-space:nowrap}
@@ -715,7 +718,23 @@ select,textarea{font:inherit}
       return '<div class="fn-row"><div class="fn-lab"><span>' + esc(s[0]) + '</span><b>' + fmt(s[1]) + ' · ' + p + '%</b></div>' +
         '<div class="fn-bar"><i style="width:' + p + '%"></i></div>' + (drop > 0 ? '<span class="pm">' + fmt(drop) + ' нь энд зогссон</span>' : '') + '</div>';
     }).join('');
-    return '<div class="panel"><h3>Шилжилт: хэрэглэгч хаана унаж байна</h3>' + bars +
+    // Гол гурван хэмжүүр (аудит 2026-12-09), хувь бүр «тоо / хүрэх боломжтой хос»: хугацаа нь хараахан болоогүй хос тоологдохгүй.
+    var H = 36e5, j24 = { n: 0, x: 0 }, r72 = { n: 0, x: 0 };
+    rows.forEach(function (r) {
+      var ct = r[5] ? Date.parse(r[5]) : 0, jt = r[2] ? Date.parse(r[2]) : 0;
+      if (ct && now - ct >= 24 * H) { j24.n++; if (jt && jt - ct <= 24 * H) j24.x++; }
+      if (jt && now - jt >= 72 * H) { r72.n++; if (r[3] && Date.parse(r[3]) - jt <= 72 * H) r72.x++; }
+    });
+    function kpi(lab, o, note) {
+      return '<div class="kpi"><span>' + esc(lab) + '</span><b>' + (o.n ? pct(o.x, o.n) + '%' : '·') + '</b>' +
+        '<span class="pm">' + fmt(o.x) + ' / ' + fmt(o.n) + ' хос' + (o.n && o.n < 20 ? ' · цөөн, хэлбэлзэнэ' : '') + '</span>' +
+        '<span class="pm">' + esc(note) + '</span></div>';
+    }
+    var kpis = '<div class="kpis">' +
+      kpi('24 цагт хайрт нэгдсэн', j24, 'Хос үүсгэснээс 24 цагийн дотор') +
+      kpi('72 цагт хоёулаа хариулсан', r72, 'Хайрт нэгдсэнээс 72 цагийн дотор анхны хариулт нээгдсэн') +
+      kpi('7 дахь өдөр идэвхтэй', { x: all.ret, n: all.el }, 'Нэгдсэнээс 7+ хоногийн дараа хоёулаа хариулсаар') + '</div>';
+    return '<div class="panel"><h3>Шилжилт: хэрэглэгч хаана унаж байна</h3>' + kpis + bars +
       '<p class="hint"><b>7 хоногийн дараа хариулсаар: ' + (all.el ? fmt(all.ret) + ' / ' + fmt(all.el) + ' хос (' + pct(all.ret, all.el) + '%)' : 'хараахан 7 хоног болоогүй') +
       '</b>. Хайрт нь нэгдсэнээс 7+ хоног болсон хосоос 7 дахь өдөр ба түүнээс хойш хоёулаа хариулсан нь.</p>' +
       '<h4>Сараар</h4>' + table(agg(function (d) { return d.slice(0, 7); }), 'Сар') +

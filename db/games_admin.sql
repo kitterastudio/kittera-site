@@ -310,9 +310,10 @@ begin
       -- дараа хариулсаар. Хос бүр нэг мөр: [үүссэн өдөр (УБ), урьсан эсэх, нэгдсэн цаг, анх хоёулаа хариулсан цаг, сүүлд хоёулаа
       -- хариулсан цаг]. Урьсан = холбоосыг илгээсэн/хуулсан (tf_couples.invite_sent_at, 2026-12-09-нөөс), эсвэл хайрт нь нэгдсэн.
       -- Туршилтын хос, хосоо дуусгаад дахин эхлүүлсэн хүний шинэ хос (moved_to) ОРОХГҮЙ: шинэ бүртгэл биш.
+      -- 6 дахь = хос үүссэн яг цаг (аудит 2026-12-09): «24 цагт нэгдсэн», «72 цагт хоёулаа хариулсан» хувийг бодоход.
       'funnel', coalesce((
         select jsonb_agg(jsonb_build_array(to_char((c.created_at at time zone 'Asia/Ulaanbaatar')::date, 'YYYY-MM-DD'),
-                 c.invite_sent_at is not null or j.at is not null, j.at, f.first_at, f.last_at) order by c.id)
+                 c.invite_sent_at is not null or j.at is not null, j.at, f.first_at, f.last_at, c.created_at) order by c.id)
           from tf_couples c
           join lateral (select m.id from tf_members m where m.couple_id = c.id order by m.id limit 1) cr on true
           left join lateral (select m.created_at at from tf_members m where m.couple_id = c.id order by m.id offset 1 limit 1) j on true
