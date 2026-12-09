@@ -326,7 +326,7 @@ def reveal_layers(game, acc):
 
 
 class PhotoReel:
-    """Зурагтай reel. Хугацаа, байрлал хуучин Reel-тэй ижил (дэгээ 0–1.15, карт 1.15–7.9, уриалга 7.7–10)."""
+    """Зурагтай reel. Дэгээ 0–1.15 с, дараа нь карт; Twofess 14 с (нээх хэсэгтэй), Meowfess 12 с. Уриалга сүүлийн 3.3 с."""
 
     def __init__(self, game, color_hex, label, hook, question, cta=None, bg_path=None, sticker=None,
                  sticker_end=None, ask=None, reveal=False):
@@ -350,10 +350,15 @@ class PhotoReel:
         self.cta = shadowed(cta_layer(game, cta_style), 18, 170, 6)
         self._dim_cache = {}
         self.rev = reveal_layers(game, acc) if reveal else None
-        self.card_end = 5.4 if reveal else 7.95  # нээх хэсэгтэй бол карт эрт гарна
+        # Урт (2026-12-09 CEO «13–15 сек»): Twofess 14 с = асуулт ~6 с + хамтдаа нээх ~4 с + уриалга;
+        # Meowfess 12 с (нээх хэсэггүй, карт удаан зогсвол гүйлгэнэ).
+        self.secs = 14.0 if reveal else 12.0
+        self.card_end = 7.0 if reveal else 9.95
+        self.rev_t = 6.85  # нээх хэсэг эхлэх
+        self.cta_t = self.secs - 3.3
 
     def bg_at(self, t):
-        k = t / SECS
+        k = t / self.secs
         z = 1.0 + 0.08 * k  # аажим ойртоно
         cw, ch = int(W * 1.12 / z), int(H * 1.12 / z)
         cw, ch = min(cw, self.src.width), min(ch, self.src.height)
@@ -406,40 +411,42 @@ class PhotoReel:
                             (int(self.ask.width * pulse), int(self.ask.height * pulse)), Image.BILINEAR)
                         img.alpha_composite(with_opacity(a, op * k_a),
                                             ((W - a.width) // 2, top + self.card.height - 40 + int((1 - k_a) * 40)))
-        if self.rev is not None and 5.25 <= t < 7.95:
+        r0 = self.rev_t
+        if self.rev is not None and r0 <= t < self.cta_t + 0.25:
             title, title2, locked, opened = self.rev
-            k_in = ease((t - 5.25) / 0.4)
-            k_out = ease((t - 7.5) / 0.45)
+            k_in = ease((t - r0) / 0.4)
+            k_out = ease((t - (self.cta_t - 0.2)) / 0.45)
             op = k_in * (1 - k_out)
             y0 = 640 + int((1 - k_in) * 60)
             img.alpha_composite(with_opacity(title, op), ((W - title.width) // 2, y0))
             img.alpha_composite(with_opacity(title2, op), ((W - title2.width) // 2, y0 + title.height - 30))
             by = y0 + title.height + title2.height - 20
             for i in range(2):
-                k_b = ease((t - 5.4 - i * 0.2) / 0.35)  # хоёр дахь бөмбөлөг хоцорч орно: хоёр хүн тус тусдаа хариулна
+                k_b = ease((t - r0 - 0.15 - i * 0.45) / 0.35)  # хоёр дахь бөмбөлөг хоцорч орно: хоёр хүн тус тусдаа хариулна
                 if k_b <= 0:
                     continue
-                opened_now = t >= 6.55  # хоёулаа ЗЭРЭГ нээгдэнэ
+                opened_now = t >= r0 + 1.9  # хоёулаа ЗЭРЭГ нээгдэнэ
                 b = opened[i] if opened_now else locked[i]
-                if opened_now and t < 6.8:
-                    sc = 1 + 0.08 * math.sin((t - 6.55) / 0.25 * math.pi)
+                if opened_now and t < r0 + 2.15:
+                    sc = 1 + 0.08 * math.sin((t - r0 - 1.9) / 0.25 * math.pi)
                     b = b.resize((int(b.width * sc), int(b.height * sc)), Image.BILINEAR)
                 img.alpha_composite(with_opacity(b, op * k_b),
                                     ((W - b.width) // 2, by + i * 215 - (b.height - locked[i].height) // 2 + int((1 - k_b) * 50)))
-        if t >= 7.7:
-            k = ease((t - 7.7) / 0.5)
+        if t >= self.cta_t:
+            k = ease((t - self.cta_t) / 0.5)
             dy = (1 - k) * 60
             block_top = int(cy - self.cta.height / 2 + dy + 120)
             if self.st_end is not None:
-                sw = math.sin((t - 7.7) * 6) * 6
+                sw = math.sin((t - self.cta_t) * 6) * 6
                 e = self.st_end.rotate(sw, resample=Image.BICUBIC, expand=True)
                 img.alpha_composite(with_opacity(e, k), ((W - e.width) // 2, block_top - e.height + 10))
             img.alpha_composite(with_opacity(self.cta, k), ((W - self.cta.width) // 2, block_top))
         return img
 
 
-AUDIO_FILTER = ('[1:a]aformat=channel_layouts=stereo,loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000,'
-                f'afade=t=in:st=0:d=0.15,afade=t=out:st={SECS - 1.2}:d=1.2[a]')
+def audio_filter(secs):
+    return ('[1:a]aformat=channel_layouts=stereo,loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000,'
+            f'afade=t=in:st=0:d=0.15,afade=t=out:st={secs - 1.2}:d=1.2[a]')
 
 
 def render_reel(out_mp4, out_jpg, game, color_hex, label, hook, question, cta=None, music=None, photo=None):
@@ -452,18 +459,19 @@ def render_reel(out_mp4, out_jpg, game, color_hex, label, hook, question, cta=No
                          reveal=photo.get('reveal', False))
     else:
         reel = Reel(game, color_hex, label, hook, question, cta)
+    secs = getattr(reel, 'secs', SECS)
     cmd = ['ffmpeg', '-y', '-loglevel', 'error',
            '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-']
     if music and os.path.exists(music['path']):
-        cmd += ['-ss', f"{music.get('start', 0):.2f}", '-t', str(SECS + 1), '-i', music['path'],
-                '-filter_complex', AUDIO_FILTER, '-map', '0:v', '-map', '[a]']
+        cmd += ['-ss', f"{music.get('start', 0):.2f}", '-t', str(secs + 1), '-i', music['path'],
+                '-filter_complex', audio_filter(secs), '-map', '0:v', '-map', '[a]']
     else:
         cmd += ['-f', 'lavfi', '-i', 'anullsrc=channel_layout=stereo:sample_rate=48000']
-    cmd += ['-t', str(SECS), '-shortest', '-c:v', 'libx264', '-preset', 'medium', '-crf', '20', '-pix_fmt', 'yuv420p',
+    cmd += ['-t', str(secs), '-shortest', '-c:v', 'libx264', '-preset', 'medium', '-crf', '20', '-pix_fmt', 'yuv420p',
             '-profile:v', 'high', '-c:a', 'aac', '-b:a', '160k', '-movflags', '+faststart', out_mp4]
     p = subprocess.Popen(cmd, stdin=subprocess.PIPE)
     try:
-        for i in range(int(SECS * FPS)):
+        for i in range(int(secs * FPS)):
             p.stdin.write(reel.frame(i / FPS).convert('RGB').tobytes())
     finally:
         p.stdin.close()
