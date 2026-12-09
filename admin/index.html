@@ -239,7 +239,7 @@ select,textarea{font:inherit}
 
   // Хаанаас ирсэн: тоглоомын SRC ангилал (тоглоом бүрт ижил). '' = хэмжүүр нэмэгдэхээс өмнөх тоглолт.
   var SRC_NAMES = { messenger: 'Messenger', facebook: 'Facebook', instagram: 'Instagram', tiktok: 'TikTok', google: 'Google хайлт',
-    kittera: 'kittera.com', direct: 'Шууд, бусад апп', other: 'Бусад сайт', '': 'Тодорхойгүй (өмнөх)' };
+    youtube: 'YouTube', kittera: 'kittera.com', direct: 'Шууд, бусад апп', other: 'Бусад сайт', '': 'Тодорхойгүй (өмнөх)' };
 
   var out = document.getElementById('out');
   var meta = document.getElementById('meta');
@@ -841,6 +841,18 @@ select,textarea{font:inherit}
 
   function themeLabels(m) { var o = {}; (m.themes || []).forEach(function (t) { o[t.key] = t.label; }); return o; }
 
+  // Дагагч (mkt_followers): суваг бүрт сүүлийн тоо ба 7+ хоногийн өмнөхөөс өсөлт (mkt.py followers_delta-тай ижил дүрэм).
+  function followersNow(rows) {
+    var by = {}, out = {};
+    rows.forEach(function (r) { (by[r.channel] = by[r.channel] || []).push(r); });
+    Object.keys(by).forEach(function (c) {
+      var xs = by[c].sort(function (a, b) { return a.day < b.day ? -1 : 1; }), last = xs[xs.length - 1];
+      var lastT = Date.parse(last.day), base = xs.filter(function (x) { return (lastT - Date.parse(x.day)) / 864e5 >= 7; });
+      var ref = base.length ? base[base.length - 1] : xs[0];
+      out[c] = { n: last.n, d: ref.day === last.day ? null : last.n - ref.n };
+    });
+    return out;
+  }
   function mkStatusHtml(m) {
     var st = m.settings || {}, rd = st.ready || {}, now = Date.parse(m.now);
     var auto = st.auto_from ? Date.parse(st.auto_from) : null;
@@ -848,8 +860,11 @@ select,textarea{font:inherit}
       : auto === null ? 'Ноорог бүрийг та батална. Батлаагүй пост нийтлэгдэхгүй.'
       : auto > now ? ubIso(auto).slice(0, 10) + ' хүртэл ноорог бүрийг та батална. Түүнээс хойш товлосон цагтаа өөрөө нийтлэгдэнэ.'
       : 'Автомат: ноорог товлосон цагтаа өөрөө нийтлэгдэнэ. Хүсвэл түүнээс өмнө татгалзана.';
+    var fl = followersNow(m.followers || []);
     var chans = Object.keys(CH).map(function (c) {
-      return '<li><span class="dot' + (rd[c] ? ' on' : '') + '"></span>' + CH[c] + ' · ' + (rd[c] ? 'холбогдсон' : 'холбогдоогүй') + '</li>';
+      var f = fl[c];
+      return '<li><span class="dot' + (rd[c] ? ' on' : '') + '"></span>' + CH[c] + ' · ' + (rd[c] ? 'холбогдсон' : 'холбогдоогүй') +
+        (f ? ' · <b>' + fmt(f.n) + '</b> дагагч' + (f.d ? ' <span class="pm">(' + (f.d > 0 ? '+' : '') + fmt(f.d) + ' 7 хоногт)</span>' : '') : '') + '</li>';
     }).join('') + '<li><span class="dot man"></span>TikTok · видеог татаж гараар оруулна</li>';
     var perDay = [0, 1, 2, 3].map(function (n) { return '<option value="' + n + '"' + (n === st.per_day ? ' selected' : '') + '>' + (n ? 'Өдөрт ' + n : 'Ноорог бэлдэхгүй') + '</option>'; }).join('');
     var hours = []; for (var h = 7; h <= 23; h++) hours.push('<option value="' + h + '"' + (h === st.post_hour ? ' selected' : '') + '>' + (h < 10 ? '0' : '') + h + ':00</option>');

@@ -463,11 +463,12 @@ def graph(method, path, tk, **params):
 
 
 def channel_caption(game, caption, ch):
-    """Facebook-д дарагдах холбоос, хаанаас ирснийг тоглоом тоолно (?src=facebook)."""
+    """Холбоосонд суваг (?s=facebook): тоглоом хаанаас ирснийг тоолно (Meowfess, Twofess хоёулаа ?s / utm_source уншина).
+    2026-12-09 хүртэл Meowfess-т ?src= гэж бичдэг байсан, тоглоом түүнийг уншдаггүй байв."""
     url = GAME_URL[game]
-    if ch == 'facebook' and game == 'meowfess':
-        return caption.replace(url, f'https://{url}/?src=facebook', 1)
-    return caption
+    if url not in caption:
+        return caption
+    return caption.replace(url, f'https://{url}/?s={ch}', 1)
 
 
 def publish_facebook(p, tk):
@@ -559,7 +560,7 @@ def yt_title(hook, game):
 def publish_youtube(p, tk):
     """YouTube Shorts: босоо, 3 минутаас богино видео өөрөө Shorts болно. Нийтэд нээлттэй, хүүхдэд зориулаагүй."""
     meta = {
-        'snippet': {'title': yt_title(p['hook'], p['game']), 'description': p['caption'][:4900],
+        'snippet': {'title': yt_title(p['hook'], p['game']), 'description': channel_caption(p['game'], p['caption'], 'youtube')[:4900],
                     'categoryId': '20', 'defaultLanguage': 'mn', 'defaultAudioLanguage': 'mn'},
         'status': {'privacyStatus': 'public', 'selfDeclaredMadeForKids': False},
     }
@@ -721,11 +722,55 @@ def save_metrics(con, pid, ch, row):
                 dict(row, p=pid, c=ch, d=day))
 
 
+def pull_followers(con, tk):
+    """Суваг бүрийн дагагчийн тоо, өдөрт нэг мөр (УБ-ийн өдөр). 7 хоногийн тайлан, удирдлагын «Сувгууд» өсөлтийг эндээс бодно."""
+    day = dt.datetime.now(UB).date()
+    got = {}
+    try:
+        if channel_ready('facebook', tk):
+            js = graph('GET', tk['page'], tk, fields='followers_count,fan_count')
+            got['facebook'] = js.get('followers_count') or js.get('fan_count')
+    except Exception as e:
+        log('дагагч татаж чадсангүй', 'facebook', e)
+    try:
+        if channel_ready('instagram', tk):
+            got['instagram'] = graph('GET', tk['ig'], tk, fields='followers_count').get('followers_count')
+    except Exception as e:
+        log('дагагч татаж чадсангүй', 'instagram', e)
+    try:
+        if channel_ready('youtube', tk):
+            it = (yt_api('GET', 'youtube/v3/channels', tk, params={'part': 'statistics', 'mine': 'true'}).json().get('items') or [{}])[0]
+            st = it.get('statistics') or {}
+            got['youtube'] = None if st.get('hiddenSubscriberCount') else st.get('subscriberCount')
+    except Exception as e:
+        log('дагагч татаж чадсангүй', 'youtube', e)
+    for ch, n in got.items():
+        if n is None or str(n) == '':
+            continue
+        con.execute('insert into mkt_followers (day, channel, n) values (%s,%s,%s) '
+                    'on conflict (day, channel) do update set n = excluded.n, at = now()', (day, ch, int(n)))
+
+
+def followers_delta(rows, days=7):
+    """rows = [(day, channel, n)]. Суваг бүрт: одоо, өсөлт (days хоногийн өмнөх/хамгийн эртний мөрөөс). Мөр нэг бол өсөлт None."""
+    by = {}
+    for d, ch, n in sorted(rows):
+        by.setdefault(ch, []).append((d, n))
+    out = {}
+    for ch, xs in by.items():
+        last_d, last_n = xs[-1]
+        base = [x for x in xs if (last_d - x[0]).days >= days]
+        ref = base[-1] if base else xs[0]
+        out[ch] = (last_n, None if ref[0] == last_d else last_n - ref[1])
+    return out
+
+
 def cmd_pull():
     con = db()
     tk = fb_tokens()
     if not any(channel_ready(c, tk) for c in CHANNELS):
         return
+    pull_followers(con, tk)
     pullers = {'facebook': pull_facebook, 'instagram': pull_instagram, 'youtube': pull_youtube}
     posts = con.execute("select * from mkt_posts where status = 'published' and published_at > now() - interval '30 days'").fetchall()
     for p in posts:
@@ -817,6 +862,15 @@ def weekly_report(con, rows, sc):
             plays[r['src']] = r['n']
     except Exception:
         pass
+    tfsrc = {}
+    try:
+        for r in con.execute("""select m.src, count(*) n from tf_members m join tf_couples c on c.id = m.couple_id
+                                 where not c.is_test and m.created_at >= now() - interval '7 days' group by m.src""").fetchall():
+            tfsrc[r['src'] or ''] = r['n']
+    except Exception:
+        pass
+    fl = followers_delta([(r['day'], r['channel'], r['n']) for r in con.execute(
+        "select day, channel, n from mkt_followers where day >= current_date - 40").fetchall()])
     themes = con.execute('select label, score, posts from mkt_themes where score is not null order by score desc').fetchall()
     lines = [f'{len(week)} пост нийтлэгдэж, нийт {int(sum(float(w["views"]) for w in week))} удаа үзэгдсэн.']
     if week:
@@ -825,11 +879,19 @@ def weekly_report(con, rows, sc):
         lines.append(f'Хамгийн сайн сэдэв: {themes[0]["label"]}. Хамгийн сул: {themes[-1]["label"]}.')
     if plays:
         lines.append('Сошиалаас Meowfess тоглосон: ' + ', '.join(f'{k} {v}' for k, v in plays.items()) + '.')
+    chn = {'facebook': 'Facebook', 'instagram': 'Instagram', 'youtube': 'YouTube', 'tiktok': 'TikTok', 'messenger': 'Messenger',
+           'google': 'Google', 'kittera': 'kittera.com', 'direct': 'шууд', 'other': 'бусад', '': 'тодорхойгүй'}
+    if fl:
+        lines.append('Дагагч: ' + ', '.join(f"{chn.get(k, k)} {n}" + (f" ({d:+d})" if d else '') for k, (n, d) in sorted(fl.items())) + '.')
+    if tfsrc:
+        lines.append(f'Twofess-д {sum(tfsrc.values())} хүн бүртгүүлсэн: ' +
+                     ', '.join(f'{chn.get(k, k)} {v}' for k, v in sorted(tfsrc.items(), key=lambda x: -x[1])) + '.')
     if cats:
         names = {'question': 'асуулт', 'praise': 'магтаал', 'complaint': 'гомдол', 'idea': 'санаа', 'spam': 'спам', 'other': 'бусад'}
         lines.append('Сэтгэгдэл: ' + ', '.join(f'{names.get(k, k or "ангилаагүй")} {v}' for k, v in cats.items()) + '.')
     con.execute('insert into mkt_reports (period_from, period_to, summary, data) values (%s,%s,%s,%s)',
-                (fr, to, ' '.join(lines), json.dumps({'posts': len(week), 'plays': plays, 'comments': cats}, default=str)))
+                (fr, to, ' '.join(lines), json.dumps({'posts': len(week), 'plays': plays, 'comments': cats, 'twofess_src': tfsrc,
+                                                          'followers': {k: {'n': n, 'd': d} for k, (n, d) in fl.items()}}, default=str)))
     log('7 хоногийн тайлан')
 
 
@@ -845,6 +907,11 @@ def cmd_selftest():
     assert c.count('meowfess.kittera.com') == 1 and '#meowfess' in c and c.count('#тоглоом') == 1, c
     c2 = build_caption('twofess', 'Тогло twofess.kittera.com', ['#twofess'])
     assert c2.count('twofess.kittera.com') == 1
+    assert channel_caption('twofess', c2, 'instagram').count('https://twofess.kittera.com/?s=instagram') == 1
+    assert channel_caption('meowfess', 'бичвэр', 'facebook') == 'бичвэр'
+    d0 = dt.date(2026, 12, 1)
+    fd = followers_delta([(d0, 'facebook', 10), (d0 + dt.timedelta(days=3), 'facebook', 12), (d0 + dt.timedelta(days=8), 'facebook', 20), (d0, 'youtube', 5)])
+    assert fd == {'facebook': (20, 10), 'youtube': (5, None)}, fd
     assert '—' not in build_caption('meowfess', 'А — Б', [])
     html = ("\n friends:{name:'Найзууд', note:'Үдэшлэг', color:'#ea6a12', src:`\nq1 Сайн уу?\nw1 Хэн нь {B}?\nq3 Халуун?\n`"
             "\n hot:{name:'Халуун 18+', note:'x', color:'#d63b3b', adult:true, lock:true, count:9, src:`\nq1 Нууц?\n`")

@@ -1,5 +1,5 @@
 -- Удирдлага: Twofess-ийн асуулт засах ба асуулт бүрийн статистик (2026-12-09, CEO «асуултыг хаана засах, статистик харах»).
--- twofess репогийн db/twofess_qadmin.sql-ийн ДАРАА, Kittera-гийн серверийн DB-д гараар ажиллуулна. Идемпотент.
+-- db/marketing.sql (games_admin_ok) ба twofess репогийн db/twofess_qadmin.sql-ийн ДАРАА, Kittera-гийн серверийн DB-д гараар ажиллуулна. Идемпотент.
 --  · games_admin_tf_q {token} → {ok, daily[], packs[], quiz[], edits[], couples}
 --      daily: pos, q, depth, cohab, edited, ans (хариулсан хүн), both (хоёулаа хариулсан хос), len (дундаж урт),
 --             skips («Өөр асуулт»), hearts (реакц), cmts (сэтгэгдэл). Туршилтын хос (is_test) тоологдохгүй.
@@ -8,13 +8,6 @@
 --      Засвар бүр tf_q_edits-д хуучин, шинэ бичвэртэй үлдэнэ; edited_at тавигдаж асуултын файл дахин ажиллахад дарагдахгүй.
 --      pos, n, багцын дараалал ХЭЗЭЭ Ч солигдохгүй (хариултууд түүгээр холбогддог).
 begin;
-
-create or replace function public.games_admin_ok(p_tok text)
-returns boolean language sql stable security definer set search_path = public, pg_temp as $$
-  select coalesce(p_tok, '') <> '' and exists (
-    select 1 from games_admin_sessions
-     where token_hash = encode(sha256(convert_to(p_tok, 'UTF8')), 'hex') and expires_at > now())
-$$;
 
 create or replace function public.games_admin_tf_q(payload json)
 returns jsonb language plpgsql stable security definer set search_path = public, pg_temp as $$
@@ -114,7 +107,6 @@ exception when others then
   return jsonb_build_object('ok', false, 'why', 'err');
 end $$;
 
-revoke all on function public.games_admin_ok(text) from public, anon, authenticated;
 revoke all on function public.games_admin_tf_q(json) from public;
 revoke all on function public.games_admin_tf_q_save(json) from public;
 grant execute on function public.games_admin_tf_q(json) to anon, authenticated;

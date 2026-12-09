@@ -105,6 +105,15 @@ create table if not exists mkt_reports (
   data        jsonb not null default '{}'::jsonb
 );
 
+-- Дагагчийн тоо (2026-12-09): `mkt.py pull` суваг бүрт өдөрт нэг мөр. Өсөлтийг эндээс (тайлан, удирдлагын «Сувгууд»).
+create table if not exists mkt_followers (
+  day      date not null,
+  channel  text not null,
+  n        integer not null,
+  at       timestamptz not null default now(),
+  primary key (day, channel)
+);
+
 -- Токен шалгагч. Гаднаас дуудагдахгүй.
 create or replace function public.games_admin_ok(p_tok text)
 returns boolean
@@ -150,6 +159,8 @@ begin
          limit 60) q), '[]'::jsonb),
     'themes', coalesce((select jsonb_agg(to_jsonb(t) order by t.weight desc, t.key) from mkt_themes t), '[]'::jsonb),
     'report', (select to_jsonb(r) from mkt_reports r order by id desc limit 1),
+    'followers', coalesce((select jsonb_agg(jsonb_build_object('day', f.day, 'channel', f.channel, 'n', f.n) order by f.day)
+                            from mkt_followers f where f.day >= current_date - 40), '[]'::jsonb),
     'comments', coalesce((
       select jsonb_agg(to_jsonb(c) - 'id' order by c.created_at desc) from (
         select * from mkt_comments order by created_at desc nulls last limit 40) c), '[]'::jsonb)
@@ -239,7 +250,7 @@ begin
 end;
 $$;
 
-revoke all on mkt_settings, mkt_themes, mkt_posts, mkt_metrics, mkt_comments, mkt_reports from public, anon, authenticated;
+revoke all on mkt_settings, mkt_themes, mkt_posts, mkt_metrics, mkt_comments, mkt_reports, mkt_followers from public, anon, authenticated;
 revoke all on sequence mkt_posts_id_seq, mkt_reports_id_seq from public, anon, authenticated;
 revoke all on function public.games_admin_ok(text) from public;
 revoke all on function public.mkt_admin_state(json) from public;
