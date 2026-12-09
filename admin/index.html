@@ -955,17 +955,17 @@ select,textarea{font:inherit}
     var old = posts.filter(function (p) { return upcoming.indexOf(p) < 0 && done.indexOf(p) < 0; });
     var r = m.report;
     return mkStatusHtml(m) + '<p class="mk-msg" id="mk-msg" role="alert"></p>' +
+      '<div class="panel"><h3>Долоо хоногийн тайлан</h3>' +
+        (r ? '<p class="pm">' + esc(r.period_from) + ' – ' + esc(r.period_to) + '</p><p class="report">' + esc(r.summary) + '</p>'
+          : '<p class="hint">Эхний тайлан нийтлэлүүд хандалт авсны дараа гарна.</p>') +
+      '</div>' +
+      '<div class="two">' + themesHtml(m) + commentsHtml(m) + '</div>' +
       '<section class="mk-sec"><h2>Удахгүй нийтлэгдэх</h2><p class="hint">Сервер өглөө бүр дараагийн 3 өдрийн постыг бэлдэнэ. Бичвэрийг засаж болно, видеон дээрх бичвэр өөрчлөгдөхгүй.</p>' +
         (upcoming.map(function (p) { return postHtml(p, labels, now); }).join('') || '<p class="sub">Одоохондоо ноорог алга. Дараагийн ноорог өглөө 9 цагт бэлэн болно.</p>') +
       '</section>' +
       '<section class="mk-sec"><h2>Нийтлэгдсэн</h2>' +
         (done.map(function (p) { return postHtml(p, labels, now); }).join('') || '<p class="sub">Одоохондоо нийтлэгдсэн пост алга.</p>') +
       '</section>' +
-      '<div class="two">' + themesHtml(m) + commentsHtml(m) + '</div>' +
-      '<div class="panel"><h3>Долоо хоногийн тайлан</h3>' +
-        (r ? '<p class="pm">' + esc(r.period_from) + ' – ' + esc(r.period_to) + '</p><p class="report">' + esc(r.summary) + '</p>'
-          : '<p class="hint">Эхний тайлан нийтлэлүүд хандалт авсны дараа гарна.</p>') +
-      '</div>' +
       (old.length ? '<details class="mk-sec"><summary>Хугацаа өнгөрсөн, татгалзсан (' + old.length + ')</summary>' +
         old.map(function (p) { return postHtml(p, labels, now); }).join('') + '</details>' : '');
   }
