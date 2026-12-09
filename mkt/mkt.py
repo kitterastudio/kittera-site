@@ -200,14 +200,28 @@ COPY_SCHEMA = {
 CHANNELS = ('facebook', 'instagram', 'youtube')
 
 
-def fb_tokens():
-    return {
-        'page': os.environ.get('FB_PAGE_ID', ''), 'token': os.environ.get('FB_PAGE_TOKEN', ''),
-        'ig': os.environ.get('IG_USER_ID', ''),
+def fb_tokens(game=None, env=None):
+    """Тоглоом бүр өөрийн сувагтай (2026-12-09, CEO «тоглоом бүр бие даасан маркетингтай»).
+    TWOFESS_FB_PAGE_ID + TWOFESS_FB_PAGE_TOKEN (+ TWOFESS_IG_USER_ID) байвал тэр тоглоомын пост Facebook, Instagram-д
+    өөрийн хуудаст; TWOFESS_YT_REFRESH_TOKEN байвал YouTube-д өөрийн сувагт (Google апп нь Kittera-гийнх хэвээр).
+    Байхгүй бол Kittera-гийн сувагт. own = аль суваг тоглоомын өөрийнх (дагагчийг тусад нь тоолно)."""
+    env = os.environ if env is None else env
+    tk = {
+        'page': env.get('FB_PAGE_ID', ''), 'token': env.get('FB_PAGE_TOKEN', ''),
+        'ig': env.get('IG_USER_ID', ''),
         # YouTube: Kittera-гийн Google Cloud апп (OAuth client) + @kitterastudio сувгийн refresh token.
-        'yt_id': os.environ.get('YT_CLIENT_ID', ''), 'yt_secret': os.environ.get('YT_CLIENT_SECRET', ''),
-        'yt_refresh': os.environ.get('YT_REFRESH_TOKEN', ''),
+        'yt_id': env.get('YT_CLIENT_ID', ''), 'yt_secret': env.get('YT_CLIENT_SECRET', ''),
+        'yt_refresh': env.get('YT_REFRESH_TOKEN', ''),
+        'own': {c: False for c in CHANNELS},
     }
+    g = (game or '').upper()
+    if g and env.get(g + '_FB_PAGE_ID') and env.get(g + '_FB_PAGE_TOKEN'):
+        tk.update(page=env[g + '_FB_PAGE_ID'], token=env[g + '_FB_PAGE_TOKEN'], ig=env.get(g + '_IG_USER_ID', ''))
+        tk['own'].update(facebook=True, instagram=True)
+    if g and env.get(g + '_YT_REFRESH_TOKEN'):
+        tk['yt_refresh'] = env[g + '_YT_REFRESH_TOKEN']
+        tk['own']['youtube'] = True
+    return tk
 
 
 def channel_ready(ch, tk):
@@ -525,15 +539,16 @@ _YT_ACCESS = {}
 def yt_access(tk):
     """Refresh token-оос 1 цагийн access token (процесс дотор нэг удаа)."""
     import requests
-    if _YT_ACCESS.get('tok') and _YT_ACCESS['exp'] > time.time() + 60:
-        return _YT_ACCESS['tok']
+    c = _YT_ACCESS.get(tk['yt_refresh'])  # суваг бүр өөрийн refresh token, токен нь тусдаа
+    if c and c['exp'] > time.time() + 60:
+        return c['tok']
     r = requests.post('https://oauth2.googleapis.com/token', data={
         'client_id': tk['yt_id'], 'client_secret': tk['yt_secret'],
         'refresh_token': tk['yt_refresh'], 'grant_type': 'refresh_token'}, timeout=30)
     js = r.json() if r.content else {}
     if r.status_code >= 400 or 'access_token' not in js:
         raise RuntimeError(f"YouTube токен {r.status_code}: {js.get('error_description') or js.get('error') or r.text[:150]}")
-    _YT_ACCESS.update(tok=js['access_token'], exp=time.time() + int(js.get('expires_in', 3600)))
+    _YT_ACCESS[tk['yt_refresh']] = {'tok': js['access_token'], 'exp': time.time() + int(js.get('expires_in', 3600))}
     return js['access_token']
 
 
@@ -580,14 +595,13 @@ PUBLISHERS = {'facebook': publish_facebook, 'instagram': publish_instagram, 'you
 def cmd_publish():
     con = db()
     st = con.execute('select * from mkt_settings where id = 1').fetchone()
-    tk = fb_tokens()
-    ready = {c: channel_ready(c, tk) for c in CHANNELS}
+    tk0 = fb_tokens()
+    ready = {c: channel_ready(c, tk0) for c in CHANNELS}
     if ready != {k: st['ready'].get(k) for k in ready}:
         con.execute('update mkt_settings set ready = %s where id = 1', (json.dumps(ready),))
     if st['paused']:
         return
-    chans = [c for c in st['channels'] if ready.get(c)]
-    if not chans:
+    if not any(channel_ready(c, fb_tokens(g)) for g in [None, *GAME_URL] for c in st['channels']):
         return  # Суваг холбогдоогүй: ноорог үүссээр, нийтлэх юм алга.
     now = dt.datetime.now(dt.timezone.utc)
     auto = st['auto_from'] is not None and now >= st['auto_from']
@@ -603,6 +617,8 @@ def cmd_publish():
                           (p['id'],)).fetchone()
         if not got:
             continue
+        tk = fb_tokens(p['game'])  # тоглоомын өөрийн суваг, байхгүй бол Kittera-гийнх
+        chans = [c for c in st['channels'] if channel_ready(c, tk)]
         res, ok = dict(p['channels'] or {}), 0
         for ch in chans:
             if (res.get(ch) or {}).get('id'):
@@ -722,23 +738,23 @@ def save_metrics(con, pid, ch, row):
                 dict(row, p=pid, c=ch, d=day))
 
 
-def pull_followers(con, tk):
+def pull_followers(con, tk, prefix='', only=CHANNELS):
     """Суваг бүрийн дагагчийн тоо, өдөрт нэг мөр (УБ-ийн өдөр). 7 хоногийн тайлан, удирдлагын «Сувгууд» өсөлтийг эндээс бодно."""
     day = dt.datetime.now(UB).date()
     got = {}
     try:
-        if channel_ready('facebook', tk):
+        if 'facebook' in only and channel_ready('facebook', tk):
             js = graph('GET', tk['page'], tk, fields='followers_count,fan_count')
             got['facebook'] = js.get('followers_count') or js.get('fan_count')
     except Exception as e:
         log('дагагч татаж чадсангүй', 'facebook', e)
     try:
-        if channel_ready('instagram', tk):
+        if 'instagram' in only and channel_ready('instagram', tk):
             got['instagram'] = graph('GET', tk['ig'], tk, fields='followers_count').get('followers_count')
     except Exception as e:
         log('дагагч татаж чадсангүй', 'instagram', e)
     try:
-        if channel_ready('youtube', tk):
+        if 'youtube' in only and channel_ready('youtube', tk):
             it = (yt_api('GET', 'youtube/v3/channels', tk, params={'part': 'statistics', 'mine': 'true'}).json().get('items') or [{}])[0]
             st = it.get('statistics') or {}
             got['youtube'] = None if st.get('hiddenSubscriberCount') else st.get('subscriberCount')
@@ -748,7 +764,7 @@ def pull_followers(con, tk):
         if n is None or str(n) == '':
             continue
         con.execute('insert into mkt_followers (day, channel, n) values (%s,%s,%s) '
-                    'on conflict (day, channel) do update set n = excluded.n, at = now()', (day, ch, int(n)))
+                    'on conflict (day, channel) do update set n = excluded.n, at = now()', (day, prefix + ch, int(n)))
 
 
 def followers_delta(rows, days=7):
@@ -767,14 +783,18 @@ def followers_delta(rows, days=7):
 
 def cmd_pull():
     con = db()
-    tk = fb_tokens()
-    if not any(channel_ready(c, tk) for c in CHANNELS):
+    if not any(channel_ready(c, fb_tokens(g)) for g in [None, *GAME_URL] for c in CHANNELS):
         return
-    pull_followers(con, tk)
+    pull_followers(con, fb_tokens())
+    for g in GAME_URL:  # тоглоомын өөрийн суваг: mkt_followers.channel = 'twofess:facebook'
+        gt = fb_tokens(g)
+        if any(gt['own'].values()):
+            pull_followers(con, gt, prefix=g + ':', only=[c for c in CHANNELS if gt['own'][c]])
     pullers = {'facebook': pull_facebook, 'instagram': pull_instagram, 'youtube': pull_youtube}
     posts = con.execute("select * from mkt_posts where status = 'published' and published_at > now() - interval '30 days'").fetchall()
     for p in posts:
         ch = p['channels'] or {}
+        tk = fb_tokens(p['game'])
         for name, fn in pullers.items():
             if (ch.get(name) or {}).get('id') and channel_ready(name, tk):
                 try:
@@ -933,6 +953,15 @@ def cmd_selftest():
     assert len(yt_title('ү' * 300, 'twofess')) <= 100
     tk = {'token': '', 'page': '', 'ig': '', 'yt_id': 'a', 'yt_secret': 'b', 'yt_refresh': 'c'}
     assert channel_ready('youtube', tk) and not channel_ready('facebook', tk) and set(PUBLISHERS) == set(CHANNELS)
+    ev = {'FB_PAGE_ID': 'k', 'FB_PAGE_TOKEN': 'kt', 'IG_USER_ID': 'ki', 'YT_CLIENT_ID': 'a', 'YT_CLIENT_SECRET': 'b',
+          'YT_REFRESH_TOKEN': 'kr', 'TWOFESS_FB_PAGE_ID': 't', 'TWOFESS_FB_PAGE_TOKEN': 'tt', 'TWOFESS_IG_USER_ID': 'ti',
+          'TWOFESS_YT_REFRESH_TOKEN': 'tr'}
+    a, b, k = fb_tokens('twofess', ev), fb_tokens('meowfess', ev), fb_tokens(None, ev)
+    assert (a['page'], a['token'], a['ig'], a['yt_refresh'], a['yt_id']) == ('t', 'tt', 'ti', 'tr', 'a') and all(a['own'].values()), a
+    assert (b['page'], b['ig'], b['yt_refresh']) == ('k', 'ki', 'kr') and not any(b['own'].values()) and k['page'] == 'k'
+    ev2 = dict(ev, TWOFESS_FB_PAGE_TOKEN='')
+    a2 = fb_tokens('twofess', ev2)  # хуудасны токенгүй бол Facebook, Instagram Kittera-д, YouTube өөрийнх
+    assert a2['page'] == 'k' and a2['ig'] == 'ki' and a2['yt_refresh'] == 'tr' and a2['own'] == {'facebook': False, 'instagram': False, 'youtube': True}
     assert best_window([1, 1, 1, 5, 5, 1, 1], 2) == 3 and best_window([1, 2], 5) == 0
     assert best_window([9, 9, 1, 1, 4, 4], 2, lo=2) == 4
     tr = [{'id': 7}, {'id': 3}, {'id': 5}]

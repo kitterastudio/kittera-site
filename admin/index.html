@@ -865,6 +865,11 @@ select,textarea{font:inherit}
       var f = fl[c];
       return '<li><span class="dot' + (rd[c] ? ' on' : '') + '"></span>' + CH[c] + ' · ' + (rd[c] ? 'холбогдсон' : 'холбогдоогүй') +
         (f ? ' · <b>' + fmt(f.n) + '</b> дагагч' + (f.d ? ' <span class="pm">(' + (f.d > 0 ? '+' : '') + fmt(f.d) + ' 7 хоногт)</span>' : '') : '') + '</li>';
+    }).join('') + Object.keys(fl).filter(function (k) { return k.indexOf(':') > 0; }).sort().map(function (k) {
+      // Тоглоомын өөрийн суваг (mkt.py: 'twofess:facebook'): тэр тоглоомын пост энд нийтлэгдэнэ.
+      var gc = k.split(':'), f = fl[k], g = gc[0].charAt(0).toUpperCase() + gc[0].slice(1);
+      return '<li><span class="dot on"></span>' + esc(g) + ' · ' + (CH[gc[1]] || esc(gc[1])) + ' · <b>' + fmt(f.n) + '</b> дагагч' +
+        (f.d ? ' <span class="pm">(' + (f.d > 0 ? '+' : '') + fmt(f.d) + ' 7 хоногт)</span>' : '') + '</li>';
     }).join('') + '<li><span class="dot man"></span>TikTok · видеог татаж гараар оруулна</li>';
     var perDay = [0, 1, 2, 3].map(function (n) { return '<option value="' + n + '"' + (n === st.per_day ? ' selected' : '') + '>' + (n ? 'Өдөрт ' + n : 'Ноорог бэлдэхгүй') + '</option>'; }).join('');
     var hours = []; for (var h = 7; h <= 23; h++) hours.push('<option value="' + h + '"' + (h === st.post_hour ? ' selected' : '') + '>' + (h < 10 ? '0' : '') + h + ':00</option>');
