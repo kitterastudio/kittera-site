@@ -7,9 +7,11 @@
   analyze  сэтгэгдлийг ангилах, сэдэв бүрийн оноо → дараагийн сонголтын жин, 7 хоногийн тайлан
   selftest цэвэр функцуудын шалгалт (DB, сүлжээ хэрэггүй)
   sample   жишээ видео /media/sample.mp4 (DB-д бичихгүй)
+  polish   python mkt.py polish <id…>: хүлээгдэж буй постын бичвэрийг редактороор засах (hook өөрчлөгдвөл видео дахин угсарна)
 
 Дүрэм:
-  · Тоо бодох, сэдэв сонгох нь энгийн код (үнэгүй). AI зөвхөн хоёр газар: бичвэр (Sonnet), сэтгэгдэл ангилах (Haiku).
+  · Тоо бодох, сэдэв сонгох нь энгийн код (үнэгүй). AI зөвхөн: бичвэр (Sonnet бичнэ, Opus засна), сэтгэгдэл ангилах (Haiku).
+  · Нийтлэхийн өмнө copy_problems илт алдааг барина: тэр үед ноорог автоматаар нийтлэгдэхгүй.
   · Шинэ видеог кредитээр ҮҮСГЭХГҮЙ, render.py-оор угсарна.
   · Сэтгэгдлийн зөвхөн бичвэрийг хадгална (нэр, профайл үгүй).
   · Нууц түлхүүрүүд /opt/games/mkt.env-д (репод БИЧИХГҮЙ).
@@ -32,6 +34,8 @@ PUBLIC_MEDIA = 'https://api.kittera.com/media'
 GAME_URL = {'meowfess': 'meowfess.kittera.com', 'twofess': 'twofess.kittera.com'}
 SONNET = os.environ.get('MKT_MODEL', 'claude-sonnet-5-5')
 HAIKU = os.environ.get('MKT_MODEL_SMALL', 'claude-haiku-5-5')
+# Редактор (2026-12-09, CEO «утгагүй муу бичсэн юм гардаг»): Sonnet бичсэнийг нийтлэхээс өмнө хамгийн хүчтэй загвар уншиж засна.
+EDITOR = os.environ.get('MKT_MODEL_EDIT', 'claude-opus-5-5')
 GRAPH_VER = os.environ.get('FB_GRAPH_VERSION', 'v21.0')
 GRAPH = f'https://graph.facebook.com/{GRAPH_VER}'
 
@@ -241,6 +245,9 @@ def claude(model, system, user, schema, effort='low'):
     if r.stop_reason == 'max_tokens':
         raise RuntimeError('Claude хариу таслагдав')
     text = next((b.text for b in r.content if b.type == 'text'), '')
+    u = getattr(r, 'usage', None)
+    if u is not None:
+        log('AI', model, 'токен', getattr(u, 'input_tokens', 0), '+', getattr(u, 'output_tokens', 0))
     return json.loads(text)
 
 
@@ -308,10 +315,11 @@ def write_copy(game, audience, kind_name, question, recent_hooks):
             f"Картын төрөл: {kind_name}\nВидеон дээр гарах карт: «{question}»\n"
             f"Сүүлийн hook-ууд (давтахгүй): {'; '.join(recent_hooks[:10]) or 'алга'}")
     data = claude(SONNET, WRITER_SYSTEM, user, COPY_SCHEMA)
+    data, edited = polish_copy(game, f'Видеон дээр гарах карт: «{question}»\nЭнэ постын үзэгчид: {audience}', data)
     hook = clean_text(data.get('hook', ''), 70)
     if len(hook) < 4:
         hook = DEFAULT_HOOK[game]
-    return hook, build_caption(game, data.get('caption', ''), data.get('hashtags', []))
+    return hook, build_caption(game, data.get('caption', ''), data.get('hashtags', [])), edited
 
 
 def fallback_copy(game, audience):
@@ -378,8 +386,133 @@ IMAGE_WRITER = """Зураг дээр юу байгааг тайлбарласа
 def write_image_copy(game, scene, recent_hooks):
     data = claude(SONNET, WRITER_SYSTEM + '\n\n' + IMAGE_WRITER, f"Тоглоом: {game} ({GAME_ABOUT[game]})\nСайт: {GAME_URL[game]}\n"
                   f"Зураг: {scene}\nСүүлийн hook-ууд (давтахгүй): {'; '.join(recent_hooks[:10]) or 'алга'}", COPY_SCHEMA)
+    data, edited = polish_copy(game, f'Зураг: {scene}', data)
     hook = clean_text(data.get('hook', ''), 70) or DEFAULT_HOOK[game]
-    return hook, build_caption(game, data.get('caption', ''), data.get('hashtags', []))
+    return hook, build_caption(game, data.get('caption', ''), data.get('hashtags', [])), edited
+
+
+# ─────────────────────────── редактор, бичвэрийн шалгалт ───────────────────────────
+# 2026-12-09, CEO: постод утгагүй, орчуулсан мэт, нөхцөл буруу өгүүлбэр гарч байсан («Хайртаа чинь…», «#алinьвэ»).
+# Хоёр давхар хамгаалалт: ① бичигчийн (Sonnet) гаргасныг редактор (Opus) уншиж засна; ② нийтлэхийн өмнө энгийн код
+# (copy_problems) илт алдааг барина: тэр үед ноорог АВТОМАТААР нийтлэгдэхгүй, удирдлагад улаанаар анхааруулна.
+
+EDIT_SCHEMA = {
+    'type': 'object',
+    'properties': {
+        'hook': {'type': 'string'},
+        'caption': {'type': 'string'},
+        'hashtags': {'type': 'array', 'items': {'type': 'string'}},
+        'changes': {'type': 'array', 'items': {'type': 'string'}},
+    },
+    'required': ['hook', 'caption', 'hashtags', 'changes'],
+    'additionalProperties': False,
+}
+
+EDITOR_SYSTEM = """Чи монгол хэлний туршлагатай редактор. Kittera тоглоомын студийн сошиал постын бичвэрийг нийтлэхээс өмнө уншиж засна.
+Уншигч нь 18–35 насны монгол залуус.
+
+Юуг засах:
+- Монгол хүн найздаа утсаар ярихдаа хэлэхгүй өгүүлбэр: англиас орчуулсан мэт бүтэц, номын хэллэг, утгагүй эсвэл бүрхэг өгүүлбэр.
+- Буруу нөхцөл, давхар эзэмшил («Хайртаа чинь» биш «Хайрт чинь»), дутуу үг, давхардсан үг, зөв бичгийн алдаа.
+- Hook нь картын асуулттай (эсвэл зурагтай) утгаар холбогдож, үзэгчид шууд хандсан асуулт эсвэл сорил байна.
+- Hashtag: нэг бүр нь зөвхөн кирилл эсвэл зөвхөн латин үсэгтэй, утгатай, зайгүй үг. Утгагүй эсвэл үсэг холилдсоныг засах эсвэл хасах.
+
+Юуг хадгалах:
+- Зөв, байгалийн бичвэрийг БҮҮ өөрчил. Санаа, бүтэц (эхний өгүүлбэрийн урилга, сайтын хаяг, «үнэгүй, бүртгэлгүй»), emoji-г хадгал.
+- Шинэ мэдээлэл, үнэ, боломж бүү нэм. Урт зураас (— –) бүү хэрэглэ.
+- Twofess, Meowfess, Kittera-г латинаар, араас нь нөхцөл залгалгүй бич. «EX», «EX-тэйгээ» хэвээр.
+- Монгол үг байхад харь үг бүү оруул: «коммент» биш «сэтгэгдэл», «лайк» биш «таалагдсан». «mention хийгээрэй» хэвээр.
+- Hook 7-оос цөөн үг, emoji, hashtag, хашилтгүй.
+
+Жишээ (буруу → зөв):
+- «Хайртаа чинь юу гэж бодож байна?» → «Хайрт чинь юу гэж хариулах бол?»
+- «Шинэ танилтай хоёр хоёрхон картаар л яриа эхэлчихнэ.» → «Шинэ танилтайгаа хоёрхон асуултад хариулахад л яриа эхэлчихнэ.»
+- «Нэг утсаа ээлжлээд өнгөрүүлэхэд арга хэмжээ илүү сэтгэл татна.» → «Нэг утсыг гараас гарт дамжуулаад тоглоход л арга хэмжээ хөгжилтэй болно.»
+- «Баг доторх хамгийн сайн санаа гаргагчийг хамтдаа сонгоод үз, инээд хөөр дэлгэрнэ.» → «Багтаа хамгийн олон санаа гаргадаг хүн хэн бэ, хамтдаа сонгоод үз.»
+- «Сайхан сэтгэлээр ном авчихаад тавиур дээр тоос болгосон хүн» → «Ном аваад уншаагүй, тавиур дээр нь тоос сууж байгаа хүн»
+- «#алinьвэ» → хасна (латин, кирилл холилдсон).
+
+changes: юуг яагаад зассан тухай богино жагсаалт. Засах зүйлгүй бол хоосон, бичвэрийг яг хэвээр нь буцаа."""
+
+
+def polish_copy(game, context, data):
+    """Бичигчийн гаргасныг редактор уншиж засна. Буцаах: (hook/caption/hashtags, засагдсан эсэх).
+    Редактор унавал бичигчийнх хэвээр: нийтлэхийн өмнөх copy_problems хамгаална."""
+    src = {'hook': data.get('hook', ''), 'caption': data.get('caption', ''), 'hashtags': list(data.get('hashtags') or [])}
+    try:
+        out = claude(EDITOR, EDITOR_SYSTEM, f'Тоглоом: {GAME_ABOUT[game]}\n{context}\n\nБичвэр:\n'
+                     + json.dumps(src, ensure_ascii=False), EDIT_SCHEMA, effort='medium')
+    except Exception as e:
+        log('редактор ажилласангүй, бичигчийнх хэвээр:', e)
+        return src, False
+    new = {'hook': (out.get('hook') or '').strip() or src['hook'], 'caption': (out.get('caption') or '').strip() or src['caption'],
+           'hashtags': out.get('hashtags') or src['hashtags']}
+    if out.get('changes'):
+        log('редактор зассан:', '; '.join(out['changes'])[:400])
+    return new, new != src
+
+
+CYR = 'А-Яа-яЁёӨөҮү'
+# Харилцааны нэр + өөрийн нөхцөл + «чинь/минь/тань» = давхар эзэмшил («Хайртаа чинь»). «удаа чинь» зөв тул зөвхөн эдгээр үгэнд.
+OWN_TWICE = re.compile(r'\b(?:хайрт|найз|ээж|аав|хань|нөхөр|эхнэр|охин|хүү|хүүхэд|ах|эгч|дүү|хамтрагч|хос)\w*(?:аа|ээ|оо|өө)'
+                       r'\s+(?:чинь|минь|тань)\b', re.I)
+
+
+def copy_problems(hook, caption):
+    """Нийтлэхийн өмнө илт алдааг энгийн дүрмээр барина (AI биш). Хоосон жагсаалт = асуудалгүй."""
+    text = (hook or '') + '\n' + (caption or '')
+    why = []
+    for raw in text.split():
+        w = raw.strip('.,!?:;«»"“”()…#·')
+        if 'kittera.com' in w or w.startswith('http'):
+            continue
+        if not (re.search('[A-Za-z]', w) and re.search('[' + CYR + ']', w)):
+            continue
+        if re.fullmatch(r'(?i)ex-[' + CYR + ']+', w):
+            continue
+        if re.match(r'(?i)(twofess|meowfess|kittera)', w):
+            why.append(f'брэндийн нэрийн ард нөхцөл залгасан: «{w}»')
+        else:
+            why.append(f'латин, кирилл үсэг холилдсон: «{w}»')
+    if DASHES.search(text):
+        why.append('урт зураас')
+    why += [f'давхар эзэмшил: «{m.group(0)}»' for m in OWN_TWICE.finditer(text)]
+    if text.count('«') != text.count('»'):
+        why.append('хашилт дутуу')
+    return list(dict.fromkeys(why))
+
+
+def split_caption(caption):
+    """build_caption-ийн урвуу: (бичвэр, төгсгөлийн hashtag-ууд)."""
+    parts = (caption or '').rsplit('\n\n', 1)
+    if len(parts) == 2 and parts[1].strip() and all(t.startswith('#') for t in parts[1].split()):
+        return parts[0], parts[1].split()
+    return caption or '', []
+
+
+def cmd_polish():
+    """python mkt.py polish 10 12 — хүлээгдэж буй постын hook, бичвэрийг редактороор засна, hook өөрчлөгдвөл видеог дахин угсарна."""
+    con = db()
+    src = load_sources(con)
+    for pid in sys.argv[2:]:
+        p = con.execute("select * from mkt_posts where id = %s and status in ('draft','approved')", (int(pid),)).fetchone()
+        if not p:
+            log('засах пост алга', pid)
+            continue
+        body, tags = split_caption(p['caption'])
+        ctx = ('Зураг: ' if is_image(p) else 'Видеон дээр гарах карт: ') + '«' + (p['card'] or '') + '»'
+        data, edited = polish_copy(p['game'], ctx, {'hook': p['hook'], 'caption': body, 'hashtags': tags})
+        if not edited:
+            log('засах зүйлгүй', pid)
+            continue
+        hook = clean_text(data['hook'], 70) or p['hook']
+        caption = build_caption(p['game'], data['caption'], data['hashtags'])
+        con.execute("update mkt_posts set hook = %s, caption = %s, meta = coalesce(meta, '{}'::jsonb) || %s::jsonb where id = %s",
+                    (hook, caption, json.dumps({'copy_edit': True}), p['id']))
+        log('зассан', pid, p['hook'], '→', hook)
+        if hook != p['hook'] and not is_image(p):
+            render_post(con, src, dict(p, hook=hook))
+            log('дахин угсрав', pid)
 
 
 def draft_images(con, st, now):
@@ -409,7 +542,7 @@ def draft_images(con, st, now):
                     (theme, it['game'], it['game'].capitalize() + ' · Зураг'))
         recent = [r['hook'] for r in con.execute('select hook from mkt_posts order by id desc limit 10').fetchall()]
         try:
-            hook, caption = write_image_copy(it['game'], it['scene'], recent)
+            hook, caption, _ = write_image_copy(it['game'], it['scene'], recent)
         except Exception as e:
             log('зургийн бичвэр бичигдсэнгүй, бэлэн загвар:', e)
             hook, caption = fallback_copy(it['game'], '')
@@ -465,8 +598,8 @@ def cmd_draft():
         audience = deck['note'] or deck['name']
         recent = [r['hook'] for r in con.execute('select hook from mkt_posts order by id desc limit 10').fetchall()]
         try:
-            hook, caption = write_copy(game, audience, kind_name, question, recent)
-            via = 'claude'
+            hook, caption, edited = write_copy(game, audience, kind_name, question, recent)
+            via = 'claude+edit' if edited else 'claude'
         except Exception as e:
             log('бичвэр бичигдсэнгүй, бэлэн загвар:', e)
             hook, caption = fallback_copy(game, audience)
@@ -741,6 +874,9 @@ def publish_youtube(p, tk):
 PUBLISHERS = {'facebook': publish_facebook, 'instagram': publish_instagram, 'youtube': publish_youtube}
 
 
+COPY_ERR = 'Бичвэрт алдаа, автоматаар нийтлэгдэхгүй (засаад эсвэл өөрөө баталвал гарна): '
+
+
 def cmd_publish():
     con = db()
     st = con.execute('select * from mkt_settings where id = 1').fetchone()
@@ -748,6 +884,12 @@ def cmd_publish():
     ready = {c: channel_ready(c, tk0) for c in CHANNELS}
     if ready != {k: st['ready'].get(k) for k in ready}:
         con.execute('update mkt_settings set ready = %s where id = 1', (json.dumps(ready),))
+    # Бичвэрийн шалгалт (copy_problems): ноорогт алдаа байвал удирдлагад улаанаар харагдана, засагдмагц арилна.
+    for d in con.execute("select id, hook, caption, error from mkt_posts where status = 'draft'").fetchall():
+        why = copy_problems(d['hook'], d['caption'])
+        msg = (COPY_ERR + '; '.join(why))[:400] if why else None
+        if msg != d['error'] and (msg or (d['error'] or '').startswith(COPY_ERR)):
+            con.execute('update mkt_posts set error = %s where id = %s', (msg, d['id']))
     if st['paused']:
         return
     if not any(channel_ready(c, fb_tokens(g)) for g in [None, *GAME_URL] for c in st['channels']):
@@ -759,6 +901,9 @@ def cmd_publish():
     for p in due:
         if p['status'] == 'draft':
             if not auto:
+                continue
+            if copy_problems(p['hook'], p['caption']):  # хүн шалгаагүй ноорог алдаатай бол нийтлэхгүй (өөрөө баталбал гарна)
+                log('бичвэрт алдаа, автоматаар нийтлэхгүй', p['id'])
                 continue
             con.execute("update mkt_posts set status = 'approved', decided_at = now(), decided_by = 'auto' "
                         "where id = %s and status = 'draft'", (p['id'],))
@@ -1133,6 +1278,19 @@ def cmd_selftest():
     assert media_path('/media/reels/5.mp4?v=9') == '/media/reels/5.mp4' and media_path(None) == ''
     ml = json.load(open(MUSIC_LIST))['tracks']
     assert ml and all(t['game'] in ('meowfess', 'twofess') and isinstance(t['id'], int) and t['name'] for t in ml)
+    assert copy_problems('Чи аль талд зогсох вэ?', 'Мессеж бичих үү. meowfess.kittera.com · Үнэгүй.\n\n#meowfess #алinьвэ') \
+        == ['латин, кирилл үсэг холилдсон: «алinьвэ»']
+    assert copy_problems('Хайртаа чинь юу гэж бодож байна?', 'x') == ['давхар эзэмшил: «Хайртаа чинь»']
+    assert copy_problems('Найзуудаа минь сонго', 'x') and copy_problems('h', 'Твофесс — тогло') == ['урт зураас']
+    assert copy_problems('EX-тэйгээ уулзвал?', 'Twofess аппад https://twofess.kittera.com/?s=facebook «асуулт» 🐈 #twofess') == []
+    assert copy_problems('h', 'ингэж инээж байсан удаа чинь хэзээ вэ, хоёулаа минь') == []
+    assert copy_problems('h', 'Twofess-ийн асуулт') == ['брэндийн нэрийн ард нөхцөл залгасан: «Twofess-ийн»']
+    assert copy_problems('h', '«нээгээгүй хашилт') == ['хашилт дутуу']
+    sc = build_caption('meowfess', 'Тогло', ['#a1'])
+    assert split_caption(sc) == ('Тогло.\n\nТоглох: meowfess.kittera.com', ['#meowfess', '#a1']), split_caption(sc)
+    assert split_caption('ганц мөр') == ('ганц мөр', [])
+    assert build_caption('meowfess', *split_caption(sc)) == sc
+    assert '#алinьвэ' not in EDITOR_SYSTEM.split('Жишээ')[0] and 'claude-opus' in EDITOR
     print('selftest OK')
 
 
@@ -1149,7 +1307,7 @@ if __name__ == '__main__':
     cmd = sys.argv[1] if len(sys.argv) > 1 else ''
     fn = {'draft': cmd_draft, 'publish': cmd_publish, 'pull': cmd_pull, 'analyze': cmd_analyze,
           'selftest': cmd_selftest, 'sample': cmd_sample, 'rerender': cmd_rerender,
-          'music-fetch': cmd_music_fetch}.get(cmd)
+          'music-fetch': cmd_music_fetch, 'polish': cmd_polish}.get(cmd)
     if not fn:
         print(__doc__)
         sys.exit(2)
