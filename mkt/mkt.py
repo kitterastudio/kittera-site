@@ -62,7 +62,7 @@ REEL_STICKER = {'meowfess': ('m-cat-phone.jpg', 'm-cat-dance.jpg'), 'twofess': (
 # Картын доорх уриа: найзаа заах асуултад «mention хий» (хамгийн их хуваалцагддаг), бусдад сэтгэгдэл бичүүлнэ.
 REEL_ASK = {'w': 'Тэр найзаа mention хий', 'n': 'Ийм найзаа mention хий', 'd': 'Найзаа mention хий',
             'q': 'Хариултаа сэтгэгдэлд бич', 'a': 'Аль нь вэ? Сэтгэгдэлд бич'}
-REEL_ASK_TWOFESS = 'Найз залуу, бүсгүйгээ mention хий'
+REEL_ASK_TWOFESS = 'Найз охин, залуугаа mention хийгээрэй'
 
 
 def reel_photo(game, deck, kind, pid):
@@ -74,7 +74,7 @@ def reel_photo(game, deck, kind, pid):
     st, st_end = REEL_STICKER[game]
     ask = REEL_ASK_TWOFESS if game == 'twofess' else REEL_ASK.get(kind, REEL_ASK['q'])
     return {'bg': REEL_ART + pool[pid % len(pool)] + '.jpg', 'sticker': REEL_ART + st,
-            'sticker_end': REEL_ART + st_end, 'ask': ask}
+            'sticker_end': REEL_ART + st_end, 'ask': ask, 'reveal': game == 'twofess'}
 
 
 MEOWFESS_KINDS = {'q': 'Асуулт', 'w': 'Хэн нь вэ?', 'a': 'Аль нь вэ?', 'n': 'Гараа өргө', 'd': 'Даалгавар'}

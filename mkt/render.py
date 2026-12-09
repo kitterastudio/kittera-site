@@ -6,6 +6,7 @@
 Хөгжим: music={'path', 'start'} өгвөл тэр хэсгийг -16 LUFS болгож эхэнд, төгсгөлд намсгана; өгөөгүй бол чимээгүй.
 Бичвэр бүгд дэлгэцийн голд: Instagram, Facebook-ийн товчнууд доод 20%, баруун захыг халхалдаг.
 """
+import math
 import os
 import subprocess
 from functools import lru_cache
@@ -27,7 +28,7 @@ STYLE = {
     'twofess': {
         'name': 'Twofess', 'url': 'twofess.kittera.com', 'ink_on_bg': (31, 26, 23), 'bg': (247, 242, 238),
         'accent': (217, 68, 58), 'card_ink': (31, 26, 23), 'pill_bg': (217, 68, 58), 'pill_ink': (255, 255, 255),
-        'cta': 'Хайртайгаа хамт хариул', 'cta2': 'Үнэгүй · Бүртгэлгүй',
+        'cta': 'Хоёулаа хариулаад хамтдаа нээ', 'cta2': 'Үнэгүй · Бүртгэлгүй',
     },
 }
 
@@ -261,9 +262,11 @@ def shadowed(layer, blur=14, alpha=150, dy=6):
     return out
 
 
-def pill_layer(game, text, bg, ink, size=44):
-    f = font(game, size, 800)
+def pill_layer(game, text, bg, ink, size=44, maxw=860):
     probe = ImageDraw.Draw(Image.new('RGBA', (8, 8)))
+    while size > 30 and probe.textlength(text, font=font(game, size, 800)) + 2 * size > maxw:
+        size -= 2  # урт уриа дэлгэцийн захаас гарахгүй
+    f = font(game, size, 800)
     w = int(probe.textlength(text, font=f)) + 2 * size
     h = int(size * 2.1)
     img = rounded((w, h), h // 2, bg + (255,))
@@ -283,11 +286,50 @@ def vgrad(alpha_top, alpha_mid, alpha_bot):
     return g
 
 
+def draw_lock(d, x, y, s, col):
+    d.rounded_rectangle((x, y + s * 0.45, x + s, y + s * 1.15), s * 0.16, fill=col)
+    d.arc((x + s * 0.22, y + s * 0.05, x + s * 0.78, y + s * 0.85), 180, 360, fill=col, width=max(6, int(s * 0.16)))
+    d.line((x + s * 0.22 + s * 0.08, y + s * 0.45, x + s * 0.22 + s * 0.08, y + s * 0.5), fill=col, width=max(6, int(s * 0.16)))
+    d.line((x + s * 0.78 - s * 0.08, y + s * 0.45, x + s * 0.78 - s * 0.08, y + s * 0.5), fill=col, width=max(6, int(s * 0.16)))
+
+
+def draw_heart(d, x, y, s, col):
+    r = s * 0.27
+    d.ellipse((x, y, x + 2 * r, y + 2 * r), fill=col)
+    d.ellipse((x + s - 2 * r, y, x + s, y + 2 * r), fill=col)
+    d.polygon([(x + s * 0.02, y + r * 1.25), (x + s * 0.98, y + r * 1.25), (x + s / 2, y + s * 0.92)], fill=col)
+
+
+def reveal_layers(game, acc):
+    """Twofess-ийн гол санаа: хоёулаа нууцаар хариулна, хоёулаа хариулсны дараа л зэрэг нээгдэнэ.
+    Буцаана: (гарчиг, [хаалттай бөмбөлөг ×2], [нээгдсэн бөмбөлөг ×2])."""
+    white = (255, 255, 255)
+    title = shadowed(text_layer('Хоёулаа нууцаар хариулна', game, 900, 940, 260, 78, 52, white, lh=1.12), 16, 190, 5)
+    title2 = shadowed(text_layer('Хоёулаа хариулсны дараа л нээгдэнэ', game, 700, 940, 200, 52, 38, white, lh=1.15), 12, 180, 4)
+    bw, bh = 820, 190
+    names = ['Чиний хариулт', 'Хайртын чинь хариулт']
+    locked, opened = [], []
+    for i, nm in enumerate(names):
+        for state in (0, 1):
+            b = rounded((bw, bh), 48, white + (255,))
+            d = ImageDraw.Draw(b)
+            d.text((56, 34), nm, font=font(game, 36, 800), fill=acc + (255,))
+            if state == 0:
+                for j, ln in enumerate((470, 330)):
+                    d.rounded_rectangle((56, 100 + j * 40, 56 + ln, 124 + j * 40), 12, fill=(222, 214, 210, 255))
+                draw_lock(d, bw - 130, 52, 70, (190, 180, 176, 255))
+            else:
+                d.text((56, 100), 'Нээгдлээ!', font=font(game, 58, 900), fill=(31, 26, 23, 255))
+                draw_heart(d, bw - 140, 56, 84, acc + (255,))
+            (locked if state == 0 else opened).append(shadowed(b, 18, 90, 6))
+    return title, title2, locked, opened
+
+
 class PhotoReel:
     """Зурагтай reel. Хугацаа, байрлал хуучин Reel-тэй ижил (дэгээ 0–1.15, карт 1.15–7.9, уриалга 7.7–10)."""
 
     def __init__(self, game, color_hex, label, hook, question, cta=None, bg_path=None, sticker=None,
-                 sticker_end=None, ask=None):
+                 sticker_end=None, ask=None, reveal=False):
         self.game = game
         self.style = dict(STYLE[game], **({'cta': cta} if cta else {}))
         color = hex_rgb(color_hex) if color_hex else self.style.get('accent', (217, 68, 58))
@@ -307,6 +349,8 @@ class PhotoReel:
         cta_style = dict(self.style, ink_on_bg=white, pill_bg=(255, 255, 255), pill_ink=acc)
         self.cta = shadowed(cta_layer(game, cta_style), 18, 170, 6)
         self._dim_cache = {}
+        self.rev = reveal_layers(game, acc) if reveal else None
+        self.card_end = 5.4 if reveal else 7.95  # нээх хэсэгтэй бол карт эрт гарна
 
     def bg_at(self, t):
         k = t / SECS
@@ -338,16 +382,15 @@ class PhotoReel:
             if op > 0:
                 img.alpha_composite(with_opacity(self.hook, op),
                                     ((W - self.hook.width) // 2, int(cy - self.hook.height / 2 - (1 - op) * 40)))
-        if CARD_IN <= t < 7.95:
+        if CARD_IN <= t < self.card_end:
             k_in = ease((t - CARD_IN) / 0.4)
-            k_out = ease((t - 7.45) / 0.45)
+            k_out = ease((t - (self.card_end - 0.5)) / 0.45)
             op = k_in * (1 - k_out)
             dy = (1 - k_in) * 150 - k_out * 80 - (t - CARD_IN) * 6
             top = int(cy - self.card.height / 2 + dy)
             if op > 0:
                 if self.st is not None:
                     # Муур картын баруун дээд булангаас шагайна: 0.25 с хоцорч үсрээд, дараа нь аажим хөдөлнө.
-                    import math
                     k_st = ease((t - CARD_IN - 0.25) / 0.35)
                     bob = math.sin((t - CARD_IN) * 3.2) * 8
                     sx = (W + self.card.width) // 2 - self.st.width - 40
@@ -358,14 +401,32 @@ class PhotoReel:
                 if self.ask is not None:
                     k_a = ease((t - 3.0) / 0.4)
                     if k_a > 0:
-                        import math
                         pulse = 1 + 0.035 * math.sin((t - 3.0) * 5) if t > 3.4 else 1
                         a = self.ask if pulse == 1 else self.ask.resize(
                             (int(self.ask.width * pulse), int(self.ask.height * pulse)), Image.BILINEAR)
                         img.alpha_composite(with_opacity(a, op * k_a),
                                             ((W - a.width) // 2, top + self.card.height - 40 + int((1 - k_a) * 40)))
+        if self.rev is not None and 5.25 <= t < 7.95:
+            title, title2, locked, opened = self.rev
+            k_in = ease((t - 5.25) / 0.4)
+            k_out = ease((t - 7.5) / 0.45)
+            op = k_in * (1 - k_out)
+            y0 = 640 + int((1 - k_in) * 60)
+            img.alpha_composite(with_opacity(title, op), ((W - title.width) // 2, y0))
+            img.alpha_composite(with_opacity(title2, op), ((W - title2.width) // 2, y0 + title.height - 30))
+            by = y0 + title.height + title2.height - 20
+            for i in range(2):
+                k_b = ease((t - 5.4 - i * 0.2) / 0.35)  # хоёр дахь бөмбөлөг хоцорч орно: хоёр хүн тус тусдаа хариулна
+                if k_b <= 0:
+                    continue
+                opened_now = t >= 6.55  # хоёулаа ЗЭРЭГ нээгдэнэ
+                b = opened[i] if opened_now else locked[i]
+                if opened_now and t < 6.8:
+                    sc = 1 + 0.08 * math.sin((t - 6.55) / 0.25 * math.pi)
+                    b = b.resize((int(b.width * sc), int(b.height * sc)), Image.BILINEAR)
+                img.alpha_composite(with_opacity(b, op * k_b),
+                                    ((W - b.width) // 2, by + i * 215 - (b.height - locked[i].height) // 2 + int((1 - k_b) * 50)))
         if t >= 7.7:
-            import math
             k = ease((t - 7.7) / 0.5)
             dy = (1 - k) * 60
             block_top = int(cy - self.cta.height / 2 + dy + 120)
@@ -387,7 +448,8 @@ def render_reel(out_mp4, out_jpg, game, color_hex, label, hook, question, cta=No
     photo = {'bg', 'sticker', 'sticker_end', 'ask'} өгвөл зурагтай загвар (PhotoReel)."""
     if photo and photo.get('bg') and os.path.exists(photo['bg']):
         reel = PhotoReel(game, color_hex, label, hook, question, cta, bg_path=photo['bg'],
-                         sticker=photo.get('sticker'), sticker_end=photo.get('sticker_end'), ask=photo.get('ask'))
+                         sticker=photo.get('sticker'), sticker_end=photo.get('sticker_end'), ask=photo.get('ask'),
+                         reveal=photo.get('reveal', False))
     else:
         reel = Reel(game, color_hex, label, hook, question, cta)
     cmd = ['ffmpeg', '-y', '-loglevel', 'error',
