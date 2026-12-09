@@ -207,14 +207,189 @@ class Reel:
         return img
 
 
+# ─────────────── Зурагтай загвар (2026-12-09, CEO «хүн үзэж, хуваалцмаар болго») ───────────────
+# Дэвсгэр = шалгагдсан зураг (аажим ойртож гүйнэ), асуултын картын орой дээр муурын стикер суугаад хөдөлнө,
+# картын доор «найзаа тэмдэглэ» эсвэл «хариултаа бич» уриа гарна, төгсгөлд бүжиглэх муур + сайтын хаяг.
+
+def cut_white(path, size):
+    """Цагаан дэвсгэртэй стикерээс захаас холбогдсон цагааныг арилгана (тоглоомын cutWhite-тай ижил санаа)."""
+    im = Image.open(path).convert('RGB')
+    im.thumbnail((size, size), Image.LANCZOS)
+    w, h = im.size
+    if min(sum(im.getpixel(c)) for c in ((0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1))) < 3 * 230:
+        return badge(im, size)  # дэвсгэр нь цагаан биш (Twofess-ийн ягаан карт): дугуй тэмдэг болгоно
+    pad = Image.new('RGB', (w + 2, h + 2), (255, 255, 255))
+    pad.paste(im, (1, 1))
+    magic = (255, 0, 254)
+    ImageDraw.floodfill(pad, (0, 0), magic, thresh=40)
+    mask = Image.eval(pad.convert('RGB'), lambda v: v).crop((1, 1, w + 1, h + 1))
+    px = mask.load()
+    a = Image.new('L', (w, h), 255)
+    ap = a.load()
+    for y in range(h):
+        for x in range(w):
+            if px[x, y] == magic:
+                ap[x, y] = 0
+    a = a.filter(ImageFilter.MinFilter(3)).filter(ImageFilter.GaussianBlur(0.8))
+    out = im.convert('RGBA')
+    out.putalpha(a)
+    return out
+
+
+def badge(im, size):
+    """Зургийн голыг дугуй тасалж цагаан хүрээтэй тэмдэг (тоглоомын tfBadge-тэй ижил)."""
+    d = min(im.size)
+    x, y = (im.width - d) // 2, (im.height - d) // 2
+    face = im.crop((x, y, x + d, y + d)).resize((size - 24, size - 24), Image.LANCZOS)
+    m = Image.new('L', face.size, 0)
+    ImageDraw.Draw(m).ellipse((0, 0, face.width - 1, face.height - 1), fill=255)
+    out = Image.new('RGBA', (size, size), (0, 0, 0, 0))
+    ImageDraw.Draw(out).ellipse((0, 0, size - 1, size - 1), fill=(255, 255, 255, 255))
+    out.paste(face, (12, 12), m)
+    return out
+
+
+def shadowed(layer, blur=14, alpha=150, dy=6):
+    pad = blur * 2
+    out = Image.new('RGBA', (layer.width + 2 * pad, layer.height + 2 * pad), (0, 0, 0, 0))
+    sh = Image.new('RGBA', out.size, (0, 0, 0, 0))
+    black = Image.new('RGBA', layer.size, (0, 0, 0, 255))
+    black.putalpha(layer.getchannel('A').point(lambda v: v * alpha // 255))
+    sh.alpha_composite(black, (pad, pad + dy))
+    out.alpha_composite(sh.filter(ImageFilter.GaussianBlur(blur)))
+    out.alpha_composite(layer, (pad, pad))
+    return out
+
+
+def pill_layer(game, text, bg, ink, size=44):
+    f = font(game, size, 800)
+    probe = ImageDraw.Draw(Image.new('RGBA', (8, 8)))
+    w = int(probe.textlength(text, font=f)) + 2 * size
+    h = int(size * 2.1)
+    img = rounded((w, h), h // 2, bg + (255,))
+    ImageDraw.Draw(img).text((size, (h - size) // 2 - size // 10), text, font=f, fill=ink + (255,))
+    return img
+
+
+def vgrad(alpha_top, alpha_mid, alpha_bot):
+    """Дээр, доор бараан, дунд нь цайвар зурвас: бичвэр зураг дээр уншигдана."""
+    col = Image.new('L', (1, H))
+    for y in range(H):
+        r = y / (H - 1)
+        v = alpha_top + (alpha_mid - alpha_top) * (r / 0.5) if r < 0.5 else alpha_mid + (alpha_bot - alpha_mid) * ((r - 0.5) / 0.5)
+        col.putpixel((0, y), int(v))
+    g = Image.new('RGBA', (W, H), (12, 8, 20, 255))
+    g.putalpha(col.resize((W, H)))
+    return g
+
+
+class PhotoReel:
+    """Зурагтай reel. Хугацаа, байрлал хуучин Reel-тэй ижил (дэгээ 0–1.15, карт 1.15–7.9, уриалга 7.7–10)."""
+
+    def __init__(self, game, color_hex, label, hook, question, cta=None, bg_path=None, sticker=None,
+                 sticker_end=None, ask=None):
+        self.game = game
+        self.style = dict(STYLE[game], **({'cta': cta} if cta else {}))
+        color = hex_rgb(color_hex) if color_hex else self.style.get('accent', (217, 68, 58))
+        src = Image.open(bg_path).convert('RGB')
+        sc = max(W * 1.12 / src.width, H * 1.12 / src.height)  # 12% илүү: аажим ойртох, гүйх зай
+        self.src = src.resize((int(src.width * sc), int(src.height * sc)), Image.LANCZOS)
+        self.shade = vgrad(150, 40, 190)
+        self.dim = Image.new('RGBA', (W, H), (12, 8, 20, 120))
+        white = (255, 255, 255)
+        self.brand = shadowed(text_layer(self.style['name'], game, 900, 900, 120, 64, 48, white), 10, 160, 3)
+        self.hook = shadowed(text_layer(hook, game, 900, 940, 620, 112, 64, white, lh=1.12), 18, 200, 6)
+        self.card = card_layer(game, dict(self.style, bg=(1, 1, 1)), color, label, question)
+        self.st = shadowed(cut_white(sticker, 380), 10, 90, 4) if sticker else None
+        self.st_end = cut_white(sticker_end, 420) if sticker_end else None
+        acc = self.style.get('accent', color)
+        self.ask = shadowed(pill_layer(game, ask, (255, 255, 255), acc, 52), 12, 110, 4) if ask else None
+        cta_style = dict(self.style, ink_on_bg=white, pill_bg=(255, 255, 255), pill_ink=acc)
+        self.cta = shadowed(cta_layer(game, cta_style), 18, 170, 6)
+        self._dim_cache = {}
+
+    def bg_at(self, t):
+        k = t / SECS
+        z = 1.0 + 0.08 * k  # аажим ойртоно
+        cw, ch = int(W * 1.12 / z), int(H * 1.12 / z)
+        cw, ch = min(cw, self.src.width), min(ch, self.src.height)
+        x = int((self.src.width - cw) * (0.35 + 0.3 * k))  # зүүнээс баруун тийш бага зэрэг гүйнэ
+        y = int((self.src.height - ch) * 0.4)
+        return self.src.crop((x, y, x + cw, y + ch)).resize((W, H), Image.BILINEAR).convert('RGBA')
+
+    def dim_layer(self, op):
+        q = round(op * 10) / 10
+        if q not in self._dim_cache:
+            self._dim_cache[q] = with_opacity(self.dim, q)
+        return self._dim_cache[q]
+
+    def frame(self, t):
+        img = self.bg_at(t)
+        img.alpha_composite(self.shade)
+        # Карт, уриалгын үед зураг бага зэрэг бараандаж бичвэр тодорно.
+        d_in = ease((t - CARD_IN) / 0.5)
+        if d_in > 0:
+            img.alpha_composite(self.dim_layer(d_in))
+        img.alpha_composite(self.brand, ((W - self.brand.width) // 2, 150))
+        cy = 960
+        if t < HOOK_END:
+            x = max(0.0, min(1.0, (t - (HOOK_END - 0.25)) / 0.25))
+            op = 1 - x * x
+            if op > 0:
+                img.alpha_composite(with_opacity(self.hook, op),
+                                    ((W - self.hook.width) // 2, int(cy - self.hook.height / 2 - (1 - op) * 40)))
+        if CARD_IN <= t < 7.95:
+            k_in = ease((t - CARD_IN) / 0.4)
+            k_out = ease((t - 7.45) / 0.45)
+            op = k_in * (1 - k_out)
+            dy = (1 - k_in) * 150 - k_out * 80 - (t - CARD_IN) * 6
+            top = int(cy - self.card.height / 2 + dy)
+            if op > 0:
+                if self.st is not None:
+                    # Муур картын баруун дээд булангаас шагайна: 0.25 с хоцорч үсрээд, дараа нь аажим хөдөлнө.
+                    import math
+                    k_st = ease((t - CARD_IN - 0.25) / 0.35)
+                    bob = math.sin((t - CARD_IN) * 3.2) * 8
+                    sx = (W + self.card.width) // 2 - self.st.width - 40
+                    sy = top + 90 - int(self.st.height * 0.66 * k_st) + int(bob)
+                    if k_st > 0:
+                        img.alpha_composite(with_opacity(self.st, op * min(1.0, k_st * 1.5)), (sx, sy))
+                img.alpha_composite(with_opacity(self.card, op), ((W - self.card.width) // 2, top))
+                if self.ask is not None:
+                    k_a = ease((t - 3.0) / 0.4)
+                    if k_a > 0:
+                        import math
+                        pulse = 1 + 0.035 * math.sin((t - 3.0) * 5) if t > 3.4 else 1
+                        a = self.ask if pulse == 1 else self.ask.resize(
+                            (int(self.ask.width * pulse), int(self.ask.height * pulse)), Image.BILINEAR)
+                        img.alpha_composite(with_opacity(a, op * k_a),
+                                            ((W - a.width) // 2, top + self.card.height - 40 + int((1 - k_a) * 40)))
+        if t >= 7.7:
+            import math
+            k = ease((t - 7.7) / 0.5)
+            dy = (1 - k) * 60
+            block_top = int(cy - self.cta.height / 2 + dy + 120)
+            if self.st_end is not None:
+                sw = math.sin((t - 7.7) * 6) * 6
+                e = self.st_end.rotate(sw, resample=Image.BICUBIC, expand=True)
+                img.alpha_composite(with_opacity(e, k), ((W - e.width) // 2, block_top - e.height + 10))
+            img.alpha_composite(with_opacity(self.cta, k), ((W - self.cta.width) // 2, block_top))
+        return img
+
+
 AUDIO_FILTER = ('[1:a]aformat=channel_layouts=stereo,loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000,'
                 f'afade=t=in:st=0:d=0.15,afade=t=out:st={SECS - 1.2}:d=1.2[a]')
 
 
-def render_reel(out_mp4, out_jpg, game, color_hex, label, hook, question, cta=None, music=None):
+def render_reel(out_mp4, out_jpg, game, color_hex, label, hook, question, cta=None, music=None, photo=None):
     """Видео + нүүр зураг (карт харагдаж байгаа агшин). Алдаа гарвал exception шиднэ.
-    music = {'path': файл, 'start': секунд}; файл байхгүй бол чимээгүй угсарна."""
-    reel = Reel(game, color_hex, label, hook, question, cta)
+    music = {'path': файл, 'start': секунд}; файл байхгүй бол чимээгүй угсарна.
+    photo = {'bg', 'sticker', 'sticker_end', 'ask'} өгвөл зурагтай загвар (PhotoReel)."""
+    if photo and photo.get('bg') and os.path.exists(photo['bg']):
+        reel = PhotoReel(game, color_hex, label, hook, question, cta, bg_path=photo['bg'],
+                         sticker=photo.get('sticker'), sticker_end=photo.get('sticker_end'), ask=photo.get('ask'))
+    else:
+        reel = Reel(game, color_hex, label, hook, question, cta)
     cmd = ['ffmpeg', '-y', '-loglevel', 'error',
            '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-']
     if music and os.path.exists(music['path']):
@@ -232,4 +407,4 @@ def render_reel(out_mp4, out_jpg, game, color_hex, label, hook, question, cta=No
         p.stdin.close()
     if p.wait() != 0:
         raise RuntimeError('ffmpeg алдаа')
-    reel.frame(5.0).convert('RGB').save(out_jpg, 'JPEG', quality=88)
+    reel.frame(4.0).convert('RGB').save(out_jpg, 'JPEG', quality=88)

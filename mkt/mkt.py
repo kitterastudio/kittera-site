@@ -42,6 +42,41 @@ IMAGES_LIST = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'images.j
 IMG_HOUR = int(os.environ.get('MKT_IMG_HOUR', '13'))
 IMG_CHANNELS = ('facebook', 'instagram')
 
+# Видеоны зурагтай загвар (render.PhotoReel, 2026-12-09 CEO). Файлууд сервер /media/mkt-art/ (эх: brand/zar-2026-12-09,
+# гар, хуруу, хүүхэд, логикийн алдааг шалгаж сонгосон, зөвхөн босоо, дөрвөлжин). Пост бүр id-аараа ээлжилнэ.
+REEL_ART = '/media/mkt-art/'
+REEL_BG = {
+    'meowfess': {
+        'friends': ['meowfess-03-naiz-ger-1', 'meowfess-03-naiz-ger-2', 'meowfess-03-naiz-ger-3', 'meowfess-07-gaihsan-4'],
+        'work': ['meowfess-04-hamt-olon-1', 'meowfess-04-hamt-olon-3', 'meowfess-04-hamt-olon-4'],
+        'couple': ['meowfess-05-hos-kafe-1', 'meowfess-05-hos-kafe-2', 'meowfess-05-hos-kafe-4'],
+        '*': ['meowfess-03-naiz-ger-1', 'meowfess-03-naiz-ger-2', 'meowfess-03-naiz-ger-3', 'meowfess-07-gaihsan-4'],
+    },
+    'twofess': {'*': ['twofess-03-buidan-1', 'twofess-05-ogloo-1', 'twofess-07-hariult-1', 'twofess-04-hol-zai-1',
+                      'twofess-09-uvliin-alhaa-1', 'twofess-03-buidan-2', 'twofess-05-ogloo-2', 'twofess-07-hariult-2',
+                      'twofess-04-hol-zai-2', 'twofess-09-uvliin-alhaa-2', 'twofess-03-buidan-3', 'twofess-05-ogloo-3',
+                      'twofess-07-hariult-3', 'twofess-04-hol-zai-3', 'twofess-09-uvliin-alhaa-4', 'twofess-03-buidan-4',
+                      'twofess-05-ogloo-4', 'twofess-04-hol-zai-4']},
+}
+REEL_STICKER = {'meowfess': ('m-cat-phone.jpg', 'm-cat-dance.jpg'), 'twofess': ('t-cats-phone.jpg', 't-cats-hug.jpg')}
+# Картын доорх уриа: найзаа заах асуултад «mention хий» (хамгийн их хуваалцагддаг), бусдад сэтгэгдэл бичүүлнэ.
+REEL_ASK = {'w': 'Тэр найзаа mention хий', 'n': 'Ийм найзаа mention хий', 'd': 'Найзаа mention хий',
+            'q': 'Хариултаа сэтгэгдэлд бич', 'a': 'Аль нь вэ? Сэтгэгдэлд бич'}
+REEL_ASK_TWOFESS = 'Найз залуу, бүсгүйгээ mention хий'
+
+
+def reel_photo(game, deck, kind, pid):
+    """Постын видеоны зураг, стикер, уриа (цэвэр функц). Зураггүй тоглоом бол None (хуучин загвар)."""
+    pools = REEL_BG.get(game)
+    if not pools:
+        return None
+    pool = pools.get(deck) or pools['*']
+    st, st_end = REEL_STICKER[game]
+    ask = REEL_ASK_TWOFESS if game == 'twofess' else REEL_ASK.get(kind, REEL_ASK['q'])
+    return {'bg': REEL_ART + pool[pid % len(pool)] + '.jpg', 'sticker': REEL_ART + st,
+            'sticker_end': REEL_ART + st_end, 'ask': ask}
+
+
 MEOWFESS_KINDS = {'q': 'Асуулт', 'w': 'Хэн нь вэ?', 'a': 'Аль нь вэ?', 'n': 'Гараа өргө', 'd': 'Даалгавар'}
 GAME_ABOUT = {
     'meowfess': 'Meowfess бол найзуудтайгаа нэг утсаар ээлжлэн тоглодог асуулт, даалгаврын тоглоом. '
@@ -510,7 +545,8 @@ def render_post(con, src, p):
             log('хөгжим уншигдсангүй', track['path'], e)
     os.makedirs(f'{MEDIA}/reels', exist_ok=True)
     render_reel(f"{MEDIA}/reels/{p['id']}.mp4", f"{MEDIA}/reels/{p['id']}.jpg", p['game'], deck['color'], label,
-                p['hook'], p['card'], DECK_CTA.get(dk) if p['game'] == 'meowfess' else None, music)
+                p['hook'], p['card'], DECK_CTA.get(dk) if p['game'] == 'meowfess' else None, music,
+                photo=reel_photo(p['game'], dk, kind, p['id']))
     v = int(time.time())  # ?v= = дахин угсарсны дараа хөтөч хуучин видеог кэшээс харуулахгүй
     meta = {'music': f"{track['name']} · {track['artist']}" if music else None,
             'music_id': track['id'] if music else None}
@@ -1054,6 +1090,11 @@ def cmd_selftest():
             {'post_id': 3, 'theme': 'b', 'views': 50, 'eng': 1}]
     s = post_scores(rows)
     assert s[2] > s[1] > s[3], s
+    assert reel_photo('twofess', 'x', 'q', 3)['ask'] == REEL_ASK_TWOFESS
+    rp = reel_photo('meowfess', 'work', 'w', 4)
+    assert rp['bg'].endswith('meowfess-04-hamt-olon-3.jpg') and 'mention' in rp['ask']
+    assert reel_photo('meowfess', 'family', 'q', 0)['bg'].endswith('naiz-ger-1.jpg')
+    assert reel_photo('nope', 'x', 'q', 1) is None
     imgs = [{'file': 'a.jpg', 'game': 'meowfess'}, {'file': 'b.jpg', 'game': 'twofess'}, {'file': 'c.jpg', 'game': 'meowfess'}]
     assert pick_image(imgs, set(), ['meowfess', 'twofess'], 'meowfess')['file'] == 'b.jpg'
     assert pick_image(imgs, {'b.jpg'}, ['meowfess', 'twofess'], 'meowfess')['file'] == 'a.jpg'
