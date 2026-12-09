@@ -131,6 +131,7 @@ select,textarea{font:inherit}
 .mk-set select,.mk-set input{display:block;width:100%;min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font-size:16px}
 .post{display:grid;grid-template-columns:168px minmax(0,1fr);gap:16px;margin-top:12px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px}
 .pv video,.pv .novid{display:block;width:100%;aspect-ratio:9/16;border-radius:6px;background:#000;object-fit:cover}
+.pv img{display:block;width:100%;aspect-ratio:4/5;border-radius:6px;object-fit:cover}
 .pv .novid{display:flex;align-items:center;justify-content:center;color:#999;font-size:13px}
 .pm{font-size:13px;color:var(--mut)}
 .fn-row{margin:0 0 12px}
@@ -922,12 +923,13 @@ select,textarea{font:inherit}
     if (editable) acts.push('<button class="btn btn-quiet" type="button" data-mk="save" hidden>Бичвэр хадгалах</button>');
     if (video) acts.push('<a href="' + esc(video) + '" target="_blank" rel="noopener">Видео татах</a>');
     return '<article class="post" data-id="' + esc(p.id) + '">' +
-      '<div class="pv">' + (video ? '<video src="' + esc(video) + '" poster="' + esc(cover) + '" controls playsinline preload="none"></video>' : '<div class="novid">Видео бэлэн болоогүй</div>') + '</div>' +
+      '<div class="pv">' + (video ? '<video src="' + esc(video) + '" poster="' + esc(cover) + '" controls playsinline preload="none"></video>'
+        : p.card_kind === 'image' && cover ? '<img src="' + esc(cover) + '" alt="" loading="lazy">' : '<div class="novid">Видео бэлэн болоогүй</div>') + '</div>' +
       '<div>' +
         '<div class="pm"><span class="chip c-' + esc(st) + '">' + (ST[st] || esc(st)) + '</span>' +
           esc(ubWhen(p.published_at || p.scheduled_at)) + ' · ' + esc(labels[p.theme] || p.theme) + '</div>' +
         '<p class="hook">' + esc(p.hook) + '</p>' +
-        '<p class="card-q">Карт: ' + esc(p.card) + '</p>' +
+        '<p class="card-q">' + (p.card_kind === 'image' ? 'Зураг: ' : 'Карт: ') + esc(p.card) + '</p>' +
         (p.music ? '<p class="card-q">Хөгжим: ' + esc(p.music) + '</p>' : '') +
         (editable ? '<label class="cap"><span>Бичвэр (бүх сувагт ижил)</span><textarea rows="' + capRows(p.caption) + '" maxlength="2000">' + esc(p.caption) + '</textarea></label>'
           : '<p class="capt">' + esc(p.caption) + '</p>') +

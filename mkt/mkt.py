@@ -35,6 +35,13 @@ HAIKU = os.environ.get('MKT_MODEL_SMALL', 'claude-haiku-5-5')
 GRAPH_VER = os.environ.get('FB_GRAPH_VERSION', 'v21.0')
 GRAPH = f'https://graph.facebook.com/{GRAPH_VER}'
 
+# Зургийн пост (2026-12-09, CEO «маркетингийн зургуудыг автоматаар нийтэл»): images.json-ийн жагсаалтаас өдөрт нэг
+# зураг IMG_HOUR цагт (УБ), тоглоомыг ээлжлэн. Зураг = сервер /media/images/<файл> (гар, хурууг шалгаж сонгосон, 4:5).
+# Facebook, Instagram-д л гарна (YouTube зураг авдаггүй). Нэг зургийг нэг л удаа нийтэлнэ.
+IMAGES_LIST = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'images.json')
+IMG_HOUR = int(os.environ.get('MKT_IMG_HOUR', '13'))
+IMG_CHANNELS = ('facebook', 'instagram')
+
 MEOWFESS_KINDS = {'q': 'Асуулт', 'w': 'Хэн нь вэ?', 'a': 'Аль нь вэ?', 'n': 'Гараа өргө', 'd': 'Даалгавар'}
 GAME_ABOUT = {
     'meowfess': 'Meowfess бол найзуудтайгаа нэг утсаар ээлжлэн тоглодог асуулт, даалгаврын тоглоом. '
@@ -313,6 +320,72 @@ def ensure_themes(con, src):
                             'on conflict (key) do nothing', (key, game, dk, k, label))
 
 
+def is_image(p):
+    return ((p.get('meta') or {}).get('kind') == 'image')
+
+
+def pick_image(items, used, games, last_game=None):
+    """images.json-оос ашиглаагүй зураг: өмнөх постын тоглоомоос өөр тоглоомыг түрүүлж (ээлжлэн), дарааллаар нь."""
+    free = [i for i in items if i['file'] not in used and i['game'] in games]
+    if not free:
+        return None
+    other = [i for i in free if i['game'] != last_game]
+    return (other or free)[0]
+
+
+IMAGE_WRITER = """Зураг дээр юу байгааг тайлбарласан бичвэр өгнө. Түүнд тохирох сошиал постын бичвэр бич.
+- hook: 7-оос цөөн үгтэй гарчиг (зураг дээр гарахгүй, зөвхөн дотоод тэмдэглэл).
+- caption: эхний өгүүлбэр нь зурган дээрх мөчийг үзэгчдийн өөрийн амьдралтай холбосон асуулт эсвэл «найзаа тэмдэглэ» гэсэн урилга.
+  Дараа нь 1-2 богино өгүүлбэр, сайтын хаягийг нэг удаа бичээд үнэгүй, бүртгэлгүй гэдгийг хэл. Хамгийн ихдээ 1 emoji.
+- hashtags: 3-5, жижиг үсгээр."""
+
+
+def write_image_copy(game, scene, recent_hooks):
+    data = claude(SONNET, WRITER_SYSTEM + '\n\n' + IMAGE_WRITER, f"Тоглоом: {game} ({GAME_ABOUT[game]})\nСайт: {GAME_URL[game]}\n"
+                  f"Зураг: {scene}\nСүүлийн hook-ууд (давтахгүй): {'; '.join(recent_hooks[:10]) or 'алга'}", COPY_SCHEMA)
+    hook = clean_text(data.get('hook', ''), 70) or DEFAULT_HOOK[game]
+    return hook, build_caption(game, data.get('caption', ''), data.get('hashtags', []))
+
+
+def draft_images(con, st, now):
+    """Ирэх 3 өдрийн IMG_HOUR цагт зургийн пост (хоосон байвал)."""
+    try:
+        items = json.load(open(IMAGES_LIST))['images']
+    except Exception as e:
+        log('images.json уншигдсангүй', e)
+        return
+    games = [g for g in st['games'] if g in GAME_URL]
+    today = now.astimezone(UB).date()
+    for d in range(3):
+        day = today + dt.timedelta(days=d)
+        t = dt.datetime(day.year, day.month, day.day, IMG_HOUR, tzinfo=UB)
+        if t <= now + dt.timedelta(hours=1):
+            continue
+        if con.execute("select 1 from mkt_posts where scheduled_at = %s and status <> 'rejected'", (t,)).fetchone():
+            continue
+        used = {r['f'] for r in con.execute("select meta->>'image' f from mkt_posts where meta->>'kind' = 'image'").fetchall()}
+        last = con.execute("select game from mkt_posts where meta->>'kind' = 'image' order by scheduled_at desc limit 1").fetchone()
+        it = pick_image(items, used, games, last['game'] if last else None)
+        if not it:
+            log('нийтлэх зураг дууссан (images.json)')
+            return
+        theme = it['game'] + ':image'
+        con.execute("insert into mkt_themes (key, game, label, active) values (%s, %s, %s, false) on conflict (key) do nothing",
+                    (theme, it['game'], it['game'].capitalize() + ' · Зураг'))
+        recent = [r['hook'] for r in con.execute('select hook from mkt_posts order by id desc limit 10').fetchall()]
+        try:
+            hook, caption = write_image_copy(it['game'], it['scene'], recent)
+        except Exception as e:
+            log('зургийн бичвэр бичигдсэнгүй, бэлэн загвар:', e)
+            hook, caption = fallback_copy(it['game'], '')
+        pid = con.execute(
+            'insert into mkt_posts (theme, game, card, card_kind, hook, caption, cover, scheduled_at, meta) '
+            "values (%s,%s,%s,'image',%s,%s,%s,%s,%s) returning id",
+            (theme, it['game'], it['scene'], hook, caption, '/media/images/' + it['file'], t,
+             json.dumps({'kind': 'image', 'image': it['file']}))).fetchone()['id']
+        log('зургийн ноорог', pid, it['file'], t.astimezone(UB).strftime('%m-%d %H:%M'))
+
+
 def cmd_draft():
     con = db()
     st = con.execute('select * from mkt_settings where id = 1').fetchone()
@@ -326,6 +399,7 @@ def cmd_draft():
         return
     ensure_themes(con, src)
     now = dt.datetime.now(dt.timezone.utc)
+    draft_images(con, st, now)
     today = now.astimezone(UB).date()
     slots = []
     for d in range(3):
@@ -505,6 +579,16 @@ def channel_caption(game, caption, ch):
 def publish_facebook(p, tk):
     import requests
     page = tk['page']
+    if is_image(p):
+        r = graph('POST', f'{page}/photos', tk, url=PUBLIC_MEDIA + media_path(p['cover'])[len('/media'):],
+                  caption=channel_caption(p['game'], p['caption'], 'facebook'))
+        pid = r.get('post_id') or r['id']
+        url = ''
+        try:
+            url = graph('GET', pid, tk, fields='permalink_url').get('permalink_url', '')
+        except Exception:
+            pass
+        return {'id': r['id'], 'post': pid, 'url': url}
     st = graph('POST', f'{page}/video_reels', tk, upload_phase='start')
     vid = st['video_id']
     r = requests.post(st.get('upload_url') or f'https://rupload.facebook.com/video-upload/{GRAPH_VER}/{vid}',
@@ -530,6 +614,18 @@ def publish_facebook(p, tk):
 
 def publish_instagram(p, tk):
     ig = tk['ig']
+    if is_image(p):
+        cid = graph('POST', f'{ig}/media', tk, image_url=PUBLIC_MEDIA + media_path(p['cover'])[len('/media'):],
+                    caption=channel_caption(p['game'], p['caption'], 'instagram'))['id']
+        for _ in range(12):
+            s = graph('GET', cid, tk, fields='status_code').get('status_code')
+            if s in ('FINISHED', None):
+                break
+            if s in ('ERROR', 'EXPIRED'):
+                raise RuntimeError(f'Instagram боловсруулалт: {s}')
+            time.sleep(5)
+        mid = graph('POST', f'{ig}/media_publish', tk, creation_id=cid)['id']
+        return {'id': mid, 'url': graph('GET', mid, tk, fields='permalink').get('permalink', '')}
     c = graph('POST', f'{ig}/media', tk, media_type='REELS', share_to_feed='true',
               video_url=PUBLIC_MEDIA + p['video'][len('/media'):],
               cover_url=PUBLIC_MEDIA + (p['cover'] or '')[len('/media'):] if p.get('cover') else None,
@@ -622,7 +718,7 @@ def cmd_publish():
         return  # Суваг холбогдоогүй: ноорог үүссээр, нийтлэх юм алга.
     now = dt.datetime.now(dt.timezone.utc)
     auto = st['auto_from'] is not None and now >= st['auto_from']
-    due = con.execute("select * from mkt_posts where status in ('draft','approved') and video is not null "
+    due = con.execute("select * from mkt_posts where status in ('draft','approved') and (video is not null or meta->>'kind' = 'image') "
                       "and scheduled_at <= now() and scheduled_at > now() - interval '3 hours' order by scheduled_at").fetchall()
     for p in due:
         if p['status'] == 'draft':
@@ -635,7 +731,7 @@ def cmd_publish():
         if not got:
             continue
         tk = fb_tokens(p['game'])  # тоглоомын өөрийн суваг, байхгүй бол Kittera-гийнх
-        chans = [c for c in st['channels'] if channel_ready(c, tk)]
+        chans = [c for c in st['channels'] if channel_ready(c, tk) and (c in IMG_CHANNELS or not is_image(p))]
         res, ok = dict(p['channels'] or {}), 0
         for ch in chans:
             if (res.get(ch) or {}).get('id'):
@@ -958,6 +1054,12 @@ def cmd_selftest():
             {'post_id': 3, 'theme': 'b', 'views': 50, 'eng': 1}]
     s = post_scores(rows)
     assert s[2] > s[1] > s[3], s
+    imgs = [{'file': 'a.jpg', 'game': 'meowfess'}, {'file': 'b.jpg', 'game': 'twofess'}, {'file': 'c.jpg', 'game': 'meowfess'}]
+    assert pick_image(imgs, set(), ['meowfess', 'twofess'], 'meowfess')['file'] == 'b.jpg'
+    assert pick_image(imgs, {'b.jpg'}, ['meowfess', 'twofess'], 'meowfess')['file'] == 'a.jpg'
+    assert pick_image(imgs, {'a.jpg', 'b.jpg', 'c.jpg'}, ['meowfess', 'twofess']) is None
+    assert pick_image(imgs, set(), ['twofess'])['file'] == 'b.jpg'
+    assert is_image({'meta': {'kind': 'image'}}) and not is_image({'meta': {}})
     assert season_boost('meowfess:work:q', dt.date(2026, 12, 20)) == 4.0
     assert season_boost('meowfess:work:q', dt.date(2026, 11, 20)) == 1.0
     assert season_boost('twofess:daily:q', dt.date(2027, 2, 14)) == 3.0
