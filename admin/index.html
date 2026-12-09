@@ -88,6 +88,34 @@ dd{margin:0}
 /* Маркетинг */
 select,textarea{font:inherit}
 .mk-sec{margin-top:30px}
+.qa-seg{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0 0}
+.qa-seg button{min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);font:inherit;font-size:14px;cursor:pointer}
+.qa-seg button[aria-pressed="true"]{background:var(--btn);color:var(--btn-ink);border-color:var(--btn)}
+.qa-bar{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0 0}
+.qa-bar input,.qa-bar select{min-height:42px;padding:0 12px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);font-size:15px}
+.qa-bar input{flex:1 1 180px;min-width:0}
+.qa-list{margin-top:12px;background:var(--card);border:1px solid var(--line);border-radius:var(--r)}
+.qa-row{padding:12px 14px;border-top:1px solid var(--line)}
+.qa-row:first-child{border-top:0}
+.qa-top{display:flex;gap:10px;align-items:flex-start}
+.qa-q{flex:1;min-width:0;font-size:15px;line-height:1.4;overflow-wrap:anywhere}
+.qa-n{flex:none;font-size:13px;color:var(--mut);min-width:34px;padding-top:2px}
+.qa-ed{flex:none;min-height:34px;padding:0 12px;border:1px solid var(--line);border-radius:6px;background:transparent;color:var(--ink);font:inherit;font-size:13px;cursor:pointer}
+.qa-st{margin:4px 0 0 44px;font-size:13px;color:var(--mut)}
+.qa-st b{color:var(--ink);font-weight:600}
+.qa-tag{display:inline-block;margin-left:6px;padding:0 6px;border-radius:4px;background:var(--grid);font-size:12px;color:var(--mut)}
+.qa-form{margin:10px 0 0 44px}
+.qa-form textarea,.qa-form input{display:block;width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font-size:16px}
+.qa-form textarea{min-height:76px;resize:vertical}
+.qa-form input{margin-top:6px;min-height:42px}
+.qa-form .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.qa-form select{min-height:42px;padding:0 10px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink)}
+.qa-form .btn{min-height:42px;padding:0 18px}
+.qa-msg{margin:6px 0 0;font-size:13px;color:var(--err)}
+.qa-more{display:block;width:100%;min-height:44px;border:0;border-top:1px solid var(--line);background:none;color:var(--mut);font:inherit;font-size:14px;cursor:pointer}
+.qa-hist li{margin:8px 0;font-size:14px;line-height:1.4}
+.qa-hist s{color:var(--mut)}
+@media (max-width:480px){.qa-st,.qa-form{margin-left:0}}
 .mk-sec>h2{margin:0;font-size:20px;font-weight:700}
 .mk-sec>.hint{margin:4px 0 0}
 .mk-top{display:grid;gap:16px;margin-top:6px}
@@ -181,6 +209,7 @@ select,textarea{font:inherit}
   <nav class="tabs" id="tabs" role="tablist" aria-label="Хэсэг" hidden>
     <button type="button" role="tab" data-tab="stats" aria-selected="true">Тоглоомын явц</button>
     <button type="button" role="tab" data-tab="mkt" aria-selected="false">Маркетинг</button>
+    <button type="button" role="tab" data-tab="q" aria-selected="false">Асуултууд</button>
   </nav>
   <h1 id="title">Тоглоомын явц</h1>
   <p class="sub" id="lede">Хэдэн бүлэг тоглосон, буцаж ирж байгаа эсэх. Туршилтын тоглолтыг тоолоогүй.</p>
@@ -221,9 +250,10 @@ select,textarea{font:inherit}
   // Хэсэг: тоглоомын явц (өгөгдмөл) ба маркетинг. Хаягийн #mkt-ээр шууд нээгдэнэ.
   var TABS = {
     stats: ['Тоглоомын явц', 'Хэдэн бүлэг тоглосон, буцаж ирж байгаа эсэх. Туршилтын тоглолтыг тоолоогүй.'],
-    mkt: ['Маркетинг', 'Сервер өдөр бүр reels бэлдэж, сошиалд нийтэлж, юу ажилласныг тооцоод дараагийн постоо өөрөө сонгоно.']
+    mkt: ['Маркетинг', 'Сервер өдөр бүр reels бэлдэж, сошиалд нийтэлж, юу ажилласныг тооцоод дараагийн постоо өөрөө сонгоно.'],
+    q: ['Twofess · Асуултууд', 'Асуулт бүрт хэдэн хос хариулсан, алгассан. Бичвэр дээрх «Засах»-аар шууд засна. Туршилтын хосыг тоолоогүй.']
   };
-  var tab = location.hash === '#mkt' ? 'mkt' : 'stats';
+  var tab = location.hash === '#mkt' ? 'mkt' : location.hash === '#q' ? 'q' : 'stats';
   function setTab(t) {
     tab = t;
     document.getElementById('title').textContent = TABS[t][0];
@@ -234,7 +264,7 @@ select,textarea{font:inherit}
   tabsEl.addEventListener('click', function (e) {
     var b = e.target.closest('[role=tab]');
     if (!b || b.dataset.tab === tab) return;
-    history.replaceState(null, '', b.dataset.tab === 'mkt' ? '#mkt' : location.pathname);
+    history.replaceState(null, '', b.dataset.tab === 'stats' ? location.pathname : '#' + b.dataset.tab);
     setTab(b.dataset.tab);
     window.scrollTo(0, 0);
     load();
@@ -1002,6 +1032,113 @@ select,textarea{font:inherit}
     signedIn(true);
   }
 
+  // ── Twofess · Асуултууд (2026-12-09, CEO «асуултыг хаана засах, статистик харах») ──────────────────────
+  // Сервер: games_admin_tf_q (жагсаалт, статистик), games_admin_tf_q_save (засвар, түүхтэй). Дараалал (pos, n) солигдохгүй.
+  var Q = { data: null, kind: 'd', sort: 'pos', find: '', open: '', shown: 60 };
+  var Q_WHY = { len: 'Бичвэр 8–200 тэмдэгт байна.', name: '{n} (хайртын нэр)-д нөхцөл залгаж болохгүй, «{n} юу…» гэж бич.',
+    same: 'Өөрчлөлт алга.', gone: 'Асуулт олдсонгүй.', bad: 'Буруу утга.', err: 'Хадгалж чадсангүй.' };
+  var DEPTH = { 1: 'хөнгөн', 2: 'дунд', 3: 'гүн' };
+  function qItems() {
+    var d = Q.data || {};
+    if (Q.kind === 'p') return (d.packs || []).map(function (x) { return { key: x.pack + '.' + x.n, no: (x.emoji ? x.emoji + ' ' : '') + x.title + ' · ' + (x.n + 1), q: x.q, ans: x.ans, edited: x.edited }; });
+    if (Q.kind === 'z') return (d.quiz || []).map(function (x) { return { key: String(x.n), no: '#' + (x.n + 1), q: x.q, opts: x.opts || [], ans: x.ans, edited: x.edited }; });
+    return (d.daily || []).map(function (x) {
+      return { key: String(x.pos), no: (x.pos + 1) + '-р өдөр', q: x.q, depth: x.depth, cohab: x.cohab, ans: x.ans, both: x.both,
+        len: x.len, skips: x.skips, hearts: x.hearts, cmts: x.cmts, edited: x.edited };
+    });
+  }
+  function qSorted() {
+    var f = Q.find.trim().toLowerCase(), list = qItems().filter(function (x) { return !f || qn(x.q).toLowerCase().indexOf(f) >= 0 || x.q.toLowerCase().indexOf(f) >= 0; });
+    var by = {
+      skips: function (a, b) { return (b.skips || 0) - (a.skips || 0); },
+      short: function (a, b) { return (a.len == null ? 1e9 : +a.len) - (b.len == null ? 1e9 : +b.len); },
+      ans: function (a, b) { return (b.ans || 0) - (a.ans || 0); },
+      hearts: function (a, b) { return (b.hearts || 0) - (a.hearts || 0); }
+    }[Q.sort];
+    return by ? list.slice().sort(by) : list;
+  }
+  function qRow(x) {
+    var st = Q.kind === 'd'
+      ? 'Хоёулаа хариулсан <b>' + fmt(x.both) + '</b> хос · алгассан <b>' + fmt(x.skips) + '</b>' +
+        (x.len != null ? ' · дунджаар <b>' + Math.round(x.len) + '</b> тэмдэгт' : '') + (x.hearts ? ' · реакц <b>' + fmt(x.hearts) + '</b>' : '') +
+        (x.cmts ? ' · сэтгэгдэл <b>' + fmt(x.cmts) + '</b>' : '') +
+        '<span class="qa-tag">' + DEPTH[x.depth] + '</span>' + (x.cohab ? '<span class="qa-tag">хамт амьдардаг</span>' : '')
+      : 'Хариулт <b>' + fmt(x.ans) + '</b>' + (x.opts ? ' · ' + esc(x.opts.join(' / ')) : '');
+    var open = Q.open === x.key;
+    return '<div class="qa-row" data-k="' + esc(x.key) + '"><div class="qa-top"><span class="qa-n">' + esc(x.no) + '</span>' +
+      '<span class="qa-q">' + esc(qn(x.q)) + (x.edited ? '<span class="qa-tag">засварласан</span>' : '') + '</span>' +
+      (open ? '' : '<button class="qa-ed" type="button" data-qa-edit>Засах</button>') + '</div>' +
+      '<p class="qa-st">' + st + '</p>' +
+      (open ? '<form class="qa-form" data-qa-form><textarea name="q" maxlength="200" aria-label="Асуулт">' + esc(x.q) + '</textarea>' +
+        (x.opts ? x.opts.map(function (o, i) { return '<input name="o' + i + '" maxlength="40" value="' + esc(o) + '" aria-label="Сонголт ' + (i + 1) + '">'; }).join('') : '') +
+        '<div class="row">' + (Q.kind === 'd' ? '<select name="depth" aria-label="Гүн">' + [1, 2, 3].map(function (v) { return '<option value="' + v + '"' + (v === x.depth ? ' selected' : '') + '>' + DEPTH[v] + '</option>'; }).join('') + '</select>' : '') +
+        '<button class="btn" type="submit">Хадгалах</button><button class="btn btn-quiet" type="button" data-qa-cancel>Болих</button></div>' +
+        '<p class="hint">{n} = хайртын нэр. «{n} юу хийхэд…» гэж бич, «{n}-ийн» гэж нөхцөл бүү залга.</p><p class="qa-msg" hidden></p></form>' : '') +
+      '</div>';
+  }
+  function qHtml() {
+    var d = Q.data, list = qSorted(), shown = list.slice(0, Q.shown), daily = d.daily || [];
+    var edited = daily.concat(d.packs || [], d.quiz || []).filter(function (x) { return x.edited; }).length;
+    var skipTot = daily.reduce(function (a, x) { return a + (x.skips || 0); }, 0);
+    var weak = daily.filter(function (x) { return x.skips >= 2 && x.skips >= (x.both || 0); }).length;
+    var seg = [['d', 'Өдрийн асуулт', daily.length], ['p', 'Багц', (d.packs || []).length], ['z', 'Хэр сайн мэдэх вэ?', (d.quiz || []).length]];
+    return '<div class="tiles">' + tile('Өдрийн асуулт', fmt(daily.length), 'Нэг жил өдөр бүр шинэ') + tile('Хос', fmt(d.couples), 'Туршилтыг тоолоогүй') +
+      tile('Алгассан', fmt(skipTot), weak ? weak + ' асуулт олон алгасагдсан' : '«Өөр асуулт» дарсан') + tile('Засварласан', fmt(edited), 'Эндээс зассан асуулт') + '</div>' +
+      '<div class="qa-seg">' + seg.map(function (x) { return '<button type="button" data-qa-kind="' + x[0] + '" aria-pressed="' + (Q.kind === x[0]) + '">' + x[1] + ' ' + x[2] + '</button>'; }).join('') + '</div>' +
+      '<div class="qa-bar"><input type="search" id="qa-find" placeholder="Асуулт хайх" value="' + esc(Q.find) + '" aria-label="Асуулт хайх">' +
+      (Q.kind === 'd' ? '<select id="qa-sort" aria-label="Эрэмбэ">' + [['pos', 'Дарааллаар'], ['skips', 'Олон алгассан'], ['short', 'Богино хариулт'], ['ans', 'Олон хариулт'], ['hearts', 'Олон реакц']]
+        .map(function (o) { return '<option value="' + o[0] + '"' + (Q.sort === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>' : '') + '</div>' +
+      (list.length ? '<div class="qa-list">' + shown.map(qRow).join('') +
+        (list.length > shown.length ? '<button class="qa-more" type="button" data-qa-more>Дараагийн ' + Math.min(60, list.length - shown.length) + ' (нийт ' + list.length + ')</button>' : '') + '</div>'
+        : '<p class="hint">Олдсонгүй.</p>') +
+      ((d.edits || []).length ? '<details class="panel"><summary>Засварын түүх (' + d.edits.length + ')</summary><ul class="qa-hist">' +
+        d.edits.map(function (e) { return '<li>' + esc(String(e.at).slice(0, 10)) + ' · <s>' + esc(qn(e.old)) + '</s><br>' + esc(qn(e.new)) + '</li>'; }).join('') + '</ul></details>' : '');
+  }
+  function qRender() {
+    var y = window.scrollY, fo = document.activeElement && document.activeElement.id === 'qa-find';
+    out.innerHTML = qHtml();
+    if (fo) { var i = document.getElementById('qa-find'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }
+    window.scrollTo(0, y);
+    var ta = out.querySelector('[data-qa-form] textarea'); if (ta && !fo) ta.focus();
+  }
+  function bindQ() {
+    out.onclick = async function (e) {
+      if (tab !== 'q') return;
+      var t = e.target, k;
+      if (t.closest('[data-qa-kind]')) { Q.kind = t.closest('[data-qa-kind]').dataset.qaKind; Q.open = ''; Q.shown = 60; Q.sort = 'pos'; return qRender(); }
+      if (t.closest('[data-qa-more]')) { Q.shown += 60; return qRender(); }
+      if (t.closest('[data-qa-edit]')) { Q.open = t.closest('.qa-row').dataset.k; return qRender(); }
+      if (t.closest('[data-qa-cancel]')) { Q.open = ''; return qRender(); }
+    };
+    out.oninput = function (e) { if (tab === 'q' && e.target.id === 'qa-find') { Q.find = e.target.value; Q.shown = 60; qRender(); } };
+    out.onchange = function (e) { if (tab === 'q' && e.target.id === 'qa-sort') { Q.sort = e.target.value; Q.shown = 60; qRender(); } };
+    out.onsubmit = async function (e) {
+      if (tab !== 'q' || !e.target.matches('[data-qa-form]')) return;
+      e.preventDefault();
+      var f = e.target, msg = f.querySelector('.qa-msg'), btn = f.querySelector('[type=submit]'), x = qItems().filter(function (i) { return i.key === Q.open; })[0];
+      var body = { kind: Q.kind, key: Q.open, q: f.q.value };
+      if (Q.kind === 'd') body.depth = +f.depth.value;
+      if (x && x.opts) body.opts = x.opts.map(function (o, i) { return f['o' + i].value; });
+      btn.disabled = true; msg.hidden = true;
+      try {
+        var res = await mkCall('games_admin_tf_q_save', body);
+        if (!res) return;
+        if (!res.ok) { msg.textContent = Q_WHY[res.why] || WHY.net; msg.hidden = false; btn.disabled = false; return; }
+        Q.open = '';
+        var d2 = await rpc('games_admin_tf_q', { token: getToken() });
+        if (d2 && d2.ok) Q.data = d2;
+        qRender();
+      } catch (err) { msg.textContent = WHY.net; msg.hidden = false; btn.disabled = false; }
+    };
+  }
+  async function loadQ(tok) {
+    var d = await rpc('games_admin_tf_q', { token: tok });
+    if (!d || !d.ok) { if (d && d.why === 'auth') { setToken(''); return load(); } throw new Error('q'); }
+    Q.data = d; Q.open = '';
+    qRender(); bindQ();
+    signedIn(true);
+  }
+
   async function load() {
     var tok = getToken();
     out.innerHTML = '<p class="sub">Ачаалж байна…</p>';
@@ -1012,6 +1149,8 @@ select,textarea{font:inherit}
       }
       if (tab === 'mkt') {
         await loadMkt(tok);
+      } else if (tab === 'q') {
+        await loadQ(tok);
       } else {
         await loadStats(tok);
       }
