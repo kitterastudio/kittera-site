@@ -142,6 +142,23 @@ def theme_weights(scores_by_theme, prior_n=3):
     return out
 
 
+# Улирлын онцлох сэдэв (2026-12-09, үнэгүй маркетингийн төлөвлөгөө): тухайн хугацаанд сэдвийн жинг үржүүлнэ.
+# (сэдвийн угтвар, эхлэх сар-өдөр, дуусах сар-өдөр, үржвэр). Жингийн шинжилгээ (analyze) дарж бичихгүй, ноорог үүсгэхэд л үйлчилнэ.
+SEASONS = [
+    ('meowfess:work:', (12, 10), (12, 31), 4.0),   # оны төгсгөлийн ажлын үдэшлэг
+    ('meowfess:couple:', (2, 1), (2, 14), 3.0),    # Валентин
+    ('twofess:', (2, 1), (2, 14), 3.0),
+]
+
+
+def season_boost(key, day):
+    md = (day.month, day.day)
+    for pre, a, b, m in SEASONS:
+        if key.startswith(pre) and a <= md <= b:
+            return m
+    return 1.0
+
+
 def pick_theme(themes, last_theme=None, explore=0.2, rnd=random):
     """themes: [(key, weight)]. 20% санамсаргүй (шинэ сэдэв турших), бусад нь жингээр. Өмнөхийг давтахгүй."""
     pool = [t for t in themes if t[0] != last_theme] or themes
@@ -322,7 +339,7 @@ def cmd_draft():
         busy = con.execute("select 1 from mkt_posts where scheduled_at = %s and status <> 'rejected'", (t,)).fetchone()
         if busy or made >= 4:
             continue
-        themes = [(r['key'], float(r['weight'])) for r in con.execute(
+        themes = [(r['key'], float(r['weight']) * season_boost(r['key'], t.astimezone(UB).date())) for r in con.execute(
             'select key, weight from mkt_themes where active and game = any(%s)', (list(src),)).fetchall()
             if r['key'].split(':')[1] in src.get(r['key'].split(':')[0], {})]
         last = con.execute('select theme from mkt_posts order by scheduled_at desc limit 1').fetchone()
@@ -941,6 +958,10 @@ def cmd_selftest():
             {'post_id': 3, 'theme': 'b', 'views': 50, 'eng': 1}]
     s = post_scores(rows)
     assert s[2] > s[1] > s[3], s
+    assert season_boost('meowfess:work:q', dt.date(2026, 12, 20)) == 4.0
+    assert season_boost('meowfess:work:q', dt.date(2026, 11, 20)) == 1.0
+    assert season_boost('twofess:daily:q', dt.date(2027, 2, 14)) == 3.0
+    assert season_boost('meowfess:friends:q', dt.date(2026, 12, 20)) == 1.0
     w = theme_weights({'a': [s[1], s[2]], 'b': [s[3]]})
     assert w['a'][1] > w['b'][1] and 0.3 <= w['b'][1] <= 3, w
     r = random.Random(1)
