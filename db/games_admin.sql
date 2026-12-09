@@ -339,7 +339,27 @@ begin
                        (select count(*) from tf_answers a where a.member_id = m.id)::int n
                   from tf_members m join tf_couples c on c.id = m.couple_id
                  order by m.created_at desc
-                 limit 300) x), '[]'::jsonb)
+                 limit 300) x), '[]'::jsonb),
+      -- Хайрын хэлний тест хэр ажиллаж байна (2026-12-09): туршилтын хос орохгүй. items = 30 асуулттай хувилбарын асуулт бүрт
+      -- хэдэн хүн хариулсан (n), хоёр дахь талыг сонгосон (b). fit = «таарч байна уу». retake = дахин бөглөсөн (a одоо, p өмнө).
+      -- guess = хайртынхаа гол төрлийг таасан (g) ба хайртын хариулт (a). Дүнг удирдлагын апп бодно.
+      'love', jsonb_build_object(
+        'items', coalesce((select jsonb_agg(jsonb_build_object('i', g.i, 'n', g.n, 'b', g.b) order by g.i)
+            from (select s.i, count(*)::int n, sum((t.ans->>s.i)::int)::int b
+                    from tf_test_a t join tf_couples c on c.id = t.couple_id and not c.is_test
+                    cross join generate_series(0, 29) s(i)
+                   where t.test = 'love' and jsonb_array_length(t.ans) = 30
+                   group by s.i) g), '[]'::jsonb),
+        'fit', (select jsonb_build_object('yes', count(*) filter (where t.fit = 1), 'part', count(*) filter (where t.fit = 2),
+                                          'no', count(*) filter (where t.fit = 3))
+                  from tf_test_a t join tf_couples c on c.id = t.couple_id and not c.is_test where t.test = 'love'),
+        'retake', coalesce((select jsonb_agg(jsonb_build_object('a', t.ans, 'p', t.prev))
+                  from tf_test_a t join tf_couples c on c.id = t.couple_id and not c.is_test
+                 where t.test = 'love' and t.prev is not null), '[]'::jsonb),
+        'guess', coalesce((select jsonb_agg(jsonb_build_object('g', t.guess, 'a', o.ans))
+                  from tf_test_a t join tf_couples c on c.id = t.couple_id and not c.is_test
+                  join tf_test_a o on o.member_id = tf_partner(t.member_id) and o.test = 'love'
+                 where t.test = 'love' and t.guess is not null), '[]'::jsonb))
     )
   ));
 end;
