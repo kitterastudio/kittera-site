@@ -18,7 +18,7 @@
    "internal": "helchih", "domain": "meowfess.kittera.com", "repo": "kitterastudio/meowfess",
    "logo": "Шар дэвсгэр дээр хар муур, «...» ярианы бөмбөлөг, улаан ба ягаан конфетти", "icon": "https://meowfess.kittera.com/icon.svg", "colors": ["#f2483c", "#3b67f5", "#8452f2", "#0c9e86", "#ea7d12", "#160e20"], "font": "Montserrat",
    "metrics": ["device", "start_end", "src", "lock_unlock", "group"],
-   "social": [],
+   "social": ["facebook.com/meowfessgame", "instagram.com/meowfess_game"],
    "data": ["helchih_plays", "helchih_votes", "helchih_questions"],
    "notes": ["Claude дээр ижил хуулбар (artifact) бий: нэгийг засвал нөгөөг", "Асуулт шалгагч: tools/helchih_moderate.py"],
    "materials": [
