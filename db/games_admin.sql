@@ -320,6 +320,13 @@ begin
                                from (select max(a.created_at) t from tf_answers a where a.couple_id = c.id
                                       group by a.pos having count(*) >= 2) z) f on true
          where not c.is_test and not exists (select 1 from tf_members o where o.moved_to = cr.id)), '[]'::jsonb),
+      -- Бүртгүүлэхээс өмнөх алхам (2026-12-09): нэвтрээгүй хүн нүүр хуудас (home) эсвэл урилгын холбоос (join) нээсэн утас бүр:
+      -- [анх орсон өдөр, home|join, асуултад хариулсан эсэх, бүртгүүлсэн эсэх (ижил утсаар tf_members үүссэн)].
+      'visits', coalesce((
+        select jsonb_agg(jsonb_build_array(to_char((v.at at time zone 'Asia/Ulaanbaatar')::date, 'YYYY-MM-DD'), v.kind,
+                 exists (select 1 from tf_visits t where t.device = v.device and t.kind = case v.kind when 'home' then 'try' else 'joinans' end),
+                 exists (select 1 from tf_members m where m.device = v.device and m.created_at >= v.at - interval '1 minute')) order by v.at)
+          from tf_visits v where v.kind in ('home', 'join')), '[]'::jsonb),
       -- Бүртгүүлсэн хүмүүс (сүүлийн 300 мөр): нэр, имэйл, хос, хэзээ, сүүлд орсон, хариултын тоо. moved_to = шинэ хос дахь
       -- мөр нь (нэг хүний гинж): удирдлага гинжийг нэг хүн болгож харуулна.
       'members', coalesce((

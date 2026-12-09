@@ -622,6 +622,25 @@ select,textarea{font:inherit}
   }
   // Twofess: шилжилтийн самбар (2026-12-09). Хэрэглэгч хаана унаж байгааг хос үүссэн хугацаагаар (сар, 7 хоног).
   // Мөр бүр [үүссэн өдөр, урьсан, нэгдсэн цаг, анх хоёулаа хариулсан цаг, сүүлд хоёулаа хариулсан цаг] (db/games_admin.sql).
+  // Бүртгүүлэхээс өмнөх алхам (2026-12-09): нэвтрээгүй хүн сайтад орсон → асуултад хариулсан → бүртгүүлсэн (утсаар).
+  function visitsHtml(vs) {
+    if (!vs.length) return '';
+    function part(kind, labs) {
+      var r = vs.filter(function (v) { return v[1] === kind; });
+      if (!r.length) return '';
+      var n = r.length, ans = r.filter(function (v) { return v[2]; }).length, reg = r.filter(function (v) { return v[3]; }).length;
+      var steps = [[labs[0], n], [labs[1], ans], [labs[2], reg]];
+      return '<h4>' + labs[3] + '</h4>' + steps.map(function (s, i) {
+        var p = pct(s[1], n) || 0, drop = i ? steps[i - 1][1] - s[1] : 0;
+        return '<div class="fn-row"><div class="fn-lab"><span>' + esc(s[0]) + '</span><b>' + fmt(s[1]) + ' · ' + p + '%</b></div>' +
+          '<div class="fn-bar"><i style="width:' + p + '%"></i></div>' + (drop > 0 ? '<span class="pm">' + fmt(drop) + ' нь энд зогссон</span>' : '') + '</div>';
+      }).join('');
+    }
+    return '<div class="panel"><h3>Бүртгүүлэхээс өмнө</h3>' +
+      part('home', ['Нүүр хуудсанд орсон', 'Эхний асуултад хариулсан', 'Бүртгүүлсэн', 'Нүүр хуудас']) +
+      part('join', ['Урилгын холбоос нээсэн', 'Асуултад хариулсан', 'Нэгдсэн', 'Урилгын холбоос']) +
+      '<p class="hint">Нэвтрээгүй хүн (утас) бүрийг нэг удаа тоолно. 2026-12-09-нөөс тоолж эхэлсэн. Хөтчийн автомат тест, ботыг тоолохгүй.</p></div>';
+  }
   function funnelHtml(rows) {
     if (!rows.length) return '<div class="panel"><h3>Шилжилт</h3><p class="hint">Одоохондоо бодит хос алга.</p></div>';
     var now = Date.now(), D7 = 7 * 864e5;
@@ -749,7 +768,7 @@ select,textarea{font:inherit}
       (s.ret ? '<p class="hint"><b>7 хоногийн дараа буцаж ирсэн хос: ' + fmt(s.ret.back) + ' / ' + fmt(s.ret.eligible) +
         (s.ret.eligible ? ' (' + pct(s.ret.back, s.ret.eligible) + '%)' : '') + '</b>. Эхэлснээс хойш 7+ хоног болсон хосоос 7 дахь өдөр ба түүнээс хойш дахин орсон нь. Зорилт 30%.</p>' : '') +
       chartHtml(s) + decksHtml(g, s) + '<div class="two">' + srcHtml(s) + lockHtml(g, s) + '</div>' + playHtml(s) +
-      (g.key === 'twofess' ? funnelHtml((d && d.funnel) || []) + couplesHtml((d && d.couples) || []) + membersHtml((d && d.members) || []) : '') +
+      (g.key === 'twofess' ? visitsHtml((d && d.visits) || []) + funnelHtml((d && d.funnel) || []) + couplesHtml((d && d.couples) || []) + membersHtml((d && d.members) || []) : '') +
       (s.testGames ? '<p class="hint">Туршилтын ' + fmt(s.testGames) + ' тоглолтыг тоолоогүй.</p>' : '') +
       '</section>';
   }
