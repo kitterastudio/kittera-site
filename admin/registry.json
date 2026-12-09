@@ -13,7 +13,7 @@
  "games": [
   {
    "key": "meowfess", "name": "Meowfess", "role": "Тоглоом. Найзуудаасаа асуулт асуудаг үдэшлэгийн тоглоом.",
-   "internal": "helchih", "domain": "meowfess.kittera.com", "repo": "kitterastudio/helchih",
+   "internal": "helchih", "domain": "meowfess.kittera.com", "repo": "kitterastudio/meowfess",
    "logo": "Шар дэвсгэр дээр хар муур, «...» ярианы бөмбөлөг, улаан ба ягаан конфетти", "icon": "https://meowfess.kittera.com/icon.svg", "colors": ["#f2483c", "#3b67f5", "#8452f2", "#0c9e86", "#ea7d12", "#160e20"], "font": "Montserrat",
    "metrics": ["device", "start_end", "src", "lock_unlock", "group"],
    "social": [],
