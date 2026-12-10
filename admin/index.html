@@ -1116,7 +1116,7 @@ select,textarea{font:inherit}
     var tot = {};
     ['meowfess', 'twofess'].forEach(function (gm) { var o = (visits || {})[gm] || {}; Object.keys(o).forEach(function (k) { tot[k] = (tot[k] || 0) + Number(o[k]); }); });
     var soc = ['facebook', 'instagram', 'youtube'].filter(function (k) { return tot[k]; }).sort(function (a, b) { return tot[b] - tot[a]; });
-    if (soc.length) out.push('Сошиалаас хамгийн олон хүн ' + { facebook: 'Facebook-ээс', instagram: 'Instagram-аас', youtube: 'YouTube-ээс' }[soc[0]] + ' тоглоомд орсон.');
+    if (soc.length && tot[soc[0]] >= GOAL_MIN && tot[soc[0]] > (tot[soc[1]] || 0)) out.push('Сошиалаас хамгийн олон хүн ' + { facebook: 'Facebook-ээс', instagram: 'Instagram-аас', youtube: 'YouTube-ээс' }[soc[0]] + ' тоглоомд орсон.');
     return out;
   }
   function goalsHtml(m) {
