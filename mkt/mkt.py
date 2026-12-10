@@ -529,29 +529,30 @@ def draft_images(con, st, now):
         t = dt.datetime(day.year, day.month, day.day, IMG_HOUR, tzinfo=UB)
         if t <= now + dt.timedelta(hours=1):
             continue
-        if con.execute("select 1 from mkt_posts where scheduled_at = %s and status <> 'rejected'", (t,)).fetchone():
-            continue
-        used = {r['f'] for r in con.execute("select meta->>'image' f from mkt_posts where meta->>'kind' = 'image'").fetchall()}
-        last = con.execute("select game from mkt_posts where meta->>'kind' = 'image' order by scheduled_at desc limit 1").fetchone()
-        it = pick_image(items, used, games, last['game'] if last else None)
-        if not it:
-            log('нийтлэх зураг дууссан (images.json)')
-            return
-        theme = it['game'] + ':image'
-        con.execute("insert into mkt_themes (key, game, label, active) values (%s, %s, %s, false) on conflict (key) do nothing",
-                    (theme, it['game'], it['game'].capitalize() + ' · Зураг'))
-        recent = [r['hook'] for r in con.execute('select hook from mkt_posts order by id desc limit 10').fetchall()]
-        try:
-            hook, caption, _ = write_image_copy(it['game'], it['scene'], recent)
-        except Exception as e:
-            log('зургийн бичвэр бичигдсэнгүй, бэлэн загвар:', e)
-            hook, caption = fallback_copy(it['game'], '')
-        pid = con.execute(
-            'insert into mkt_posts (theme, game, card, card_kind, hook, caption, cover, scheduled_at, meta) '
-            "values (%s,%s,%s,'image',%s,%s,%s,%s,%s) returning id",
-            (theme, it['game'], it['scene'], hook, caption, '/media/images/' + it['file'], t,
-             json.dumps({'kind': 'image', 'image': it['file']}))).fetchone()['id']
-        log('зургийн ноорог', pid, it['file'], t.astimezone(UB).strftime('%m-%d %H:%M'))
+        for g in games:  # апп бүрд өдөрт нэг зураг
+            if con.execute("select 1 from mkt_posts where scheduled_at = %s and game = %s and status <> 'rejected'",
+                           (t, g)).fetchone():
+                continue
+            used = {r['f'] for r in con.execute("select meta->>'image' f from mkt_posts where meta->>'kind' = 'image'").fetchall()}
+            it = pick_image(items, used, [g])
+            if not it:
+                log('нийтлэх зураг дууссан (images.json)', g)
+                continue
+            theme = it['game'] + ':image'
+            con.execute("insert into mkt_themes (key, game, label, active) values (%s, %s, %s, false) on conflict (key) do nothing",
+                        (theme, it['game'], it['game'].capitalize() + ' · Зураг'))
+            recent = [r['hook'] for r in con.execute('select hook from mkt_posts order by id desc limit 10').fetchall()]
+            try:
+                hook, caption, _ = write_image_copy(it['game'], it['scene'], recent)
+            except Exception as e:
+                log('зургийн бичвэр бичигдсэнгүй, бэлэн загвар:', e)
+                hook, caption = fallback_copy(it['game'], '')
+            pid = con.execute(
+                'insert into mkt_posts (theme, game, card, card_kind, hook, caption, cover, scheduled_at, meta) '
+                "values (%s,%s,%s,'image',%s,%s,%s,%s,%s) returning id",
+                (theme, it['game'], it['scene'], hook, caption, '/media/images/' + it['file'], t,
+                 json.dumps({'kind': 'image', 'image': it['file']}))).fetchone()['id']
+            log('зургийн ноорог', pid, it['file'], t.astimezone(UB).strftime('%m-%d %H:%M'))
 
 
 def cmd_draft():
@@ -575,20 +576,20 @@ def cmd_draft():
         for h in slot_hours(st['per_day'], st['post_hour']):
             t = dt.datetime(day.year, day.month, day.day, h, tzinfo=UB)
             if t > now + dt.timedelta(hours=1):
-                slots.append(t)
+                # Апп бүр өөрийн сувагтай тул цаг бүрд тоглоом бүрээс нэг видео (2026-12-10 CEO «апп бүр дээр»).
+                slots += [(t, g) for g in src]
     made = 0
-    for t in slots:
-        busy = con.execute("select 1 from mkt_posts where scheduled_at = %s and status <> 'rejected'", (t,)).fetchone()
-        if busy or made >= 4:
+    for t, g in slots:
+        busy = con.execute("select 1 from mkt_posts where scheduled_at = %s and game = %s and status <> 'rejected'",
+                           (t, g)).fetchone()
+        if busy or made >= 12:
             continue
         themes = [(r['key'], float(r['weight']) * season_boost(r['key'], t.astimezone(UB).date())) for r in con.execute(
-            'select key, weight from mkt_themes where active and game = any(%s)', (list(src),)).fetchall()
-            if r['key'].split(':')[1] in src.get(r['key'].split(':')[0], {})]
-        last = con.execute("select theme, game from mkt_posts where card_kind <> 'image' and scheduled_at < %s "
-                           "order by scheduled_at desc limit 1", (t,)).fetchone()
-        # Видео тоглоом ээлжилнэ (2026-12-10 CEO): Twofess олон хоног алга болохгүй.
-        other = [x for x in themes if last and x[0].split(':')[0] != last['game']]
-        th = pick_theme(other or themes, last['theme'] if last else None)
+            'select key, weight from mkt_themes where active and game = %s', (g,)).fetchall()
+            if r['key'].split(':')[1] in src.get(g, {})]
+        last = con.execute("select theme from mkt_posts where card_kind <> 'image' and game = %s and scheduled_at < %s "
+                           "order by scheduled_at desc limit 1", (g, t)).fetchone()
+        th = pick_theme(themes, last['theme'] if last else None)
         if not th:
             log('сэдэв алга')
             return
