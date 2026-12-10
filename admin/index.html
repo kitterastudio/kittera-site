@@ -132,6 +132,8 @@ select,textarea{font:inherit}
 .post{display:grid;grid-template-columns:168px minmax(0,1fr);gap:16px;margin-top:12px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px}
 .pv video,.pv .novid{display:block;width:100%;aspect-ratio:9/16;border-radius:6px;background:#000;object-fit:cover}
 .pv img{display:block;width:100%;aspect-ratio:4/5;border-radius:6px;object-fit:cover}
+.until{font-weight:700}
+.mk-day{margin:22px 0 8px;font-size:15px}
 .pv .novid{display:flex;align-items:center;justify-content:center;color:#999;font-size:13px}
 .pm{font-size:13px;color:var(--mut)}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:0 0 16px}
@@ -901,7 +903,7 @@ select,textarea{font:inherit}
   // ─────────────── Маркетинг (db/marketing.sql, mkt/mkt.py) ───────────────
   var MEDIA = 'https://api.kittera.com';
   var CH = { facebook: 'Facebook', instagram: 'Instagram', youtube: 'YouTube' };
-  var ST = { draft: 'Ноорог', approved: 'Батлагдсан', rejected: 'Татгалзсан', publishing: 'Нийтэлж байна', published: 'Нийтлэгдсэн', failed: 'Нийтэлж чадсангүй' };
+  var ST = { draft: 'Төлөвлөсөн', approved: 'Батлагдсан', rejected: 'Татгалзсан', publishing: 'Нийтэлж байна', published: 'Нийтлэгдсэн', failed: 'Нийтэлж чадсангүй' };
   var CAT = { question: 'Асуулт', praise: 'Магтаал', complaint: 'Гомдол', idea: 'Санал', other: 'Бусад', spam: 'Спам' };
   var MK_WHY = {
     locked: 'Нийтлэгдэж эхэлсэн пост тул өөрчлөх боломжгүй.',
@@ -913,6 +915,17 @@ select,textarea{font:inherit}
 
   function ubIso(ms) { return new Date(ms + 8 * 3600e3).toISOString(); }
   function ubWhen(iso) { var d = ubIso(Date.parse(iso)); return d.slice(5, 10) + ' ' + d.slice(11, 16); }
+  // «3 цаг 20 минутын дараа»: төлөвлөсөн пост хэзээ гарахыг шууд хэлнэ.
+  function untilText(iso, now) {
+    var m = Math.round((Date.parse(iso) - now) / 60000);
+    if (m <= 0) return 'одоо нийтлэгдэнэ';
+    if (m < 60) return m + ' минутын дараа';
+    var h = Math.floor(m / 60), mm = m % 60;
+    if (h < 24) return h + ' цаг' + (mm ? ' ' + mm + ' минутын' : 'ийн') + ' дараа';
+    var d = Math.floor(h / 24), hh = h % 24;
+    return hh ? d + ' өдөр ' + hh + ' цагийн дараа' : d + ' өдрийн дараа';
+  }
+  var GAME_NAME = { meowfess: 'Meowfess', twofess: 'Twofess' };
 
   function themeLabels(m) { var o = {}; (m.themes || []).forEach(function (t) { o[t.key] = t.label; }); return o; }
 
@@ -996,7 +1009,10 @@ select,textarea{font:inherit}
         : p.card_kind === 'image' && cover ? '<img src="' + esc(cover) + '" alt="" loading="lazy">' : '<div class="novid">Видео бэлэн болоогүй</div>') + '</div>' +
       '<div>' +
         '<div class="pm"><span class="chip c-' + esc(st) + '">' + (ST[st] || esc(st)) + '</span>' +
-          esc(ubWhen(p.published_at || p.scheduled_at)) + ' · ' + esc(labels[p.theme] || p.theme) + '</div>' +
+          esc(ubWhen(p.published_at || p.scheduled_at)) +
+          ((st === 'draft' || st === 'approved') && !late ? ' · <b class="until">' + esc(untilText(p.scheduled_at, now)) + '</b>' : '') +
+          ' · ' + esc(GAME_NAME[p.game] || p.game) + ' ' + (p.card_kind === 'image' ? 'зураг' : 'видео') +
+          ' · ' + esc(labels[p.theme] || p.theme) + '</div>' +
         '<p class="hook">' + esc(p.hook) + '</p>' +
         '<p class="card-q">' + (p.card_kind === 'image' ? 'Зураг: ' : 'Карт: ') + esc(p.card) + '</p>' +
         (p.music ? '<p class="card-q">Хөгжим: ' + esc(p.music) + '</p>' : '') +
@@ -1056,8 +1072,11 @@ select,textarea{font:inherit}
           : '<p class="hint">Эхний тайлан нийтлэлүүд хандалт авсны дараа гарна.</p>') +
       '</div>' +
       '<div class="two">' + themesHtml(m) + commentsHtml(m) + '</div>' +
-      '<section class="mk-sec"><h2>Удахгүй нийтлэгдэх</h2><p class="hint">Сервер өглөө бүр дараагийн 3 өдрийн постыг бэлдэнэ. Бичвэрийг засаж болно, видеон дээрх бичвэр өөрчлөгдөхгүй.</p>' +
-        (upcoming.map(function (p) { return postHtml(p, labels, now); }).join('') || '<p class="sub">Одоохондоо ноорог алга. Дараагийн ноорог өглөө 9 цагт бэлэн болно.</p>') +
+      '<section class="mk-sec"><h2>Удахгүй нийтлэгдэх (' + upcoming.length + ')</h2><p class="hint">Апп бүрд өдөр бүр 10:00 зураг, 13:00 ба 20:00 видео. Сервер өглөө бүр дараагийн 3 өдрийнхийг бэлдэж, цаг нь болмогц өөрөө баталж нийтэлнэ. Гаргахгүй бол «Татгалзах» дар. Бичвэрийг засаж болно, видеон дээрх бичвэр өөрчлөгдөхгүй.</p>' +
+        (upcoming.map(function (p, i) {
+          var day = ubIso(Date.parse(p.scheduled_at)).slice(0, 10), prev = i ? ubIso(Date.parse(upcoming[i - 1].scheduled_at)).slice(0, 10) : '';
+          return (day !== prev ? '<h3 class="mk-day">' + esc(day.slice(5)) + (day === ubIso(now).slice(0, 10) ? ' · өнөөдөр' : '') + '</h3>' : '') + postHtml(p, labels, now);
+        }).join('') || '<p class="sub">Одоохондоо ноорог алга. Дараагийн ноорог өглөө 9 цагт бэлэн болно.</p>') +
       '</section>' +
       '<section class="mk-sec"><h2>Нийтлэгдсэн</h2>' +
         (done.map(function (p) { return postHtml(p, labels, now); }).join('') || '<p class="sub">Одоохондоо нийтлэгдсэн пост алга.</p>') +
