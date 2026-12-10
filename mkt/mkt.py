@@ -45,6 +45,18 @@ GRAPH = f'https://graph.facebook.com/{GRAPH_VER}'
 IMAGES_LIST = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'images.json')
 IMG_HOUR = int(os.environ.get('MKT_IMG_HOUR', '10'))  # видео 13:00, 20:00 (per_day 2), зураг 10:00
 IMG_CHANNELS = ('facebook', 'instagram')
+IMG_SRC = '/media/images-src/'  # эх зураг (≥1600 өндөр); пост бүрийн зураг = /media/images/post-<id>.jpg (лого, асуулттай)
+IMG_ASK = {'meowfess': 'Найзаа mention хийгээрэй', 'twofess': 'Найз охин, залуугаа mention хийгээрэй'}
+IMG_LOGO = {'meowfess': 'm-logo.png', 'twofess': 't-logo.png'}
+
+
+def compose_image_post(pid, game, file, hook):
+    """Зурган дээр апп-ын лого, асуулт (hook), mention уриа, сайтын хаяг тавьж /media/images/post-<id>.jpg болгоно."""
+    from render import compose_post_image
+    out = f'{MEDIA}/images/post-{pid}.jpg'
+    compose_post_image(out, game, IMG_SRC + file, hook, IMG_ASK[game], REEL_ART + IMG_LOGO[game],
+                       REEL_ART + REEL_STICKER[game][0])
+    return f'/media/images/post-{pid}.jpg?v={int(time.time())}'
 
 # Видеоны зурагтай загвар (render.PhotoReel, 2026-12-09 CEO). Файлууд сервер /media/mkt-art/ (эх: brand/zar-2026-12-09,
 # гар, хуруу, хүүхэд, логикийн алдааг шалгаж сонгосон, зөвхөн босоо, дөрвөлжин). Пост бүр id-аараа ээлжилнэ.
@@ -377,7 +389,7 @@ def pick_image(items, used, games, last_game=None):
 
 
 IMAGE_WRITER = """Зураг дээр юу байгааг тайлбарласан бичвэр өгнө. Түүнд тохирох сошиал постын бичвэр бич.
-- hook: 7-оос цөөн үгтэй гарчиг (зураг дээр гарахгүй, зөвхөн дотоод тэмдэглэл).
+- hook: зураг дээр ТОМ гарах асуулт, 7-оос цөөн үг, үзэгчид шууд хандсан асуулт (асуултын тэмдэгтэй).
 - caption: эхний өгүүлбэр нь зурган дээрх мөчийг үзэгчдийн өөрийн амьдралтай холбосон асуулт эсвэл «найзаа тэмдэглэ» гэсэн урилга.
   Дараа нь 1-2 богино өгүүлбэр, сайтын хаягийг нэг удаа бичээд үнэгүй, бүртгэлгүй гэдгийг хэл. Хамгийн ихдээ 1 emoji.
 - hashtags: 3-5, жижиг үсгээр."""
@@ -552,6 +564,10 @@ def draft_images(con, st, now):
                 "values (%s,%s,%s,'image',%s,%s,%s,%s,%s) returning id",
                 (theme, it['game'], it['scene'], hook, caption, '/media/images/' + it['file'], t,
                  json.dumps({'kind': 'image', 'image': it['file']}))).fetchone()['id']
+            try:
+                con.execute('update mkt_posts set cover = %s where id = %s', (compose_image_post(pid, it['game'], it['file'], hook), pid))
+            except Exception as e:  # логотой зураг бүтэхгүй бол цэвэр зургаар нь нийтэлнэ
+                log('зургийн загвар бүтсэнгүй', pid, e)
             log('зургийн ноорог', pid, it['file'], t.astimezone(UB).strftime('%m-%d %H:%M'))
 
 
@@ -710,6 +726,15 @@ def cmd_music_fetch():
         r.raise_for_status()
         open(path, 'wb').write(r.content)
         log('ая татав', path)
+
+
+def cmd_reimage():
+    """python mkt.py reimage — нийтлэгдээгүй зургийн постуудын зургийг лого, асуулттай загвараар дахин хийнэ."""
+    con = db()
+    for p in con.execute("select * from mkt_posts where card_kind = 'image' and status in ('draft','approved')").fetchall():
+        con.execute('update mkt_posts set cover = %s where id = %s',
+                    (compose_image_post(p['id'], p['game'], p['meta']['image'], p['hook']), p['id']))
+        log('зураг шинэчлэв', p['id'])
 
 
 def cmd_rerender():
@@ -1310,7 +1335,7 @@ def cmd_sample():
 if __name__ == '__main__':
     cmd = sys.argv[1] if len(sys.argv) > 1 else ''
     fn = {'draft': cmd_draft, 'publish': cmd_publish, 'pull': cmd_pull, 'analyze': cmd_analyze,
-          'selftest': cmd_selftest, 'sample': cmd_sample, 'rerender': cmd_rerender,
+          'selftest': cmd_selftest, 'sample': cmd_sample, 'rerender': cmd_rerender, 'reimage': cmd_reimage,
           'music-fetch': cmd_music_fetch, 'polish': cmd_polish}.get(cmd)
     if not fn:
         print(__doc__)

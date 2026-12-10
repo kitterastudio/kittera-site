@@ -478,3 +478,75 @@ def render_reel(out_mp4, out_jpg, game, color_hex, label, hook, question, cta=No
     if p.wait() != 0:
         raise RuntimeError('ffmpeg алдаа')
     reel.frame(4.0).convert('RGB').save(out_jpg, 'JPEG', quality=88)
+
+
+# ─────────────── Зургийн пост (2026-12-09 CEO «манайх гэсэн тэмдэг, бүтээлч байдал») ───────────────
+# 1080×1350: дээд зүүн буланд апп-ын лого + нэр, доор нь брэндийн өнгөтэй ярианы бөмбөлөг (асуулт + mention уриа +
+# сайтын хаяг), бөмбөлгийн оройгоос муур шагайна. Лого бөмбөлөгтэй тул ярианы бөмбөлөг = брэндийн хэл.
+POST_W, POST_H = 1080, 1350
+POST_BRAND = {
+    'meowfess': {'bg': (255, 197, 46), 'ink': (22, 14, 32), 'sub': (70, 52, 20), 'url_bg': (22, 14, 32), 'url_ink': (255, 255, 255)},
+    'twofess': {'bg': (123, 77, 255), 'ink': (255, 255, 255), 'sub': (232, 224, 255), 'url_bg': (255, 255, 255), 'url_ink': (90, 50, 220)},
+}
+
+
+def logo_chip(game, logo_path):
+    st = STYLE[game]
+    size = 96
+    lg = Image.open(logo_path).convert('RGBA').resize((size, size), Image.LANCZOS)
+    m = Image.new('L', (size, size), 0)
+    ImageDraw.Draw(m).rounded_rectangle((0, 0, size - 1, size - 1), 26, fill=255)
+    f = font(game, 46, 900)
+    probe = ImageDraw.Draw(Image.new('RGBA', (8, 8)))
+    w = 14 + size + 20 + int(probe.textlength(st['name'], font=f)) + 34
+    chip = rounded((w, size + 28), (size + 28) // 2, (255, 255, 255, 255))
+    chip.paste(lg, (14, 14), m)
+    ImageDraw.Draw(chip).text((14 + size + 20, 14 + (size - 46) // 2 - 6), st['name'], font=f, fill=(22, 14, 32, 255))
+    return shadowed(chip, 14, 120, 5)
+
+
+def compose_post_image(out_jpg, game, photo_path, question, ask, logo_path, sticker_path=None):
+    """Хүмүүс зургийн доод, дунд хэсэгт байдаг тул бөмбөлөг ДЭЭД талд, сүүл нь доош хүмүүс рүү заана.
+    Хэвтээ зургийг тасдахгүй: бүдгэрүүлсэн дэвсгэр дээр бүтнээр нь тавина."""
+    b = POST_BRAND[game]
+    src = Image.open(photo_path).convert('RGB')
+    if src.width / src.height > 0.9:
+        sc = max(POST_W / src.width, POST_H / src.height)
+        bg = src.resize((int(src.width * sc) + 1, int(src.height * sc) + 1), Image.BILINEAR)
+        bg = bg.crop(((bg.width - POST_W) // 2, (bg.height - POST_H) // 2, (bg.width - POST_W) // 2 + POST_W,
+                      (bg.height - POST_H) // 2 + POST_H)).filter(ImageFilter.GaussianBlur(28))
+        fg = src.resize((POST_W, int(src.height * POST_W / src.width)), Image.LANCZOS)
+        bg.paste(fg, (0, POST_H - fg.height - 40))
+        img = bg.convert('RGBA')
+    else:
+        sc = max(POST_W / src.width, POST_H / src.height)
+        im = src.resize((int(src.width * sc + 0.5), int(src.height * sc + 0.5)), Image.LANCZOS)
+        x, y = (im.width - POST_W) // 2, int((im.height - POST_H) * 0.75)
+        img = im.crop((x, y, x + POST_W, y + POST_H)).convert('RGBA')
+    bw, pad = 940, 50
+    q = text_layer(question, game, 900, bw - 2 * pad, 260, 70, 44, b['ink'], lh=1.14)
+    a = text_layer(ask, game, 700, bw - 2 * pad, 80, 36, 28, b['sub'])
+    uf = font(game, 36, 800)
+    probe = ImageDraw.Draw(Image.new('RGBA', (8, 8)))
+    url = STYLE[game]['url']
+    uw = int(probe.textlength(url, font=uf)) + 60
+    pill = rounded((uw, 70), 35, b['url_bg'] + (255,))
+    ImageDraw.Draw(pill).text((30, 13), url, font=uf, fill=b['url_ink'] + (255,))
+    bh = pad + q.height + 18 + a.height + 24 + pill.height + pad - 12
+    tail = 50
+    bub = Image.new('RGBA', (bw, bh + tail), (0, 0, 0, 0))
+    d = ImageDraw.Draw(bub)
+    d.rounded_rectangle((0, 0, bw - 1, bh - 1), 54, fill=b['bg'] + (255,))
+    d.polygon([(bw * 0.42, bh - 2), (bw * 0.5, bh + tail), (bw * 0.56, bh - 2)], fill=b['bg'] + (255,))
+    yy = pad
+    bub.alpha_composite(q, (pad, yy)); yy += q.height + 18
+    bub.alpha_composite(a, (pad, yy)); yy += a.height + 24
+    bub.alpha_composite(pill, ((bw - uw) // 2, yy))
+    bub = shadowed(bub, 22, 120, 8)
+    top = 150
+    img.alpha_composite(bub, ((POST_W - bub.width) // 2, top))
+    if sticker_path:
+        st = shadowed(cut_white(sticker_path, 200), 10, 90, 4)
+        img.alpha_composite(st, (POST_W - st.width - 10, top - 70))
+    img.alpha_composite(logo_chip(game, logo_path), (14, 8))
+    img.convert('RGB').save(out_jpg, 'JPEG', quality=88)
