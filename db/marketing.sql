@@ -153,12 +153,22 @@ begin
                      from (select distinct on (channel) * from mkt_metrics where post_id = p.id order by channel, day desc) m
                  ), '{}'::jsonb),
                  'n_comments', (select count(*) from mkt_comments c where c.post_id = p.id),
-                 'music', p.meta->>'music') as x
+                 'music', p.meta->>'music',
+                 'cta', p.meta->>'cta') as x
           from mkt_posts p
          order by p.scheduled_at desc
          limit 60) q), '[]'::jsonb),
     'themes', coalesce((select jsonb_agg(to_jsonb(t) order by t.weight desc, t.key) from mkt_themes t), '[]'::jsonb),
     'report', (select to_jsonb(r) from mkt_reports r order by id desc limit 1),
+    -- «Зорилго ба үр дүн» карт: сүүлийн 30 хоногт сошиал сувгаас тоглоомд орсон хүн (?s= / utm_source).
+    -- Meowfess = тоглоом эхлүүлсэн (helchih_plays start), Twofess = бүртгүүлсэн гишүүн (tf_members). Туршилтын мөр орохгүй.
+    'visits', jsonb_build_object(
+      'meowfess', coalesce((select jsonb_object_agg(coalesce(nullif(src, ''), 'unknown'), n) from (
+          select src, count(*) n from helchih_plays
+           where kind = 'start' and not is_test and created_at >= now() - interval '30 days' group by src) v), '{}'::jsonb),
+      'twofess', coalesce((select jsonb_object_agg(coalesce(nullif(src, ''), 'unknown'), n) from (
+          select m.src, count(*) n from tf_members m join tf_couples c on c.id = m.couple_id
+           where not c.is_test and m.created_at >= now() - interval '30 days' group by m.src) v), '{}'::jsonb)),
     'followers', coalesce((select jsonb_agg(jsonb_build_object('day', f.day, 'channel', f.channel, 'n', f.n) order by f.day)
                             from mkt_followers f where f.day >= current_date - 40), '[]'::jsonb),
     'comments', coalesce((

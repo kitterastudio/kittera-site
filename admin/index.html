@@ -119,6 +119,10 @@ select,textarea{font:inherit}
 .mk-sec>h2{margin:0;font-size:20px;font-weight:700}
 .mk-sec>.hint{margin:4px 0 0}
 .mk-top{display:grid;gap:16px;margin-top:6px}
+.goals h4{margin:16px 0 6px;font-size:14px;color:var(--mut);font-weight:600}
+.goal-c{margin:0 0 4px;padding-left:18px;font-size:15px;line-height:1.5}
+.goal-g{display:grid;gap:4px 20px}
+@media (min-width:760px){.goal-g{grid-template-columns:1fr 1fr}}
 .mk-top .panel{margin-top:0}
 @media (min-width:760px){.mk-top{grid-template-columns:1fr 1fr}}
 .chans{list-style:none;margin:0;padding:0;display:grid;gap:8px;font-size:15px}
@@ -1059,6 +1063,89 @@ select,textarea{font:inherit}
       '</div>';
   }
 
+  // ── Зорилго ба үр дүн (2026-12-10, CEO «зөвлөмжийг маркетинг хэсэгт») ──────────────────────
+  // Зорилго: пост бүр хүнийг тоглоом руу оруулах (mention, сэтгэгдэл, илгээлт). Бичвэр биш, тоогоор хэлнэ.
+  // Видео/зургийг Facebook + Instagram-ын тоогоор харьцуулна (зураг YouTube-д гардаггүй). 24 цаг болоогүй пост тоологдохгүй.
+  var GOAL_MIN = 3; // бүлэгт хэмжигдсэн пост 3-аас цөөн бол дүгнэлт гаргахгүй
+  var CTA_KIND = { mention: 'Mention хий', comment: 'Сэтгэгдэл бич', send: 'Хайртдаа илгээ' };
+  var SRC_NAME = { facebook: 'Facebook', instagram: 'Instagram', youtube: 'YouTube', tiktok: 'TikTok', messenger: 'Messenger',
+    share: 'Хуваалцсан холбоос', kittera: 'kittera.com', google: 'Google', direct: 'Шууд', other: 'Бусад', unknown: 'Тодорхойгүй' };
+  function ctaKind(t) {
+    t = String(t || '');
+    if (/mention/i.test(t)) return 'mention';
+    if (/илгээ/i.test(t)) return 'send';
+    if (/сэтгэгдэл/i.test(t)) return 'comment';
+    return '';
+  }
+  function goalStats(posts, now) {
+    var rows = [];
+    posts.forEach(function (p) {
+      if (p.status !== 'published' || !p.published_at || Date.parse(p.published_at) > now - 864e5) return;
+      var mt = p.metrics || {}, v = null, c = 0, sh = 0, any = false, ig = mt.instagram && mt.instagram.views !== null && mt.instagram.views !== undefined ? Number(mt.instagram.views) : null;
+      ['facebook', 'instagram'].forEach(function (ch) {
+        var x = mt[ch]; if (!x) return;
+        any = true;
+        if (x.views !== null && x.views !== undefined) v = (v || 0) + Number(x.views);
+        c += Number(x.comments || 0); sh += Number(x.shares || 0) + Number(x.saves || 0);
+      });
+      if (any) rows.push({ kind: p.card_kind === 'image' ? 'image' : 'video', cta: ctaKind(p.cta), views: v, ig: ig, comments: c, shares: sh });
+    });
+    function agg(list) {
+      var avg = function (a, k) { a = a.filter(function (r) { return r[k] !== null; }); return a.length ? a.reduce(function (s, r) { return s + r[k]; }, 0) / a.length : null; };
+      return { n: list.length, views: avg(list, 'views'), ig: avg(list, 'ig'), comments: avg(list, 'comments'), shares: avg(list, 'shares') };
+    }
+    var by = function (key, vals) { var o = {}; vals.forEach(function (k) { o[k] = agg(rows.filter(function (r) { return r[key] === k; })); }); return o; };
+    return { n: rows.length, kind: by('kind', ['video', 'image']), cta: by('cta', ['mention', 'comment', 'send']) };
+  }
+  function goalConclusions(g, visits) {
+    var out = [];
+    var v = g.kind.video, im = g.kind.image;
+    // Facebook зургийн үзэлтийг өгдөггүй тул видео, зургийг Instagram-ын үзэлтээр л харьцуулна.
+    if (v.n >= GOAL_MIN && im.n >= GOAL_MIN && v.ig && im.ig) {
+      var r = v.ig / im.ig;
+      if (r >= 1.5) out.push('Видео зургаас ' + r.toFixed(1) + ' дахин их үзэгдэж байна. Зургийн оронд видео нэмэх нь ашигтай.');
+      else if (r <= 1 / 1.5) out.push('Зураг видеоноос ' + (1 / r).toFixed(1) + ' дахин их үзэгдэж байна. Зургийг нэмэх нь ашигтай.');
+      else out.push('Видео, зураг ойролцоо үзэгдэж байна.');
+    }
+    var ok = Object.keys(g.cta).filter(function (k) { return g.cta[k].n >= GOAL_MIN; });
+    if (ok.length >= 2) {
+      var sc = function (k) { return g.cta[k].comments + g.cta[k].shares; };
+      ok.sort(function (a, b) { return sc(b) - sc(a); });
+      if (sc(ok[0]) > 0) out.push('«' + CTA_KIND[ok[0]] + '» гэсэн уриа хамгийн их сэтгэгдэл, хуваалцалт авч байна.');
+    }
+    var tot = {};
+    ['meowfess', 'twofess'].forEach(function (gm) { var o = (visits || {})[gm] || {}; Object.keys(o).forEach(function (k) { tot[k] = (tot[k] || 0) + Number(o[k]); }); });
+    var soc = ['facebook', 'instagram', 'youtube'].filter(function (k) { return tot[k]; }).sort(function (a, b) { return tot[b] - tot[a]; });
+    if (soc.length) out.push('Сошиалаас хамгийн олон хүн ' + { facebook: 'Facebook-ээс', instagram: 'Instagram-аас', youtube: 'YouTube-ээс' }[soc[0]] + ' тоглоомд орсон.');
+    return out;
+  }
+  function goalsHtml(m) {
+    var now = Date.parse(m.now), g = goalStats(m.posts || [], now), visits = m.visits || {};
+    var num = function (x) { return x === null || x === undefined ? '·' : fmt(Math.round(x)); };
+    var dec = function (x) { return x === null || x === undefined ? '·' : (Math.round(x * 10) / 10).toString(); };
+    var head = '<table><thead><tr><th></th><th class="n">Пост</th><th class="n">Үзэлт</th><th class="n">Сэтгэгдэл</th><th class="n">Хуваалцсан</th></tr></thead><tbody>';
+    var row = function (label, a) { return '<tr><td>' + label + '</td><td class="n">' + fmt(a.n) + '</td><td class="n">' + num(a.views) + '</td><td class="n">' + dec(a.comments) + '</td><td class="n">' + dec(a.shares) + '</td></tr>'; };
+    var kindT = head.replace('>Үзэлт<', '>Instagram үзэлт<') + row('Видео', Object.assign({}, g.kind.video, { views: g.kind.video.ig })) +
+      row('Зураг', Object.assign({}, g.kind.image, { views: g.kind.image.ig })) + '</tbody></table>';
+    var ctaT = head + Object.keys(CTA_KIND).map(function (k) { return row(CTA_KIND[k], g.cta[k]); }).join('') + '</tbody></table>';
+    var vis = ['meowfess', 'twofess'].map(function (gm) {
+      var o = visits[gm] || {}, ks = Object.keys(o).sort(function (a, b) { return o[b] - o[a]; });
+      var sum = ks.reduce(function (s, k) { return s + Number(o[k]); }, 0);
+      return '<li><b>' + GAME_NAME[gm] + '</b> · ' + (gm === 'twofess' ? 'бүртгүүлсэн ' : 'тоглосон ') + fmt(sum) +
+        (ks.length ? ': ' + ks.map(function (k) { return (SRC_NAME[k] || esc(k)) + ' ' + fmt(o[k]); }).join(', ') : '') + '</li>';
+    }).join('');
+    var concl = goalConclusions(g, visits);
+    var need = g.n < GOAL_MIN * 2;
+    return '<div class="panel goals"><h3>Зорилго ба үр дүн</h3>' +
+      '<p class="mode">Пост бүр хүнийг тоглоом руу оруулах ёстой: найзаа mention хийлгэх, сэтгэгдэл бичүүлэх, хайртдаа илгээлгэх.</p>' +
+      (concl.length ? '<ul class="goal-c">' + concl.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' : '') +
+      (need ? '<p class="hint">Дата цугларч байна: ' + g.n + ' пост хэмжигдсэн. Харьцуулахад бүлэг бүрт ' + GOAL_MIN + '+ пост хэрэгтэй, 1-2 долоо хоногт хүрнэ.</p>' : '') +
+      '<div class="goal-g"><div><h4>Видео ба зураг</h4>' + kindT + '</div><div><h4>Аль уриа ажиллаж байна</h4>' + ctaT + '</div></div>' +
+      '<h4>Тоглоомд орсон (30 хоног)</h4><ul class="chans">' + vis + '</ul>' +
+      '<p class="hint">Пост тус бүрийн дундаж, Facebook ба Instagram-ын тоо. Facebook зургийн үзэлтийг өгдөггүй тул видео, зургийг Instagram-аар харьцуулна. Нийтэлснээс 24 цаг болоогүй пост тоологдохгүй. Хуучин, уриагүй пост уриаар харьцуулахад орохгүй.</p>' +
+      '</div>';
+  }
+
   function mktHtml(m) {
     var now = Date.parse(m.now), labels = themeLabels(m), posts = m.posts || [];
     var upcoming = posts.filter(function (p) { return (p.status === 'draft' || p.status === 'approved') && Date.parse(p.scheduled_at) >= now - WINDOW; })
@@ -1067,6 +1154,7 @@ select,textarea{font:inherit}
     var old = posts.filter(function (p) { return upcoming.indexOf(p) < 0 && done.indexOf(p) < 0; });
     var r = m.report;
     return mkStatusHtml(m) + '<p class="mk-msg" id="mk-msg" role="alert"></p>' +
+      goalsHtml(m) +
       '<div class="panel"><h3>Долоо хоногийн тайлан</h3>' +
         (r ? '<p class="pm">' + esc(r.period_from) + '…' + esc(r.period_to) + '</p><p class="report">' + esc(r.summary) + '</p>'
           : '<p class="hint">Эхний тайлан нийтлэлүүд хандалт авсны дараа гарна.</p>') +
