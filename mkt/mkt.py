@@ -551,6 +551,49 @@ def cmd_polish():
             log('дахин угсрав', pid)
 
 
+TIP_CTA = 'Хайртдаа илгээгээд хамтдаа туршаарай'
+
+
+def tip_for_day(con, day):
+    """Twofess-ийн апп тэр өдөр харуулдаг зөвлөмж (index.html renderTips: dnum(өдөр) % тоо, live, n-ээр эрэмбэлсэн).
+    Сошиалын пост апп дээрх «Өнөөдрийн зөвлөмж»-тэй ИЖИЛ байна: постоос орсон хүн яг тэрийг апп дээрээ харна."""
+    try:
+        rows = con.execute('select n, topic, t, b from tf_tips where live order by n').fetchall()
+    except Exception as e:
+        log('зөвлөмж уншигдсангүй', e)
+        return None
+    if not rows:
+        return None
+    return rows[(day - dt.date(1970, 1, 1)).days % len(rows)]
+
+
+def draft_tip(con, g, t):
+    """Twofess-ийн өдрийн зургийн пост = хосын зөвлөмж (2026-12-10 CEO «өдөр бүр нэгийг»)."""
+    tip = tip_for_day(con, t.astimezone(UB).date())
+    if not tip:
+        return False
+    theme = g + ':tip'
+    con.execute("insert into mkt_themes (key, game, label, active) values (%s, %s, %s, false) on conflict (key) do nothing",
+                (theme, g, 'Twofess · Хосын зөвлөмж'))
+    caption = (f"💡 {tip['t']}\n\n{tip['b']}\n\n{TIP_CTA} 💜\n"
+               f"Twofess апп дээр өдөр бүр нэг шинэ зөвлөмж гардаг: {GAME_URL[g]}")
+    cover = compose_tip_post(t.astimezone(UB).strftime('%Y%m%d'), g, tip)  # зураг бүтэхгүй бол пост үүсэхгүй
+    pid = con.execute(
+        'insert into mkt_posts (theme, game, card, card_kind, hook, caption, cover, scheduled_at, meta) '
+        "values (%s,%s,%s,'image',%s,%s,%s,%s,%s) returning id",
+        (theme, g, tip['topic'], tip['t'], caption, cover, t,
+         json.dumps({'kind': 'image', 'tip': tip['n'], 'cta': TIP_CTA}))).fetchone()['id']
+    log('зөвлөмжийн ноорог', pid, tip['n'], t.astimezone(UB).strftime('%m-%d %H:%M'))
+    return True
+
+
+def compose_tip_post(day, game, tip):
+    from render import compose_tip_image
+    out = f'/media/images/tip-{day}.jpg'
+    compose_tip_image(out, game, tip['topic'], tip['t'], tip['b'], REEL_ART + IMG_LOGO[game], REEL_ART + REEL_STICKER[game][1], TIP_CTA)
+    return f'/media/images/tip-{day}.jpg?v={int(time.time())}'
+
+
 def draft_images(con, st, now):
     """Ирэх 3 өдрийн IMG_HOUR цагт зургийн пост (хоосон байвал)."""
     try:
@@ -569,6 +612,12 @@ def draft_images(con, st, now):
             if con.execute("select 1 from mkt_posts where scheduled_at = %s and game = %s and status <> 'rejected'",
                            (t, g)).fetchone():
                 continue
+            if g == 'twofess':  # Twofess: өдрийн зураг = хосын зөвлөмж; зөвлөмж уншигдахгүй бол ердийн зураг
+                try:
+                    if draft_tip(con, g, t):
+                        continue
+                except Exception as e:
+                    log('зөвлөмжийн пост бүтсэнгүй', e)
             used = {r['f'] for r in con.execute("select meta->>'image' f from mkt_posts where meta->>'kind' = 'image'").fetchall()}
             it = pick_image(items, used, [g])
             if not it:
@@ -766,7 +815,8 @@ def cmd_recta():
     con = db()
     src = load_sources(con)
     rule = WRITER_SYSTEM.split('- cta:')[1].split('- caption:')[0]
-    for p in con.execute("select * from mkt_posts where status in ('draft','approved') order by scheduled_at").fetchall():
+    for p in con.execute("select * from mkt_posts where status in ('draft','approved') and not (meta ? 'tip') "
+                         "order by scheduled_at").fetchall():  # зөвлөмжийн пост тогтмол уриатай
         img = p['card_kind'] == 'image'
         ctx = (f"Зураг: {p['card']}\nЗураг дээрх асуулт: {p['hook']}" if img
                else f"Видеоны эхэнд гарах hook: {p['hook']}\nВидеон дээрх карт: «{p['card']}»")
@@ -790,7 +840,7 @@ def cmd_recta():
 def cmd_reimage():
     """python mkt.py reimage — нийтлэгдээгүй зургийн постуудын зургийг лого, асуулттай загвараар дахин хийнэ."""
     con = db()
-    for p in con.execute("select * from mkt_posts where card_kind = 'image' and status in ('draft','approved')").fetchall():
+    for p in con.execute("select * from mkt_posts where card_kind = 'image' and status in ('draft','approved') and meta ? 'image'").fetchall():
         con.execute('update mkt_posts set cover = %s where id = %s',
                     (compose_image_post(p['id'], p['game'], p['meta']['image'], p['hook'], p['meta'].get('cta')), p['id']))
         log('зураг шинэчлэв', p['id'])

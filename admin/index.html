@@ -1160,7 +1160,7 @@ select,textarea{font:inherit}
           : '<p class="hint">Эхний тайлан нийтлэлүүд хандалт авсны дараа гарна.</p>') +
       '</div>' +
       '<div class="two">' + themesHtml(m) + commentsHtml(m) + '</div>' +
-      '<section class="mk-sec"><h2>Удахгүй нийтлэгдэх (' + upcoming.length + ')</h2><p class="hint">Апп бүрд өдөр бүр 10:00 зураг, 13:00 ба 20:00 видео. Сервер өглөө бүр дараагийн 3 өдрийнхийг бэлдэж, цаг нь болмогц өөрөө баталж нийтэлнэ. Гаргахгүй бол «Татгалзах» дар. Бичвэрийг засаж болно, видеон дээрх бичвэр өөрчлөгдөхгүй.</p>' +
+      '<section class="mk-sec"><h2>Удахгүй нийтлэгдэх (' + upcoming.length + ')</h2><p class="hint">Апп бүрд өдөр бүр 10:00 зураг (Twofess-т хосын зөвлөмж, апп дээрх «Өнөөдрийн зөвлөмж»-тэй ижил), 13:00 ба 20:00 видео. Сервер өглөө бүр дараагийн 3 өдрийнхийг бэлдэж, цаг нь болмогц өөрөө баталж нийтэлнэ. Гаргахгүй бол «Татгалзах» дар. Бичвэрийг засаж болно, видеон дээрх бичвэр өөрчлөгдөхгүй.</p>' +
         (upcoming.map(function (p, i) {
           var day = ubIso(Date.parse(p.scheduled_at)).slice(0, 10), prev = i ? ubIso(Date.parse(upcoming[i - 1].scheduled_at)).slice(0, 10) : '';
           return (day !== prev ? '<h3 class="mk-day">' + esc(day.slice(5)) + (day === ubIso(now).slice(0, 10) ? ' · өнөөдөр' : '') + '</h3>' : '') + postHtml(p, labels, now);

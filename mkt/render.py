@@ -578,3 +578,45 @@ def compose_post_image(out_jpg, game, photo_path, question, ask, logo_path, stic
         img.alpha_composite(st, (POST_W - st.width - 4, top - st.height + 66))  # бөмбөлгийн булан дээр, бичвэрээс дээгүүр
     img.alpha_composite(logo_chip(game, logo_path), (14, 8))
     img.convert('RGB').save(out_jpg, 'JPEG', quality=88)
+
+
+def compose_tip_image(out_jpg, game, topic, title, body, logo_path, sticker_path, cta='Хайртдаа илгээгээд хамтдаа туршаарай'):
+    """Хосын зөвлөмжийн пост (2026-12-10): брэндийн дэвсгэр, «Өнөөдрийн зөвлөмж · сэдэв», том гарчиг,
+    цагаан картан дээр зөвлөмж, доор нь тэврэлдсэн муурнууд ба сайтын хаяг. Хадгалж, хайртдаа илгээхэд зориулсан."""
+    b = POST_BRAND[game]
+    img = Image.new('RGBA', (POST_W, POST_H), b['bg'] + (255,))
+    conf = Image.new('RGBA', (POST_W, POST_H), (0, 0, 0, 0))
+    _confetti(conf, 0, POST_H, hash(title) & 0xffff)
+    side = Image.new('L', (POST_W, POST_H), 255)
+    ImageDraw.Draw(side).rectangle((70, 150, POST_W - 70, POST_H), fill=0)  # цэг зөвхөн захад: бичвэртэй давхцахгүй
+    conf.putalpha(Image.composite(conf.getchannel('A'), Image.new('L', conf.size, 0), side))
+    img.alpha_composite(conf)
+    img.alpha_composite(logo_chip(game, logo_path), (14, 8))
+    y = 190
+    tg = text_layer('ӨНӨӨДРИЙН ЗӨВЛӨМЖ · ' + topic.upper(), game, 800, 940, 50, 34, 26, b['sub'])
+    img.alpha_composite(tg, ((POST_W - tg.width) // 2, y)); y += tg.height + 18
+    tt = text_layer(title, game, 900, 940, 230, 84, 52, b['ink'], lh=1.12)
+    img.alpha_composite(tt, ((POST_W - tt.width) // 2, y)); y += tt.height + 40
+    # Цагаан карт: зөвлөмжийн бие. Доод талд муур, сайтын хаяг багтах зай үлдээнэ.
+    cw, pad = 960, 56
+    maxh = POST_H - y - 270 - 2 * pad
+    bd = text_layer(body, game, 600, cw - 2 * pad, maxh, 46, 30, (34, 26, 48), lh=1.38)
+    card = rounded((cw, bd.height + 2 * pad), 48, (255, 255, 255, 255))
+    card.alpha_composite(bd, (pad, pad))
+    img.alpha_composite(shadowed(card, 22, 110, 8), ((POST_W - cw) // 2 - 44, y - 44))
+    y += card.height + 30
+    ct = text_layer(cta, game, 800, 940, 60, 42, 30, b['ink'])
+    ctop = y + max(0, (POST_H - 230 - y - ct.height) // 2)
+    img.alpha_composite(ct, ((POST_W - ct.width) // 2, ctop))
+    st = shadowed(cut_white(sticker_path, 200), 10, 90, 4)
+    uf = font(game, 38, 800)
+    url = STYLE[game]['url']
+    probe = ImageDraw.Draw(Image.new('RGBA', (8, 8)))
+    uw = int(probe.textlength(url, font=uf)) + 64
+    pill = rounded((uw, 76), 38, b['url_bg'] + (255,))
+    ImageDraw.Draw(pill).text((32, 14), url, font=uf, fill=b['url_ink'] + (255,))
+    pill = shadowed(pill, 12, 100, 4)
+    by = POST_H - 60 - pill.height
+    img.alpha_composite(st, (60, POST_H - st.height - 20))
+    img.alpha_composite(pill, (POST_W - pill.width - 50, by))
+    img.convert('RGB').save(out_jpg, 'JPEG', quality=88)
