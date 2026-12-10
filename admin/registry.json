@@ -37,6 +37,14 @@
         "logo": "kittera",
         "status": "try",
         "store": "Mac: kittera-site/brand/zar-2026-12-09/kittera/ (репод ороогүй; Dreamina Unlimited, 0 кредит)"
+      },
+      {
+        "name": "Cinematic Reels бичлэг (Dreamina Seedance 2.5, 2026-12-09/10): K1 студийн танилцуулга 15 с, K2 «Сайн уу» Kittera муур 30 с; 9:16, 1080P, дуутай, бичвэргүй (бичвэрийг монтажад нэмнэ)",
+        "file": "K1-kittera-studi.mp4, K2-sain-uu.mp4",
+        "brand": "kittera",
+        "logo": "kittera",
+        "status": "try",
+        "store": "Mac: kittera-site/brand/zar-2026-12-09/video/ (репод ороогүй; зохиол prompt/ хавтсанд; Dreamina Unlimited, 0 кредит)"
       }
     ]
   },
@@ -121,6 +129,22 @@
           "logo": "meowfess",
           "status": "try",
           "store": "Mac: kittera-site/brand/zar-2026-12-09/meowfess/ (репод ороогүй; Dreamina Unlimited, 0 кредит)"
+        },
+        {
+          "name": "Cinematic Reels бичлэг (Dreamina Seedance 2.5, 2026-12-10): M1 «Нууц ил», M2 «Гэрт», M3 «Хэн нь вэ»; тус бүр 30 с, 9:16, 1080P, дуутай, бичвэргүй (15 с болгож тайрч болно)",
+          "file": "M1-nuuts-il.mp4, M2-gert.mp4, M3-hen-ni-ve.mp4",
+          "brand": "meowfess",
+          "logo": "meowfess",
+          "status": "try",
+          "store": "Mac: kittera-site/brand/zar-2026-12-09/video/ (репод ороогүй; зохиол prompt/ хавтсанд; Dreamina Unlimited, 0 кредит)"
+        },
+        {
+          "name": "Маркетингийн зургийн сан (Dreamina Seedream 5.5, 2026-12-10-аас): 300 зураг, 5 ангилал: хамт олон, найзууд, хариу үйлдэл, Stories дэвсгэр, үдэшлэгийн муур; хаана ашиглахыг маркетингийн төлөвлөгөөний doc-д",
+          "file": "mf-<ангилал>-<дугаар>-<1…4>.png",
+          "brand": "meowfess",
+          "logo": "meowfess",
+          "status": "try",
+          "store": "Mac: kittera-site/brand/zurgiin-san/meowfess/<ангилал>/ (репод ороогүй; Dreamina Unlimited, 0 кредит)"
         }
       ]
     },
@@ -211,6 +235,22 @@
           "logo": "twofess",
           "status": "try",
           "store": "Mac: kittera-site/brand/zar-2026-12-09/twofess/ (репод ороогүй; Dreamina Unlimited, 0 кредит)"
+        },
+        {
+          "name": "Cinematic Reels бичлэг (Dreamina Seedance 2.5, 2026-12-09/10): T1 «Хол зай» 30 с, T2 «Өглөөний асуулт» 30 с, T3 «Өвлийн алхаа» 15 с; 9:16, 1080P, дуутай, бичвэргүй",
+          "file": "T1-hol-zai.mp4, T2-ogloonii-asuult.mp4, T3-uvliin-alhaa.mp4",
+          "brand": "twofess",
+          "logo": "twofess",
+          "status": "try",
+          "store": "Mac: kittera-site/brand/zar-2026-12-09/video/ (репод ороогүй; зохиол prompt/ хавтсанд; Dreamina Unlimited, 0 кредит)"
+        },
+        {
+          "name": "Маркетингийн зургийн сан (Dreamina Seedream 5.5, 2026-12-10-аас): 700 зураг, 6 ангилал: өдрийн асуулт, Stories дэвсгэр, Номин ба Билгүүний 5 түүхийн карусел, баяр ба улирал, хос муурын стикер, сайт ба аппын баннер; хаана ашиглахыг маркетингийн төлөвлөгөөний doc-д",
+          "file": "tw-<ангилал>-<дугаар>-<1…4>.png",
+          "brand": "twofess",
+          "logo": "twofess",
+          "status": "try",
+          "store": "Mac: kittera-site/brand/zurgiin-san/twofess/<ангилал>/ (репод ороогүй; Dreamina Unlimited, 0 кредит)"
         },
         {
           "name": "Хайрын хэлний 5 зураг (Dreamina, 2026-12-10): урмын үг, хамт цай, бэлэг, хоол авчрах, тэврэлт; аппын дүн, хуваалцах картад эможиний оронд",
