@@ -43,7 +43,7 @@ GRAPH = f'https://graph.facebook.com/{GRAPH_VER}'
 # зураг IMG_HOUR цагт (УБ), тоглоомыг ээлжлэн. Зураг = сервер /media/images/<файл> (гар, хурууг шалгаж сонгосон, 4:5).
 # Facebook, Instagram-д л гарна (YouTube зураг авдаггүй). Нэг зургийг нэг л удаа нийтэлнэ.
 IMAGES_LIST = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'images.json')
-IMG_HOUR = int(os.environ.get('MKT_IMG_HOUR', '13'))
+IMG_HOUR = int(os.environ.get('MKT_IMG_HOUR', '10'))  # видео 13:00, 20:00 (per_day 2), зураг 10:00
 IMG_CHANNELS = ('facebook', 'instagram')
 
 # Видеоны зурагтай загвар (render.PhotoReel, 2026-12-09 CEO). Файлууд сервер /media/mkt-art/ (эх: brand/zar-2026-12-09,
@@ -584,8 +584,11 @@ def cmd_draft():
         themes = [(r['key'], float(r['weight']) * season_boost(r['key'], t.astimezone(UB).date())) for r in con.execute(
             'select key, weight from mkt_themes where active and game = any(%s)', (list(src),)).fetchall()
             if r['key'].split(':')[1] in src.get(r['key'].split(':')[0], {})]
-        last = con.execute('select theme from mkt_posts order by scheduled_at desc limit 1').fetchone()
-        th = pick_theme(themes, last['theme'] if last else None)
+        last = con.execute("select theme, game from mkt_posts where card_kind <> 'image' and scheduled_at < %s "
+                           "order by scheduled_at desc limit 1", (t,)).fetchone()
+        # Видео тоглоом ээлжилнэ (2026-12-10 CEO): Twofess олон хоног алга болохгүй.
+        other = [x for x in themes if last and x[0].split(':')[0] != last['game']]
+        th = pick_theme(other or themes, last['theme'] if last else None)
         if not th:
             log('сэдэв алга')
             return
