@@ -71,7 +71,6 @@
         "device",
         "start_end",
         "src",
-        "lock_unlock",
         "group"
       ],
       "social": [
@@ -146,7 +145,10 @@
           "status": "try",
           "store": "Mac: kittera-site/brand/zurgiin-san/meowfess/<ангилал>/ (репод ороогүй; Dreamina Unlimited, 0 кредит)"
         }
-      ]
+      ],
+      "metrics_na": {
+        "lock_unlock": "Түгжээ түр унтраалттай (2026-12-10, CEO): төлбөр байхгүй тул бүх багц үнэгүй"
+      }
     },
     {
       "key": "twofess",
