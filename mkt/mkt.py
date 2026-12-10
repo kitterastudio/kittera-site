@@ -52,11 +52,11 @@ IMG_LOGO = {'meowfess': 'm-logo.png', 'twofess': 't-logo.png'}
 IMG_PANEL = {'meowfess-07-gaihsan-4.jpg'}
 
 
-def compose_image_post(pid, game, file, hook):
+def compose_image_post(pid, game, file, hook, cta=None):
     """Зурган дээр апп-ын лого, асуулт (hook), mention уриа, сайтын хаяг тавьж /media/images/post-<id>.jpg болгоно."""
     from render import compose_post_image
     out = f'{MEDIA}/images/post-{pid}.jpg'
-    compose_post_image(out, game, IMG_SRC + file, hook, IMG_ASK[game], REEL_ART + IMG_LOGO[game],
+    compose_post_image(out, game, IMG_SRC + file, hook, cta or IMG_ASK[game], REEL_ART + IMG_LOGO[game],
                        REEL_ART + REEL_STICKER[game][0], panel=True if file in IMG_PANEL else None)
     return f'/media/images/post-{pid}.jpg?v={int(time.time())}'
 
@@ -83,14 +83,14 @@ REEL_ASK = {'w': 'Тэр найзаа mention хий', 'n': 'Ийм найзаа
 REEL_ASK_TWOFESS = 'Найз охин, залуугаа mention хийгээрэй'
 
 
-def reel_photo(game, deck, kind, pid):
+def reel_photo(game, deck, kind, pid, cta=None):
     """Постын видеоны зураг, стикер, уриа (цэвэр функц). Зураггүй тоглоом бол None (хуучин загвар)."""
     pools = REEL_BG.get(game)
     if not pools:
         return None
     pool = pools.get(deck) or pools['*']
     st, st_end = REEL_STICKER[game]
-    ask = REEL_ASK_TWOFESS if game == 'twofess' else REEL_ASK.get(kind, REEL_ASK['q'])
+    ask = cta or (REEL_ASK_TWOFESS if game == 'twofess' else REEL_ASK.get(kind, REEL_ASK['q']))
     return {'bg': REEL_ART + pool[pid % len(pool)] + '.jpg', 'sticker': REEL_ART + st,
             'sticker_end': REEL_ART + st_end, 'ask': ask, 'reveal': game == 'twofess'}
 
@@ -269,10 +269,11 @@ COPY_SCHEMA = {
     'type': 'object',
     'properties': {
         'hook': {'type': 'string'},
+        'cta': {'type': 'string'},
         'caption': {'type': 'string'},
         'hashtags': {'type': 'array', 'items': {'type': 'string'}},
     },
-    'required': ['hook', 'caption', 'hashtags'],
+    'required': ['hook', 'cta', 'caption', 'hashtags'],
     'additionalProperties': False,
 }
 
@@ -319,21 +320,35 @@ WRITER_SYSTEM = """Чи Kittera тоглоомын студийн сошиал �
 - «хуучин хайрт» биш «EX» (EX-тэйгээ, EX-ээ).
 - Асуултын хариуг бичихгүй, тоглоомын дүрмийг урт тайлбарлахгүй. Байхгүй боломж, үнэ, хямдрал зохиохгүй. AI гэж дурдахгүй.
 - hook: видеоны эхний 2 секундэд том үсгээр гарна. 7-оос цөөн үг, үзэгчид өөрт нь шууд хандсан асуулт эсвэл сорил («Чи юу гэж хариулах вэ?», «Найзууд чинь чамайг сонгох уу?» гэх мэт). Emoji, hashtag, хашилтгүй.
-- caption: эхний өгүүлбэр нь үзэгчийг сэтгэгдэлд хариултаа бичих эсвэл найзаа тэмдэглэхийг урина (ижил хэллэгийг давтахгүй). Дараа нь 1–2 богино өгүүлбэр, сайтын хаягийг нэг удаа бичээд үнэгүй, бүртгэлгүй гэдгийг хэл. Хамгийн ихдээ 1 emoji. Hashtag caption-д бичихгүй.
+- cta: видео, зураг дээр том гарах уриа, 6-аас цөөн үг, цэг, emoji-гүй. Гурван үйлдлийн НЭГИЙГ асуултын утгаар сонго:
+  · mention: асуулт тодорхой хүн рүү заадаг бол («хэн нь вэ», «ийм найз», «хамгийн … хүн»). Жишээ: «Тэр найзаа mention хийгээрэй».
+  · сэтгэгдэл: хүн бүр өөрийн хариулттай нээлттэй асуулт бол. Жишээ: «Хариултаа сэтгэгдэлд бичээрэй».
+  · илгээх: асуултыг өөр хүнээс асуух ёстой бол (хайрт, найз, ээжээсээ асуух). Жишээ: «Хайртдаа илгээгээд асуугаарай», «Найздаа илгээгээд хариуг нь хар».
+  Асуулттай логикоор уялдсан байна: «Чи … уу?» гэж үзэгчээс өөрөөс нь асуусан бол найзаа mention хийлгэхгүй. Сүүлийн постуудын уриаг давтахгүй, гурван үйлдлийг ээлжлэн хэрэглэ.
+- caption: эхний өгүүлбэр нь cta-тай ИЖИЛ үйлдлийг өөр үгээр урина (ижил хэллэгийг давтахгүй). Дараа нь 1–2 богино өгүүлбэр, сайтын хаягийг нэг удаа бичээд үнэгүй, бүртгэлгүй гэдгийг хэл. Хамгийн ихдээ 1 emoji. Hashtag caption-д бичихгүй.
 - hashtags: 3–5, жижиг үсгээр.
 Зөвхөн JSON буцаа: {"hook": "...", "caption": "...", "hashtags": ["#...", "..."]}"""
 
 
-def write_copy(game, audience, kind_name, question, recent_hooks):
+def clean_cta(s):
+    """Уриа: цэг, emoji, хашилтгүй, 45 тэмдэгтээс богино; хоосон эсвэл илт алдаатай бол '' (тогтмол уриа орно)."""
+    s = re.sub(r'[\U0001F300-\U0001FAFF\u2600-\u27BF«»"“”]', '', clean_text(s or '', 60)).strip().rstrip('.!').strip()
+    if not s or len(s) > 45 or copy_problems(s, ''):
+        return ''
+    return s
+
+
+def write_copy(game, audience, kind_name, question, recent_hooks, recent_ctas=()):
     user = (f"Тоглоом: {GAME_ABOUT[game]}\nСайт: {GAME_URL[game]}\nЭнэ постын үзэгчид: {audience}\n"
             f"Картын төрөл: {kind_name}\nВидеон дээр гарах карт: «{question}»\n"
-            f"Сүүлийн hook-ууд (давтахгүй): {'; '.join(recent_hooks[:10]) or 'алга'}")
+            f"Сүүлийн hook-ууд (давтахгүй): {'; '.join(recent_hooks[:10]) or 'алга'}\n"
+            f"Сүүлийн уриа (давтахгүй): {'; '.join(recent_ctas[:6]) or 'алга'}")
     data = claude(SONNET, WRITER_SYSTEM, user, COPY_SCHEMA)
     data, edited = polish_copy(game, f'Видеон дээр гарах карт: «{question}»\nЭнэ постын үзэгчид: {audience}', data)
     hook = clean_text(data.get('hook', ''), 70)
     if len(hook) < 4:
         hook = DEFAULT_HOOK[game]
-    return hook, build_caption(game, data.get('caption', ''), data.get('hashtags', [])), edited
+    return hook, build_caption(game, data.get('caption', ''), data.get('hashtags', [])), edited, clean_cta(data.get('cta'))
 
 
 def fallback_copy(game, audience):
@@ -392,17 +407,18 @@ def pick_image(items, used, games, last_game=None):
 
 IMAGE_WRITER = """Зураг дээр юу байгааг тайлбарласан бичвэр өгнө. Түүнд тохирох сошиал постын бичвэр бич.
 - hook: зураг дээр ТОМ гарах асуулт, 7-оос цөөн үг, үзэгчид шууд хандсан асуулт (асуултын тэмдэгтэй).
-- caption: эхний өгүүлбэр нь зурган дээрх мөчийг үзэгчдийн өөрийн амьдралтай холбосон асуулт эсвэл «найзаа тэмдэглэ» гэсэн урилга.
+- caption: эхний өгүүлбэр нь зурган дээрх мөчийг үзэгчдийн амьдралтай холбож, cta-тай ИЖИЛ үйлдлийг өөр үгээр урина.
   Дараа нь 1-2 богино өгүүлбэр, сайтын хаягийг нэг удаа бичээд үнэгүй, бүртгэлгүй гэдгийг хэл. Хамгийн ихдээ 1 emoji.
 - hashtags: 3-5, жижиг үсгээр."""
 
 
-def write_image_copy(game, scene, recent_hooks):
+def write_image_copy(game, scene, recent_hooks, recent_ctas=()):
     data = claude(SONNET, WRITER_SYSTEM + '\n\n' + IMAGE_WRITER, f"Тоглоом: {game} ({GAME_ABOUT[game]})\nСайт: {GAME_URL[game]}\n"
-                  f"Зураг: {scene}\nСүүлийн hook-ууд (давтахгүй): {'; '.join(recent_hooks[:10]) or 'алга'}", COPY_SCHEMA)
+                  f"Зураг: {scene}\nСүүлийн hook-ууд (давтахгүй): {'; '.join(recent_hooks[:10]) or 'алга'}\n"
+                  f"Сүүлийн уриа (давтахгүй): {'; '.join(recent_ctas[:6]) or 'алга'}", COPY_SCHEMA)
     data, edited = polish_copy(game, f'Зураг: {scene}', data)
     hook = clean_text(data.get('hook', ''), 70) or DEFAULT_HOOK[game]
-    return hook, build_caption(game, data.get('caption', ''), data.get('hashtags', [])), edited
+    return hook, build_caption(game, data.get('caption', ''), data.get('hashtags', [])), edited, clean_cta(data.get('cta'))
 
 
 # ─────────────────────────── редактор, бичвэрийн шалгалт ───────────────────────────
@@ -414,11 +430,12 @@ EDIT_SCHEMA = {
     'type': 'object',
     'properties': {
         'hook': {'type': 'string'},
+        'cta': {'type': 'string'},
         'caption': {'type': 'string'},
         'hashtags': {'type': 'array', 'items': {'type': 'string'}},
         'changes': {'type': 'array', 'items': {'type': 'string'}},
     },
-    'required': ['hook', 'caption', 'hashtags', 'changes'],
+    'required': ['hook', 'cta', 'caption', 'hashtags', 'changes'],
     'additionalProperties': False,
 }
 
@@ -429,6 +446,9 @@ EDITOR_SYSTEM = """Чи монгол хэлний туршлагатай ред�
 - Монгол хүн найздаа утсаар ярихдаа хэлэхгүй өгүүлбэр: англиас орчуулсан мэт бүтэц, номын хэллэг, утгагүй эсвэл бүрхэг өгүүлбэр.
 - Буруу нөхцөл, давхар эзэмшил («Хайртаа чинь» биш «Хайрт чинь»), дутуу үг, давхардсан үг, зөв бичгийн алдаа.
 - Hook нь картын асуулттай (эсвэл зурагтай) утгаар холбогдож, үзэгчид шууд хандсан асуулт эсвэл сорил байна.
+- cta (видео, зураг дээр гарах уриа): асуулттай логикоор уялдсан эсэхийг шалга. Үзэгчээс өөрөөс нь асуусан бол «найзаа mention хий» биш
+  «Хариултаа сэтгэгдэлд бичээрэй» эсвэл «… илгээгээд асуугаарай». Асуулт хүн рүү заадаг бол mention. 6-аас цөөн үг, цэггүй, байгалийн ярианы хэлээр.
+  Жишээ: «Найздаа илгээгээд асуу хариулт» → «Найздаа илгээгээд асуугаарай»; «Сэтгэгдэлдээ хариулт бич» → «Хариултаа сэтгэгдэлд бичээрэй».
 - Hashtag: нэг бүр нь зөвхөн кирилл эсвэл зөвхөн латин үсэгтэй, утгатай, зайгүй үг. Утгагүй эсвэл үсэг холилдсоныг засах эсвэл хасах.
 
 Юуг хадгалах:
@@ -452,14 +472,16 @@ changes: юуг яагаад зассан тухай богино жагсаал
 def polish_copy(game, context, data):
     """Бичигчийн гаргасныг редактор уншиж засна. Буцаах: (hook/caption/hashtags, засагдсан эсэх).
     Редактор унавал бичигчийнх хэвээр: нийтлэхийн өмнөх copy_problems хамгаална."""
-    src = {'hook': data.get('hook', ''), 'caption': data.get('caption', ''), 'hashtags': list(data.get('hashtags') or [])}
+    src = {'hook': data.get('hook', ''), 'cta': data.get('cta', ''), 'caption': data.get('caption', ''),
+           'hashtags': list(data.get('hashtags') or [])}
     try:
         out = claude(EDITOR, EDITOR_SYSTEM, f'Тоглоом: {GAME_ABOUT[game]}\n{context}\n\nБичвэр:\n'
                      + json.dumps(src, ensure_ascii=False), EDIT_SCHEMA, effort='medium')
     except Exception as e:
         log('редактор ажилласангүй, бичигчийнх хэвээр:', e)
         return src, False
-    new = {'hook': (out.get('hook') or '').strip() or src['hook'], 'caption': (out.get('caption') or '').strip() or src['caption'],
+    new = {'hook': (out.get('hook') or '').strip() or src['hook'], 'cta': (out.get('cta') or '').strip() or src['cta'],
+           'caption': (out.get('caption') or '').strip() or src['caption'],
            'hashtags': out.get('hashtags') or src['hashtags']}
     if out.get('changes'):
         log('редактор зассан:', '; '.join(out['changes'])[:400])
@@ -557,17 +579,18 @@ def draft_images(con, st, now):
                         (theme, it['game'], it['game'].capitalize() + ' · Зураг'))
             recent = [r['hook'] for r in con.execute('select hook from mkt_posts order by id desc limit 10').fetchall()]
             try:
-                hook, caption, _ = write_image_copy(it['game'], it['scene'], recent)
+                hook, caption, _, cta = write_image_copy(it['game'], it['scene'], recent, recent_ctas(con))
             except Exception as e:
                 log('зургийн бичвэр бичигдсэнгүй, бэлэн загвар:', e)
                 hook, caption = fallback_copy(it['game'], '')
+                cta = ''
             pid = con.execute(
                 'insert into mkt_posts (theme, game, card, card_kind, hook, caption, cover, scheduled_at, meta) '
                 "values (%s,%s,%s,'image',%s,%s,%s,%s,%s) returning id",
                 (theme, it['game'], it['scene'], hook, caption, '/media/images/' + it['file'], t,
-                 json.dumps({'kind': 'image', 'image': it['file']}))).fetchone()['id']
+                 json.dumps({'kind': 'image', 'image': it['file'], 'cta': cta or None}))).fetchone()['id']
             try:
-                con.execute('update mkt_posts set cover = %s where id = %s', (compose_image_post(pid, it['game'], it['file'], hook), pid))
+                con.execute('update mkt_posts set cover = %s where id = %s', (compose_image_post(pid, it['game'], it['file'], hook, cta), pid))
             except Exception as e:  # логотой зураг бүтэхгүй бол цэвэр зургаар нь нийтэлнэ
                 log('зургийн загвар бүтсэнгүй', pid, e)
             log('зургийн ноорог', pid, it['file'], t.astimezone(UB).strftime('%m-%d %H:%M'))
@@ -620,19 +643,19 @@ def cmd_draft():
         audience = deck['note'] or deck['name']
         recent = [r['hook'] for r in con.execute('select hook from mkt_posts order by id desc limit 10').fetchall()]
         try:
-            hook, caption, edited = write_copy(game, audience, kind_name, question, recent)
+            hook, caption, edited, cta = write_copy(game, audience, kind_name, question, recent, recent_ctas(con))
             via = 'claude+edit' if edited else 'claude'
         except Exception as e:
             log('бичвэр бичигдсэнгүй, бэлэн загвар:', e)
             hook, caption = fallback_copy(game, audience)
-            via = 'fallback'
+            via, cta = 'fallback', ''
         row = con.execute(
             'insert into mkt_posts (theme, game, card, card_kind, hook, caption, scheduled_at, meta) '
             'values (%s,%s,%s,%s,%s,%s,%s,%s) returning id',
-            (th, game, question, kind, hook, caption, t, json.dumps({'copy': via, 'deck': dk}))).fetchone()
+            (th, game, question, kind, hook, caption, t, json.dumps({'copy': via, 'deck': dk, 'cta': cta or None}))).fetchone()
         pid = row['id']
         try:
-            render_post(con, src, {'id': pid, 'theme': th, 'game': game, 'hook': hook, 'card': question})
+            render_post(con, src, {'id': pid, 'theme': th, 'game': game, 'hook': hook, 'card': question, 'cta': cta})
         except Exception as e:
             con.execute("update mkt_posts set status = 'failed', error = %s where id = %s", (f'видео: {e}'[:400], pid))
             log('видео угсрагдсангүй', pid, e)
@@ -701,7 +724,7 @@ def render_post(con, src, p):
     os.makedirs(f'{MEDIA}/reels', exist_ok=True)
     render_reel(f"{MEDIA}/reels/{p['id']}.mp4", f"{MEDIA}/reels/{p['id']}.jpg", p['game'], deck['color'], label,
                 p['hook'], p['card'], DECK_CTA.get(dk) if p['game'] == 'meowfess' else None, music,
-                photo=reel_photo(p['game'], dk, kind, p['id']))
+                photo=reel_photo(p['game'], dk, kind, p['id'], p.get('cta') or (p.get('meta') or {}).get('cta')))
     v = int(time.time())  # ?v= = дахин угсарсны дараа хөтөч хуучин видеог кэшээс харуулахгүй
     meta = {'music': f"{track['name']} · {track['artist']}" if music else None,
             'music_id': track['id'] if music else None}
@@ -730,12 +753,46 @@ def cmd_music_fetch():
         log('ая татав', path)
 
 
+def recent_ctas(con):
+    return [r['c'] for r in con.execute("select meta->>'cta' c from mkt_posts where meta->>'cta' is not null "
+                                        "order by id desc limit 6").fetchall()]
+
+
+CTA_ONLY_SCHEMA = {'type': 'object', 'properties': {'cta': {'type': 'string'}}, 'required': ['cta'], 'additionalProperties': False}
+
+
+def cmd_recta():
+    """python mkt.py recta — нийтлэгдээгүй постуудад асуулттай уялдсан уриа бичээд видео, зургийг дахин угсарна."""
+    con = db()
+    src = load_sources(con)
+    rule = WRITER_SYSTEM.split('- cta:')[1].split('- caption:')[0]
+    for p in con.execute("select * from mkt_posts where status in ('draft','approved') order by scheduled_at").fetchall():
+        img = p['card_kind'] == 'image'
+        ctx = (f"Зураг: {p['card']}\nЗураг дээрх асуулт: {p['hook']}" if img
+               else f"Видеоны эхэнд гарах hook: {p['hook']}\nВидеон дээрх карт: «{p['card']}»")
+        out = claude(EDITOR, 'Сошиал постын видео, зураг дээр гарах уриаг (cta) бич. Дүрэм:\n- cta:' + rule +
+                     'Зөвхөн JSON: {"cta": "..."}', f"Тоглоом: {GAME_ABOUT[p['game']]}\n{ctx}\n"
+                     f"Сүүлийн уриа (давтахгүй): {'; '.join(recent_ctas(con)) or 'алга'}", CTA_ONLY_SCHEMA, effort='medium')
+        cta = clean_cta(out.get('cta'))
+        if not cta:
+            continue
+        con.execute("update mkt_posts set meta = coalesce(meta,'{}'::jsonb) || %s::jsonb where id = %s",
+                    (json.dumps({'cta': cta}), p['id']))
+        p = con.execute('select * from mkt_posts where id = %s', (p['id'],)).fetchone()
+        if img:
+            con.execute('update mkt_posts set cover = %s where id = %s',
+                        (compose_image_post(p['id'], p['game'], p['meta']['image'], p['hook'], cta), p['id']))
+        else:
+            render_post(con, src, p)
+        log('уриа', p['id'], p['game'], '|', p['hook'], '→', cta)
+
+
 def cmd_reimage():
     """python mkt.py reimage — нийтлэгдээгүй зургийн постуудын зургийг лого, асуулттай загвараар дахин хийнэ."""
     con = db()
     for p in con.execute("select * from mkt_posts where card_kind = 'image' and status in ('draft','approved')").fetchall():
         con.execute('update mkt_posts set cover = %s where id = %s',
-                    (compose_image_post(p['id'], p['game'], p['meta']['image'], p['hook']), p['id']))
+                    (compose_image_post(p['id'], p['game'], p['meta']['image'], p['hook'], p['meta'].get('cta')), p['id']))
         log('зураг шинэчлэв', p['id'])
 
 
@@ -1267,6 +1324,9 @@ def cmd_selftest():
     s = post_scores(rows)
     assert s[2] > s[1] > s[3], s
     assert reel_photo('twofess', 'x', 'q', 3)['ask'] == REEL_ASK_TWOFESS
+    assert reel_photo('twofess', 'x', 'q', 3, 'Хайртдаа илгээгээд асуугаарай')['ask'] == 'Хайртдаа илгээгээд асуугаарай'
+    assert clean_cta('«Хариултаа сэтгэгдэлд бичээрэй.» 💬') == 'Хариултаа сэтгэгдэлд бичээрэй'
+    assert clean_cta('') == '' and clean_cta('а' * 60) == ''
     rp = reel_photo('meowfess', 'work', 'w', 4)
     assert rp['bg'].endswith('meowfess-04-hamt-olon-3.jpg') and 'mention' in rp['ask']
     assert reel_photo('meowfess', 'family', 'q', 0)['bg'].endswith('naiz-ger-1.jpg')
@@ -1337,7 +1397,7 @@ def cmd_sample():
 if __name__ == '__main__':
     cmd = sys.argv[1] if len(sys.argv) > 1 else ''
     fn = {'draft': cmd_draft, 'publish': cmd_publish, 'pull': cmd_pull, 'analyze': cmd_analyze,
-          'selftest': cmd_selftest, 'sample': cmd_sample, 'rerender': cmd_rerender, 'reimage': cmd_reimage,
+          'selftest': cmd_selftest, 'sample': cmd_sample, 'rerender': cmd_rerender, 'reimage': cmd_reimage, 'recta': cmd_recta,
           'music-fetch': cmd_music_fetch, 'polish': cmd_polish}.get(cmd)
     if not fn:
         print(__doc__)
