@@ -505,48 +505,76 @@ def logo_chip(game, logo_path):
     return shadowed(chip, 14, 120, 5)
 
 
-def compose_post_image(out_jpg, game, photo_path, question, ask, logo_path, sticker_path=None):
-    """Хүмүүс зургийн доод, дунд хэсэгт байдаг тул бөмбөлөг ДЭЭД талд, сүүл нь доош хүмүүс рүү заана.
-    Хэвтээ зургийг тасдахгүй: бүдгэрүүлсэн дэвсгэр дээр бүтнээр нь тавина."""
-    b = POST_BRAND[game]
-    src = Image.open(photo_path).convert('RGB')
-    if src.width / src.height > 0.9:
-        sc = max(POST_W / src.width, POST_H / src.height)
-        bg = src.resize((int(src.width * sc) + 1, int(src.height * sc) + 1), Image.BILINEAR)
-        bg = bg.crop(((bg.width - POST_W) // 2, (bg.height - POST_H) // 2, (bg.width - POST_W) // 2 + POST_W,
-                      (bg.height - POST_H) // 2 + POST_H)).filter(ImageFilter.GaussianBlur(28))
-        fg = src.resize((POST_W, int(src.height * POST_W / src.width)), Image.LANCZOS)
-        bg.paste(fg, (0, POST_H - fg.height - 40))
-        img = bg.convert('RGBA')
-    else:
-        sc = max(POST_W / src.width, POST_H / src.height)
-        im = src.resize((int(src.width * sc + 0.5), int(src.height * sc + 0.5)), Image.LANCZOS)
-        x, y = (im.width - POST_W) // 2, int((im.height - POST_H) * 0.75)
-        img = im.crop((x, y, x + POST_W, y + POST_H)).convert('RGBA')
-    bw, pad = 940, 50
-    q = text_layer(question, game, 900, bw - 2 * pad, 260, 70, 44, b['ink'], lh=1.14)
-    a = text_layer(ask, game, 700, bw - 2 * pad, 80, 36, 28, b['sub'])
+def _bubble(game, question, ask, fill, ink, sub, url_bg, url_ink, bw=940, pad=50, tail=50):
+    q = text_layer(question, game, 900, bw - 2 * pad, 260, 70, 44, ink, lh=1.14)
+    a = text_layer(ask, game, 700, bw - 2 * pad, 80, 36, 28, sub)
     uf = font(game, 36, 800)
     probe = ImageDraw.Draw(Image.new('RGBA', (8, 8)))
     url = STYLE[game]['url']
     uw = int(probe.textlength(url, font=uf)) + 60
-    pill = rounded((uw, 70), 35, b['url_bg'] + (255,))
-    ImageDraw.Draw(pill).text((30, 13), url, font=uf, fill=b['url_ink'] + (255,))
+    pill = rounded((uw, 70), 35, url_bg + (255,))
+    ImageDraw.Draw(pill).text((30, 13), url, font=uf, fill=url_ink + (255,))
     bh = pad + q.height + 18 + a.height + 24 + pill.height + pad - 12
-    tail = 50
     bub = Image.new('RGBA', (bw, bh + tail), (0, 0, 0, 0))
     d = ImageDraw.Draw(bub)
-    d.rounded_rectangle((0, 0, bw - 1, bh - 1), 54, fill=b['bg'] + (255,))
-    d.polygon([(bw * 0.42, bh - 2), (bw * 0.5, bh + tail), (bw * 0.56, bh - 2)], fill=b['bg'] + (255,))
+    d.rounded_rectangle((0, 0, bw - 1, bh - 1), 54, fill=fill + (255,))
+    d.polygon([(bw * 0.42, bh - 2), (bw * 0.5, bh + tail), (bw * 0.56, bh - 2)], fill=fill + (255,))
     yy = pad
     bub.alpha_composite(q, (pad, yy)); yy += q.height + 18
     bub.alpha_composite(a, (pad, yy)); yy += a.height + 24
     bub.alpha_composite(pill, ((bw - uw) // 2, yy))
-    bub = shadowed(bub, 22, 120, 8)
+    return shadowed(bub, 22, 120, 8)
+
+
+def _confetti(img, y0, y1, seed):
+    import random as _r
+    r = _r.Random(seed)
+    d = ImageDraw.Draw(img)
+    for _ in range(26):
+        x, y, s = r.randint(0, POST_W), r.randint(y0, y1), r.randint(8, 18)
+        c = r.choice([(255, 255, 255, 170), (244, 80, 70, 170), (255, 190, 210, 190)])
+        d.ellipse((x, y, x + s, y + s), fill=c) if r.random() < 0.6 else d.rounded_rectangle((x, y, x + s * 2.4, y + s), s // 2, fill=c)
+
+
+def compose_post_image(out_jpg, game, photo_path, question, ask, logo_path, sticker_path=None, panel=None):
+    """Апп-ын лого + асуултын бөмбөлөг (сүүл нь зураг дээрх хүмүүс рүү заана) + mention уриа + сайтын хаяг.
+    Босоо урт (9:16) зурагт хүмүүс доод талд байдаг тул бөмбөлөг зураг ДЭЭР; 3:4, дөрвөлжин зурагт хүмүүсийн
+    нүүр дээд хагаст байдаг тул бөмбөлөг брэндийн өнгөтэй дэвсгэр дээр, зураг түүний ДООР эхэлнэ;
+    хэвтээ зургийг тасдахгүй бүдгэрүүлсэн дэвсгэр дээр тавина."""
+    b = POST_BRAND[game]
+    src = Image.open(photo_path).convert('RGB')
+    ratio = src.height / src.width
     top = 150
+    if panel or (panel is None and 1.0 <= ratio < 1.6):  # 3:4, дөрвөлжин (эсвэл нүүр нь дээд талд байгаа босоо зураг)
+        bub = _bubble(game, question, ask, (255, 255, 255), (22, 14, 32), (90, 80, 100), b['bg'], b['ink'])
+        img = Image.new('RGBA', (POST_W, POST_H), b['bg'] + (255,))
+        _confetti(img, 0, top + bub.height, hash(question) & 0xffff)
+        ph_top = top + bub.height - 70
+        sc = POST_W / src.width
+        ph = src.resize((POST_W, int(src.height * sc)), Image.LANCZOS)
+        y = int(ph.height * (0.04 if ratio < 1.6 else 0.3))  # 9:16 зургийн дээд хэсэг ихэвчлэн хана, тэнгэр
+        ph = ph.crop((0, y, POST_W, y + POST_H - ph_top)).convert('RGBA')
+        m = Image.new('L', ph.size, 0)
+        ImageDraw.Draw(m).rounded_rectangle((0, 0, ph.width - 1, ph.height + 60), 60, fill=255)
+        img.paste(ph, (0, ph_top), m)
+    else:
+        bub = _bubble(game, question, ask, b['bg'], b['ink'], b['sub'], b['url_bg'], b['url_ink'])
+        if ratio < 1.0:  # хэвтээ
+            sc = max(POST_W / src.width, POST_H / src.height)
+            bg = src.resize((int(src.width * sc) + 1, int(src.height * sc) + 1), Image.BILINEAR)
+            bx, byy = (bg.width - POST_W) // 2, (bg.height - POST_H) // 2
+            bg = bg.crop((bx, byy, bx + POST_W, byy + POST_H)).filter(ImageFilter.GaussianBlur(28))
+            fg = src.resize((POST_W, int(src.height * POST_W / src.width)), Image.LANCZOS)
+            bg.paste(fg, (0, POST_H - fg.height - 40))
+            img = bg.convert('RGBA')
+        else:  # 9:16
+            sc = max(POST_W / src.width, POST_H / src.height)
+            im = src.resize((int(src.width * sc + 0.5), int(src.height * sc + 0.5)), Image.LANCZOS)
+            x, y = (im.width - POST_W) // 2, int((im.height - POST_H) * 0.75)
+            img = im.crop((x, y, x + POST_W, y + POST_H)).convert('RGBA')
     img.alpha_composite(bub, ((POST_W - bub.width) // 2, top))
     if sticker_path:
-        st = shadowed(cut_white(sticker_path, 200), 10, 90, 4)
-        img.alpha_composite(st, (POST_W - st.width - 10, top - 70))
+        st = shadowed(cut_white(sticker_path, 170), 10, 90, 4)
+        img.alpha_composite(st, (POST_W - st.width - 4, top - st.height + 66))  # бөмбөлгийн булан дээр, бичвэрээс дээгүүр
     img.alpha_composite(logo_chip(game, logo_path), (14, 8))
     img.convert('RGB').save(out_jpg, 'JPEG', quality=88)

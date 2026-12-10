@@ -48,6 +48,8 @@ IMG_CHANNELS = ('facebook', 'instagram')
 IMG_SRC = '/media/images-src/'  # эх зураг (≥1600 өндөр); пост бүрийн зураг = /media/images/post-<id>.jpg (лого, асуулттай)
 IMG_ASK = {'meowfess': 'Найзаа mention хийгээрэй', 'twofess': 'Найз охин, залуугаа mention хийгээрэй'}
 IMG_LOGO = {'meowfess': 'm-logo.png', 'twofess': 't-logo.png'}
+# Хүмүүсийн нүүр зургийн дээд талд байгаа босоо (9:16) зураг: бөмбөлгийг зургаас гадна тавина (нүүр халхлахгүй).
+IMG_PANEL = {'meowfess-07-gaihsan-4.jpg'}
 
 
 def compose_image_post(pid, game, file, hook):
@@ -55,7 +57,7 @@ def compose_image_post(pid, game, file, hook):
     from render import compose_post_image
     out = f'{MEDIA}/images/post-{pid}.jpg'
     compose_post_image(out, game, IMG_SRC + file, hook, IMG_ASK[game], REEL_ART + IMG_LOGO[game],
-                       REEL_ART + REEL_STICKER[game][0])
+                       REEL_ART + REEL_STICKER[game][0], panel=True if file in IMG_PANEL else None)
     return f'/media/images/post-{pid}.jpg?v={int(time.time())}'
 
 # Видеоны зурагтай загвар (render.PhotoReel, 2026-12-09 CEO). Файлууд сервер /media/mkt-art/ (эх: brand/zar-2026-12-09,
