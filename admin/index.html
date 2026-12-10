@@ -151,6 +151,8 @@ select,textarea{font:inherit}
 .pv img{display:block;width:100%;aspect-ratio:4/5;border-radius:6px;object-fit:cover}
 .until{font-weight:700}
 .mk-day{margin:22px 0 8px;font-size:15px}
+.post-wait{margin-top:12px;padding:12px 14px;border:1px dashed var(--line);border-radius:var(--r);color:var(--mut);font-size:14px}
+.post-wait b{color:var(--ink)}
 .pv .novid{display:flex;align-items:center;justify-content:center;color:#999;font-size:13px}
 .pm{font-size:13px;color:var(--mut)}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:0 0 16px}
@@ -966,6 +968,7 @@ select,textarea{font:inherit}
   }
   // mkt.py-ийн slot_hours, IMG_HOUR-тай ИЖИЛ байх ёстой (тэнд солибол энд ч соль).
   var MK_IMG_HOUR = 10;
+  var MK_REFILL_LEAD = 30 * 60e3; // mkt.py REFILL_LEAD
   function mkSlotHours(perDay, hour) {
     if (perDay <= 0) return [];
     var offs = { 1: [0], 2: [-7, 0], 3: [-10, -5, 0] }[Math.min(perDay, 3)], o = {};
@@ -1212,6 +1215,17 @@ select,textarea{font:inherit}
     var upcoming = posts.filter(isUp).sort(function (a, b) { return Date.parse(a.scheduled_at) - Date.parse(b.scheduled_at); });
     var done = posts.filter(function (p) { return p.status === 'published' || p.status === 'publishing' || p.status === 'failed'; });
     var old = posts.filter(function (p) { return upcoming.indexOf(p) < 0 && done.indexOf(p) < 0; });
+    // Татгалзсан постын цаг: сервер (mkt.py refill, 10 минут тутам) оронд нь шинэ ноорог бэлдэнэ. Тэр хүртэл жагсаалтад ИЛ
+    // «бэлдэж байна» гэж харуулна. Серверийнхтэй ИЖИЛ дүрэм: 30 минутаас ойр, 3 хоногоос хол, хуваарьт байхгүй цагийг нөхөхгүй.
+    var st0 = m.settings || {}, vh = mkSlotHours(st0.per_day, st0.post_hour), seenT = {};
+    var waits = st0.paused ? [] : posts.filter(function (p) {
+      var t = Date.parse(p.scheduled_at), u = ubIso(t), h = +u.slice(11, 13);
+      if (p.status !== 'rejected' || t <= now + MK_REFILL_LEAD || t > now + 3 * 864e5 || +u.slice(14, 16) || seenT[t]) return false;
+      if (p.card_kind === 'image' ? h !== MK_IMG_HOUR : vh.indexOf(h) < 0) return false;
+      if (posts.some(function (q) { return q.status !== 'rejected' && Date.parse(q.scheduled_at) === t; })) return false;
+      return (seenT[t] = true);
+    }).map(function (p) { return { _wait: true, scheduled_at: p.scheduled_at, card_kind: p.card_kind }; });
+    var upList = upcoming.concat(waits).sort(function (a, b) { return Date.parse(a.scheduled_at) - Date.parse(b.scheduled_at); });
     var seg = appSegHtml(mkGames(m), g, function (x) {
       var n = all.filter(function (p) { return p.game === x && isUp(p); }).length;
       return n ? ' · ' + n + ' ноорог' : '';
@@ -1221,10 +1235,13 @@ select,textarea{font:inherit}
       mkPlanHtml(m, g, posts, now) +
       goalsHtml(m, g, posts) +
       '<div class="two">' + themesHtml(m, g) + commentsHtml(m, g) + '</div>' +
-      '<section class="mk-sec"><h2>Удахгүй нийтлэгдэх (' + upcoming.length + ')</h2><p class="hint">Цаг нь болмогц сервер өөрөө нийтэлнэ. Гаргахгүй бол «Татгалзах» дар. Бичвэрийг засаж болно, видеон дээрх бичвэр өөрчлөгдөхгүй.</p>' +
-        (upcoming.map(function (p, i) {
-          var day = ubIso(Date.parse(p.scheduled_at)).slice(0, 10), prev = i ? ubIso(Date.parse(upcoming[i - 1].scheduled_at)).slice(0, 10) : '';
-          return (day !== prev ? '<h3 class="mk-day">' + esc(day.slice(5)) + (day === ubIso(now).slice(0, 10) ? ' · өнөөдөр' : '') + '</h3>' : '') + postHtml(p, labels, now);
+      '<section class="mk-sec"><h2>Удахгүй нийтлэгдэх (' + upcoming.length + ')</h2><p class="hint">Цаг нь болмогц сервер өөрөө нийтэлнэ. Гаргахгүй бол «Татгалзах» дар: ' +
+        'оронд нь 10 минутын дотор шинэ ноорог гарна (цаг нь 30 минутаас бага үлдсэн бол гарахгүй). Бичвэрийг засаж болно, видеон дээрх бичвэр өөрчлөгдөхгүй.</p>' +
+        (upList.map(function (p, i) {
+          var day = ubIso(Date.parse(p.scheduled_at)).slice(0, 10), prev = i ? ubIso(Date.parse(upList[i - 1].scheduled_at)).slice(0, 10) : '';
+          return (day !== prev ? '<h3 class="mk-day">' + esc(day.slice(5)) + (day === ubIso(now).slice(0, 10) ? ' · өнөөдөр' : '') + '</h3>' : '') +
+            (p._wait ? '<div class="post-wait"><b>' + esc(ubIso(Date.parse(p.scheduled_at)).slice(11, 16)) + '</b> · ' + (p.card_kind === 'image' ? 'зураг' : 'видео') +
+              ' · татгалзсаны оронд шинэ ноорог бэлдэж байна (10 минутын дотор). «Шинэчлэх» дарж харна.</div>' : postHtml(p, labels, now));
         }).join('') || '<p class="sub">Одоохондоо ноорог алга. Дараагийн ноорог өглөө 9 цагт бэлэн болно.</p>') +
       '</section>' +
       '<section class="mk-sec"><h2>Нийтлэгдсэн (' + done.length + ')</h2>' +
