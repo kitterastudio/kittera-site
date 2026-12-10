@@ -85,6 +85,9 @@ dd{margin:0}
 .tabs button{border:0;background:none;color:var(--mut);font-weight:600;font-size:15px;min-height:44px;padding:0 2px;border-bottom:2px solid transparent;margin-bottom:-1px;cursor:pointer}
 .tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--ink)}
 .tabs button:focus-visible{outline:2px solid var(--bar);outline-offset:2px}
+/* Жижиг утас (320–360px): толгойн холбоос, хэсгийн нэр хоёр мөрт хуваагдаж, «Асуултууд» захаас гарч байв. */
+.back .sm{display:none}
+@media (max-width:360px){.back .lg{display:none}.back .sm{display:inline}.wrap{padding:0 16px 40px}.top{gap:8px}.back{font-size:14px;white-space:nowrap}.tabs{gap:12px}.tabs button{font-size:14px;white-space:nowrap}}
 /* Маркетинг */
 select,textarea{font:inherit}
 .mk-sec{margin-top:30px}
@@ -217,7 +220,7 @@ select,textarea{font:inherit}
 <div class="wrap">
   <header class="top">
     <a class="back" href="../">← Тоглоомууд</a>
-    <a class="back" href="structure.html">Бүтцийн зураглал →</a>
+    <a class="back" href="structure.html"><span class="lg">Бүтцийн зураглал</span><span class="sm">Бүтэц</span> →</a>
     <button class="btn btn-quiet" id="logout" type="button" hidden>Гарах</button>
   </header>
   <nav class="tabs" id="tabs" role="tablist" aria-label="Хэсэг" hidden>
@@ -242,12 +245,11 @@ select,textarea{font:inherit}
   var DAYS = 30;
   // Шинэ тоглоом нэмэхэд энд нэг мөр нэмж, db/games_admin.sql-ийн games_admin_stats-д тэр тоглоомын мөрийг нэмнэ.
   var GAMES = [{
-    key: 'helchih', name: 'Meowfess', url: 'https://meowfess.kittera.com/',
+    key: 'helchih', app: 'meowfess', name: 'Meowfess', url: 'https://meowfess.kittera.com/',
     decks: { friends: 'Найзууд', new: 'Дөнгөж танилцсан', work: 'Хамт олон', couple: 'Хос', family: 'Гэр бүл', old: 'Хуучин найзууд', men: 'Эрчүүд', girls: 'Охид', hot: 'Халуун 18+', custom: 'Манай асуулт' }
   }, {
-    key: 'twofess', name: 'Twofess', url: 'https://twofess.kittera.com/', decks: {},
-    noDecks: 'Багц байхгүй: бүх хос ижил дарааллаар өдөрт нэг асуулт авна.',
-    noLock: 'Түгжээтэй хэсэг одоогоор байхгүй.',
+    key: 'twofess', app: 'twofess', name: 'Twofess', url: 'https://twofess.kittera.com/', decks: {},
+    pairs: true, // хосын апп: багц, түгжээ, карт, тоглогчийн тоо байхгүй тул тэдгээрийн картыг харуулахгүй
     note: 'Энд нэг «бүлэг» = хос нэг өдөр аппад ирсэн нь. «Дуусгасан» = тэр өдөр хоёулаа асуултад хариулсан. «Утас» = нэг хүний утас.'
   }];
 
@@ -272,6 +274,7 @@ select,textarea{font:inherit}
     tab = t;
     document.getElementById('title').textContent = TABS[t][0];
     document.getElementById('lede').textContent = TABS[t][1];
+    document.title = TABS[t][0] + ' · Kittera';
     tabsEl.querySelectorAll('[role=tab]').forEach(function (b) { b.setAttribute('aria-selected', b.dataset.tab === t ? 'true' : 'false'); });
   }
   setTab(tab);
@@ -292,14 +295,18 @@ select,textarea{font:inherit}
   function getToken() { try { return localStorage.getItem(KEY) || ''; } catch (e) { return ''; } }
   function setToken(t) { try { if (t) localStorage.setItem(KEY, t); else localStorage.removeItem(KEY); } catch (e) {} }
 
+  function netErr(m) { var e = new Error(m); e.net = true; return e; }
   async function rpc(fn, body) {
-    var r = await fetch(API + fn, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Prefer': 'params=single-object' },
-      body: JSON.stringify(body || {})
-    });
-    if (!r.ok) throw new Error('server ' + r.status);
-    return r.json();
+    var r;
+    try {
+      r = await fetch(API + fn, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Prefer': 'params=single-object' },
+        body: JSON.stringify(body || {})
+      });
+    } catch (e) { throw netErr('net ' + fn); }
+    if (!r.ok) throw netErr('server ' + r.status + ' ' + fn);
+    try { return await r.json(); } catch (e) { throw netErr('json ' + fn); }
   }
 
   var WHY = {
@@ -413,26 +420,7 @@ select,textarea{font:inherit}
     var q = questions.filter(function (r) { return !r.is_test; });
     var qs = {}; q.forEach(function (r) { qs[r.status] = (qs[r.status] || 0) + 1; });
 
-    // Twofess: 7 хоногийн дараа буцаж ирсэн хос (2026-12-08). Бүлэг = tf<хос>d<өдөр>. Эхний өдрөөс 7+ хоног өнгөрсөн хосоос хэд нь
-    // 7 дахь өдрөөс хойш дахин апп-д ирсэн бэ (хэрэглэгч тогтож байгааг хэмжих гол тоо).
-    var ret = null;
-    if (g.key === 'twofess') {
-      var cp = {};
-      real.forEach(function (r) {
-        var m = r.kind === 'start' && /^tf(\d+)d(\d{4})(\d{2})(\d{2})$/.exec(r.game || '');
-        if (!m) return;
-        var dn = Date.UTC(+m[2], +m[3] - 1, +m[4]) / 864e5;
-        var c = cp[m[1]] || (cp[m[1]] = { first: dn, last: dn });
-        c.first = Math.min(c.first, dn); c.last = Math.max(c.last, dn);
-      });
-      var today = Date.parse(ubDay(Date.now())) / 864e5;
-      var el7 = 0, back7 = 0;
-      Object.keys(cp).forEach(function (k) { var c = cp[k]; if (today - c.first >= 7) { el7++; if (c.last - c.first >= 7) back7++; } });
-      ret = { eligible: el7, back: back7 };
-    }
-
     return {
-      ret: ret,
       groups: order.length, a7: a7, b7: b7, finished: finished,
       devices: devKeys.length,
       repeat: devKeys.filter(function (k) { return dev[k] >= 2; }).length,
@@ -488,7 +476,7 @@ select,textarea{font:inherit}
 
   function decksHtml(g, s) {
     var keys = Object.keys(s.deckN).sort(function (a, b) { return s.deckN[b] - s.deckN[a]; });
-    if (!keys.length) return '<div class="panel"><h3>Сонгосон багц</h3><p class="sub">' + esc(g.noDecks || 'Тоглолт хараахан алга.') + '</p></div>';
+    if (!keys.length) return '<div class="panel"><h3>Сонгосон багц</h3><p class="sub">Тоглолт хараахан алга.</p></div>';
     var rows = keys.map(function (k) {
       var p = pct(s.deckN[k], s.groups);
       return '<tr><td>' + esc(g.decks[k] || k) + '</td><td class="n">' + fmt(s.deckN[k]) + '</td><td class="n">' + (p === null ? '·' : p + '%') + '</td></tr>';
@@ -516,7 +504,7 @@ select,textarea{font:inherit}
     }).join('');
     return '<div class="panel"><h3>Түгжээтэй багц</h3>' +
       (rows ? '<table><thead><tr><th>Багц</th><th class="n">Дарсан утас</th></tr></thead><tbody>' + rows + '</tbody></table>'
-            : '<p class="sub">' + esc(g.noLock || 'Одоохондоо хэн ч дараагүй.') + '</p>') +
+            : '<p class="sub">Одоохондоо хэн ч дараагүй.</p>') +
       '<dl><dt>Ядаж нэгийг дарсан утас</dt><dd>' + fmt(s.lockDevs) + '</dd><dt>Кодоор нээсэн утас</dt><dd>' + fmt(s.unlockDevs) + '</dd></dl>' +
       '<p class="hint">Төлбөртэй болгоход хэр олон хүн сонирхохыг энэ хэлнэ.</p></div>';
   }
@@ -793,10 +781,8 @@ select,textarea{font:inherit}
     var kpis = '<div class="kpis">' +
       kpi('24 цагт хайрт нэгдсэн', j24, 'Хос үүсгэснээс 24 цагийн дотор') +
       kpi('72 цагт хоёулаа хариулсан', r72, 'Хайрт нэгдсэнээс 72 цагийн дотор анхны хариулт нээгдсэн') +
-      kpi('7 дахь өдөр идэвхтэй', { x: all.ret, n: all.el }, 'Нэгдсэнээс 7+ хоногийн дараа хоёулаа хариулсаар байгаа') + '</div>';
+      kpi('7 дахь өдөр идэвхтэй', { x: all.ret, n: all.el }, 'Нэгдсэнээс 7+ хоногийн дараа хоёулаа хариулсаар байгаа. Зорилт 30%') + '</div>';
     return '<div class="panel"><h3>Шилжилт: хэрэглэгч хаана зогсож байна</h3>' + kpis + bars +
-      '<p class="hint"><b>7 хоногийн дараа ч хариулсаар байгаа: ' + (all.el ? fmt(all.ret) + ' / ' + fmt(all.el) + ' хос (' + pct(all.ret, all.el) + '%)' : 'хараахан 7 хоног болоогүй') +
-      '</b>. Хайрт нь нэгдсэнээс 7+ хоног болсон хосоос 7 дахь өдөр ба түүнээс хойш хоёулаа хариулсан нь.</p>' +
       '<h4>Сараар</h4>' + table(agg(function (d) { return d.slice(0, 7); }), 'Сар') +
       '<details><summary>7 хоногоор (Даваа гарагаас)</summary>' + table(agg(week), '7 хоног') + '</details>' +
       '<p class="hint">Хос үүссэн өдрөөр бүлэглэв. Хувь = тухайн үеийн бүртгүүлсэн хосоос. Урьсан = холбоосыг илгээсэн, хуулсан ' +
@@ -880,9 +866,7 @@ select,textarea{font:inherit}
       '</div>' +
       '<p class="hint">Таны хуваалцаагүй хүмүүс тоглож эхлэхэд «Өөр утас» өснө. Тоглоом өөрөө түгж байгаагийн шинж энэ.</p>' +
       (g.note ? '<p class="hint">' + esc(g.note) + '</p>' : '') +
-      (s.ret ? '<p class="hint"><b>7 хоногийн дараа буцаж ирсэн хос: ' + fmt(s.ret.back) + ' / ' + fmt(s.ret.eligible) +
-        (s.ret.eligible ? ' (' + pct(s.ret.back, s.ret.eligible) + '%)' : '') + '</b>. Эхэлснээс хойш 7+ хоног болсон хосоос 7 дахь өдөр ба түүнээс хойш дахин орсон нь. Зорилт 30%.</p>' : '') +
-      chartHtml(s) + decksHtml(g, s) + '<div class="two">' + srcHtml(s) + lockHtml(g, s) + '</div>' + playHtml(s) +
+      chartHtml(s) + (g.pairs ? srcHtml(s) : decksHtml(g, s) + '<div class="two">' + srcHtml(s) + lockHtml(g, s) + '</div>' + playHtml(s)) +
       (g.key === 'twofess' ? visitsHtml((d && d.visits) || []) + funnelHtml((d && d.funnel) || []) + loveHtml((d && d.love) || null) + couplesHtml((d && d.couples) || []) + membersHtml((d && d.members) || []) : '') +
       (s.testGames ? '<p class="hint">Туршилтын ' + fmt(s.testGames) + ' тоглолтыг тоолоогүй.</p>' : '') +
       '</section>';
@@ -944,12 +928,7 @@ select,textarea{font:inherit}
     (m.posts || []).concat(m.themes || []).forEach(function (x) { var g = x.game || String(x.key || '').split(':')[0]; if (g && gs.indexOf(g) < 0) gs.push(g); });
     return gs;
   }
-  function mkGame(m) {
-    var gs = mkGames(m), g = MK.game;
-    if (gs.indexOf(g) < 0) { try { g = localStorage.getItem(MK_GAME_KEY) || ''; } catch (e) { g = ''; } }
-    if (gs.indexOf(g) < 0) g = gs[0] || '';
-    return (MK.game = g);
-  }
+  function mkGame(m) { return pickApp(mkGames(m)); }
   function themeGame(t) { return t.game || String(t.key || '').split(':')[0]; }
   // «Twofess · Өдрийн асуулт» → апп-ын хэсэгт «Өдрийн асуулт» (апп-ын нэр сонгогч дээр аль хэдийн бий).
   function shortLabel(label, game) { var pre = (GAME_NAME[game] || '') + ' · '; label = String(label || ''); return label.indexOf(pre) === 0 ? label.slice(pre.length) : label; }
@@ -969,6 +948,19 @@ select,textarea{font:inherit}
     });
     return out;
   }
+  // mkt.py-ийн slot_hours, IMG_HOUR-тай ИЖИЛ байх ёстой (тэнд солибол энд ч соль).
+  var MK_IMG_HOUR = 10;
+  function mkSlotHours(perDay, hour) {
+    if (perDay <= 0) return [];
+    var offs = { 1: [0], 2: [-7, 0], 3: [-10, -5, 0] }[Math.min(perDay, 3)], o = {};
+    offs.forEach(function (x) { o[Math.max(7, hour + x)] = 1; });
+    return Object.keys(o).map(Number).sort(function (a, b) { return a - b; });
+  }
+  function hourStr(h) { return (h < 10 ? '0' : '') + h + ':00'; }
+  function mkSlotText(perDay, hour) {
+    var v = mkSlotHours(perDay, hour);
+    return 'Апп бүрд өдөр бүр: зураг ' + hourStr(MK_IMG_HOUR) + (v.length ? ' · видео ' + v.map(hourStr).join(', ') : ' · видео бэлдэхгүй') + '.';
+  }
   function mkStatusHtml(m) {
     var st = m.settings || {}, rd = st.ready || {}, now = Date.parse(m.now);
     var auto = st.auto_from ? Date.parse(st.auto_from) : null;
@@ -982,7 +974,7 @@ select,textarea{font:inherit}
       return '<li><span class="dot' + (rd[c] ? ' on' : '') + '"></span>' + CH[c] + ' · ' + (rd[c] ? 'холбогдсон' : 'холбогдоогүй') +
         (f ? ' · <b>' + fmt(f.n) + '</b> дагагч' + (f.d ? ' <span class="pm">(' + (f.d > 0 ? '+' : '') + fmt(f.d) + ' 7 хоногт)</span>' : '') : '') + '</li>';
     }).join('') + '<li><span class="dot man"></span>TikTok · видеог татаж гараар оруулна</li>';
-    var perDay = [0, 1, 2, 3].map(function (n) { return '<option value="' + n + '"' + (n === st.per_day ? ' selected' : '') + '>' + (n ? 'Өдөрт ' + n : 'Ноорог бэлдэхгүй') + '</option>'; }).join('');
+    var perDay = [0, 1, 2, 3].map(function (n) { return '<option value="' + n + '"' + (n === st.per_day ? ' selected' : '') + '>' + (n ? 'Өдөрт ' + n + ' видео' : 'Видео бэлдэхгүй') + '</option>'; }).join('');
     var hours = []; for (var h = 7; h <= 23; h++) hours.push('<option value="' + h + '"' + (h === st.post_hour ? ' selected' : '') + '>' + (h < 10 ? '0' : '') + h + ':00</option>');
     return '<div class="mk-top">' +
       '<div class="panel"><h3>Kittera студийн сувгууд</h3><ul class="chans">' + chans + '</ul>' +
@@ -992,8 +984,9 @@ select,textarea{font:inherit}
       '<div class="panel"><h3>Горим</h3><p class="mode">' + esc(mode) + '</p>' +
         '<button class="btn btn-quiet" type="button" data-mk="pause">' + (st.paused ? 'Үргэлжлүүлэх' : 'Түр зогсоох') + '</button>' +
         '<details><summary>Тохиргоо</summary><form class="mk-set" id="mk-set">' +
-          '<label><span>Хэдэн пост</span><select name="per_day">' + perDay + '</select></label>' +
-          '<label><span>Нийтлэх цаг (Улаанбаатар)</span><select name="post_hour">' + hours.join('') + '</select></label>' +
+          '<label><span>Апп бүрийн видео</span><select name="per_day">' + perDay + '</select></label>' +
+          '<label><span>Сүүлийн видеоны цаг (Улаанбаатар)</span><select name="post_hour">' + hours.join('') + '</select></label>' +
+          '<p class="hint" id="mk-slots">' + esc(mkSlotText(st.per_day, st.post_hour)) + ' Бэлэн болсон ноорог цагаа өөрчлөхгүй, шинэ тохиргоо дараагийн ноорогоос хүчинтэй.</p>' +
           '<label><span>Батлахгүйгээр нийтэлж эхлэх өдөр (хоосон бол үргэлж батална)</span><input type="date" name="auto_from" value="' + (auto ? ubIso(auto).slice(0, 10) : '') + '"></label>' +
           '<div><button class="btn" type="submit">Хадгалах</button></div>' +
         '</form></details>' +
@@ -1203,11 +1196,10 @@ select,textarea{font:inherit}
     var upcoming = posts.filter(isUp).sort(function (a, b) { return Date.parse(a.scheduled_at) - Date.parse(b.scheduled_at); });
     var done = posts.filter(function (p) { return p.status === 'published' || p.status === 'publishing' || p.status === 'failed'; });
     var old = posts.filter(function (p) { return upcoming.indexOf(p) < 0 && done.indexOf(p) < 0; });
-    var seg = '<div class="qa-seg mk-apps" role="group" aria-label="Апп сонгох">' + mkGames(m).map(function (x) {
+    var seg = appSegHtml(mkGames(m), g, function (x) {
       var n = all.filter(function (p) { return p.game === x && isUp(p); }).length;
-      return '<button type="button" data-mk-game="' + esc(x) + '" aria-pressed="' + (x === g) + '">' + esc(GAME_NAME[x] || x) +
-        (n ? ' · ' + n + ' ноорог' : '') + '</button>';
-    }).join('') + '</div>';
+      return n ? ' · ' + n + ' ноорог' : '';
+    });
     var r = m.report;
     return seg +
       mkPlanHtml(m, g, posts, now) +
@@ -1241,24 +1233,18 @@ select,textarea{font:inherit}
 
   function bindMkt(m) {
     var top = document.getElementById('mk-msg');
-    out.querySelectorAll('[data-mk-game]').forEach(function (b) {
-      b.onclick = function () {
-        if (b.dataset.mkGame === MK.game) return;
-        MK.game = b.dataset.mkGame;
-        try { localStorage.setItem(MK_GAME_KEY, MK.game); } catch (e) {}
-        out.innerHTML = mktHtml(m);
-        bindMkt(m);
-        var sw = out.querySelector('[data-mk-game="' + MK.game + '"]');
-        if (sw) sw.focus({ preventScroll: true, focusVisible: false });
-      };
-    });
+    bindAppSeg(function () { out.innerHTML = mktHtml(m); bindMkt(m); });
     out.querySelector('[data-mk=pause]').onclick = async function () {
       this.disabled = true;
       try { var res = await mkCall('mkt_admin_settings', { paused: !(m.settings && m.settings.paused) }); if (res && res.ok) return load(); top.textContent = MK_WHY[res && res.why] || WHY.net; }
       catch (e) { top.textContent = WHY.net; }
       this.disabled = false;
     };
-    document.getElementById('mk-set').onsubmit = async function (e) {
+    var setF = document.getElementById('mk-set');
+    setF.onchange = function () {
+      document.getElementById('mk-slots').textContent = mkSlotText(+setF.per_day.value, +setF.post_hour.value) + ' Бэлэн болсон ноорог цагаа өөрчлөхгүй, шинэ тохиргоо дараагийн ноорогоос хүчинтэй.';
+    };
+    setF.onsubmit = async function (e) {
       e.preventDefault();
       var f = e.target, d = f.auto_from.value;
       var body = { per_day: +f.per_day.value, post_hour: +f.post_hour.value, auto_from: d ? d + 'T00:00:00+08:00' : '' };
@@ -1298,9 +1284,10 @@ select,textarea{font:inherit}
     });
   }
 
-  async function loadMkt(tok) {
+  async function loadMkt(tok, my) {
     var m = await rpc('mkt_admin_state', { token: tok });
-    if (!m || !m.ok) { setToken(''); return load(); }
+    if (my !== loadSeq) return;
+    if (!m || !m.ok) { if (m && m.why === 'auth') { setToken(''); return load(); } throw new Error('mkt ' + (m && m.why)); }
     out.innerHTML = mktHtml(m);
     bindMkt(m);
     signedIn(true);
@@ -1405,50 +1392,93 @@ select,textarea{font:inherit}
       } catch (err) { msg.textContent = WHY.net; msg.hidden = false; btn.disabled = false; }
     };
   }
-  async function loadQ(tok) {
+  async function loadQ(tok, my) {
     var d = await rpc('games_admin_tf_q', { token: tok });
-    if (!d || !d.ok) { if (d && d.why === 'auth') { setToken(''); return load(); } throw new Error('q'); }
+    if (my !== loadSeq) return;
+    if (!d || !d.ok) { if (d && d.why === 'auth') { setToken(''); return load(); } throw new Error('q ' + (d && d.why)); }
     Q.data = d; Q.open = '';
     qRender(); bindQ();
     signedIn(true);
   }
 
+  // loadSeq: хэсэг хурдан солиход өмнөх хүсэлтийн хожуу хариу шинэ хэсгийг дарж зурахгүй (хуучирсан хариуг хаяна).
+  var loadSeq = 0;
   async function load() {
-    var tok = getToken();
+    var tok = getToken(), my = ++loadSeq;
     out.innerHTML = '<p class="sub">Ачаалж байна…</p>';
     try {
       if (!tok) {
         var st = await rpc('games_admin_state', {});
+        if (my !== loadSeq) return;
         return showForm(!!(st && st.setup));
       }
       if (tab === 'mkt') {
-        await loadMkt(tok);
+        await loadMkt(tok, my);
       } else if (tab === 'q') {
-        await loadQ(tok);
+        await loadQ(tok, my);
       } else {
-        await loadStats(tok);
+        await loadStats(tok, my);
       }
+      if (my !== loadSeq) return;
       var now = new Date(Date.now() + 8 * 3600e3).toISOString();
       document.getElementById('when').textContent = 'Шинэчилсэн ' + now.slice(5, 10) + ' ' + now.slice(11, 16);
     } catch (e) {
-      signedIn(false);
-      out.innerHTML = '<div class="note"><p class="msg">' + WHY.net + '</p>' +
+      if (my !== loadSeq) return;
+      // Сүлжээ/сервер унасан уу, эсвэл хуудсыг зурахад алдаа гарсан уу гэдгийг ялгаж хэлнэ (өмнө нь бүгд «холбогдож чадсангүй» гэдэг байв).
+      if (window.console) console.error(e);
+      out.innerHTML = '<div class="note"><p class="msg">' + (e && e.net ? WHY.net : 'Хуудсыг харуулахад алдаа гарлаа (' + esc(String(e && e.message || e).slice(0, 160)) + '). Дахин оролдоно уу.') + '</p>' +
         '<button class="btn" type="button" id="retry">Дахин оролдох</button></div>';
+      signedIn(!!tok);   // нэг хэсэг унасан ч бусад хэсэг рүү шилжих, гарах боломжтой үлдэнэ
       document.getElementById('retry').onclick = load;
     }
   }
 
-  async function loadStats(tok) {
+  // Апп тус бүрээр (2026-12-10 аудит): маркетингтэй ИЖИЛ сонгогч, ижил сонголт (MK.game). Өмнө нь хоёр апп нэг урт хуудсанд
+  // доороо дараалж, Twofess-д хоосон «багц», «түгжээ», «карт»-ын хүснэгт гарч байв.
+  function appSegHtml(apps, cur, label) {
+    return '<div class="qa-seg mk-apps" role="group" aria-label="Апп сонгох">' + apps.map(function (x) {
+      return '<button type="button" data-app="' + esc(x) + '" aria-pressed="' + (x === cur) + '">' + esc(GAME_NAME[x] || x) +
+        (label ? label(x) : '') + '</button>';
+    }).join('') + '</div>';
+  }
+  function pickApp(apps) {
+    var g = MK.game;
+    if (apps.indexOf(g) < 0) { try { g = localStorage.getItem(MK_GAME_KEY) || ''; } catch (e) { g = ''; } }
+    if (apps.indexOf(g) < 0) g = apps[0] || '';
+    return (MK.game = g);
+  }
+  function bindAppSeg(render) {
+    out.querySelectorAll('[data-app]').forEach(function (b) {
+      b.onclick = function () {
+        if (b.dataset.app === MK.game) return;
+        MK.game = b.dataset.app;
+        try { localStorage.setItem(MK_GAME_KEY, MK.game); } catch (e) {}
+        render();
+        var sw = out.querySelector('[data-app="' + MK.game + '"]');
+        if (sw) sw.focus({ preventScroll: true, focusVisible: false });
+      };
+    });
+  }
+  function statsRender(parts) {
+    var apps = ['twofess', 'meowfess'].filter(function (a) { return parts.some(function (p) { return p.g.app === a; }); });
+    var cur = pickApp(apps), p = parts.filter(function (x) { return x.g.app === cur; })[0];
+    out.innerHTML = appSegHtml(apps, cur, function (a) {
+      var x = parts.filter(function (q) { return q.g.app === a; })[0];
+      return x && x.s.a7 ? ' · ' + fmt(x.s.a7) + ' бүлэг 7 хоногт' : '';
+    }) + gameHtml(p.g, p.s, p.d);
+    bindChart(out.querySelector('.game'), p.s);
+    bindAppSeg(function () { statsRender(parts); });
+  }
+  async function loadStats(tok, my) {
     var res = await rpc('games_admin_stats', { token: tok });
-    if (!res || !res.ok) { setToken(''); return load(); }
+    if (my !== loadSeq) return;
+    if (!res || !res.ok) { if (res && res.why === 'auth') { setToken(''); return load(); } throw new Error('stats ' + (res && res.why)); }
     var data = res.games || {};
     var parts = GAMES.map(function (g) {
       var d = data[g.key] || {};
       return { g: g, d: d, s: summarize(g, d.plays || [], d.votes || [], d.questions || []) };
     });
-    out.innerHTML = parts.map(function (p) { return gameHtml(p.g, p.s, p.d); }).join('');
-    var secs = out.querySelectorAll('.game');
-    parts.forEach(function (p, i) { bindChart(secs[i], p.s); });
+    statsRender(parts);
     signedIn(true);
   }
 
