@@ -123,6 +123,12 @@ select,textarea{font:inherit}
 .qa-hist li{margin:8px 0;font-size:14px;line-height:1.4}
 .qa-hist s{color:var(--mut)}
 @media (max-width:480px){.qa-st,.qa-form{margin-left:0}}
+.hq-ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0 0 44px}
+.hq-ctl select{min-height:40px;padding:0 10px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);font:inherit;font-size:14px}
+.hq-ctl .btn{min-height:40px;padding:0 16px}
+.hq-ctl+.qa-msg{margin-left:44px}
+.hq-note{margin:12px 0 0;font-size:14px;color:var(--ok)}
+@media (max-width:480px){.hq-ctl,.hq-ctl+.qa-msg{margin-left:0}}
 .mk-sec>h2{margin:0;font-size:20px;font-weight:700}
 .mk-sec>.hint{margin:4px 0 0}
 .mk-top{display:grid;gap:16px;margin-top:6px}
@@ -267,7 +273,7 @@ select,textarea{font:inherit}
   var TABS = {
     stats: ['Тоглоомын явц', 'Хэдэн бүлэг тоглосон, буцаж ирж байгаа эсэх. Туршилтын тоглолтыг тоолоогүй.'],
     mkt: ['Маркетинг', 'Сервер өдөр бүр reels бэлдэж, сошиалд нийтэлж, аль нь үр дүнтэй байсныг тооцоод дараагийн постоо өөрөө сонгоно.'],
-    q: ['Twofess · Асуултууд', 'Асуулт бүрт хэдэн хос хариулсан, алгассан. Бичвэр дээрх «Засах»-аар шууд засна. Туршилтын хосыг тоолоогүй.']
+    q: ['Асуултууд', 'Асуулт бүрт хэдэн хос хариулсан, алгассан. Бичвэр дээрх «Засах»-аар шууд засна. Туршилтын хосыг тоолоогүй.']
   };
   var tab = location.hash === '#mkt' ? 'mkt' : location.hash === '#q' ? 'q' : 'stats';
   function setTab(t) {
@@ -527,7 +533,8 @@ select,textarea{font:inherit}
       '</dl></div>' +
       '<div class="panel"><h3>Тоглогчдын оролцоо</h3><dl>' +
         '<dt>Картын үнэлгээ</dt><dd>гоё ' + fmt(s.good) + ' · муу ' + fmt(s.bad) + '</dd>' +
-        '<dt>Нэмсэн асуулт</dt><dd>' + (s.qTotal ? fmt(s.qTotal) + ': ' + qParts.join(' · ') : 'одоохондоо алга') + '</dd>' +
+        '<dt>Нэмсэн асуулт</dt><dd>' + (s.qTotal ? fmt(s.qTotal) + ': ' + qParts.join(' · ') : 'одоохондоо алга') +
+          (s.qs.new || s.qs.hold ? ' · <a href="#q" data-goq>Шалгах →</a>' : '') + '</dd>' +
       '</dl></div></div>';
   }
 
@@ -844,6 +851,15 @@ select,textarea{font:inherit}
       (test.length ? '<details class="cp-test"><summary>Туршилтын ' + fmt(test.length) + ' хүн</summary>' + head + test.map(tr).join('') + '</tbody></table></details>' : '') +
       '</div>';
   }
+  // «Шалгах →» (явц, Meowfess-ийн нэмсэн асуулт): Асуултууд хэсгийн Meowfess руу.
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[data-goq]');
+    if (!a) return;
+    e.preventDefault();
+    MK.game = 'meowfess'; Q.hf = 'wait';
+    try { localStorage.setItem(MK_GAME_KEY, MK.game); } catch (err) {}
+    tabsEl.querySelector('[data-tab=q]').click();
+  });
   // «№6» холбоос: тэр хосын нугалааг (туршилтын нугалаа дотор ч) нээгээд гүйлгэнэ.
   document.addEventListener('click', function (e) {
     var a = e.target.closest && e.target.closest('a.cp-link');
@@ -1295,7 +1311,7 @@ select,textarea{font:inherit}
 
   // ── Twofess · Асуултууд (2026-12-09, CEO «асуултыг хаана засах, статистик харах») ──────────────────────
   // Сервер: games_admin_tf_q (жагсаалт, статистик), games_admin_tf_q_save (засвар, түүхтэй). Дараалал (pos, n) солигдохгүй.
-  var Q = { data: null, kind: 'd', sort: 'pos', find: '', open: '', shown: 60 };
+  var Q = { data: null, kind: 'd', sort: 'pos', find: '', open: '', shown: 60, hq: null, hf: 'wait', hfind: '', hopen: '', hnote: '' };
   var Q_WHY = { len: 'Бичвэр 8-аас 200 тэмдэгттэй байх ёстой.', name: '{n} (хайртын нэр) гэдэгт нөхцөл залгаж болохгүй, «{n} юу…» гэж бич.',
     same: 'Өөрчлөлт алга.', gone: 'Асуулт олдсонгүй.', bad: 'Утга буруу байна.', err: 'Хадгалж чадсангүй.' };
   var DEPTH = { 1: 'хөнгөн', 2: 'дунд', 3: 'гүн' };
@@ -1337,7 +1353,7 @@ select,textarea{font:inherit}
         '<p class="hint">{n} = хайртын нэр. «{n} юу хийхэд…» гэж бич, «{n}-ийн» гэж нөхцөл бүү залга.</p><p class="qa-msg" hidden></p></form>' : '') +
       '</div>';
   }
-  function qHtml() {
+  function tfQHtml() {
     var d = Q.data, list = qSorted(), shown = list.slice(0, Q.shown), daily = d.daily || [];
     var edited = daily.concat(d.packs || [], d.quiz || []).filter(function (x) { return x.edited; }).length;
     var skipTot = daily.reduce(function (a, x) { return a + (x.skips || 0); }, 0);
@@ -1355,25 +1371,127 @@ select,textarea{font:inherit}
       ((d.edits || []).length ? '<details class="panel"><summary>Засварын түүх (' + d.edits.length + ')</summary><ul class="qa-hist">' +
         d.edits.map(function (e) { return '<li>' + esc(String(e.at).slice(0, 10)) + ' · <s>' + esc(qn(e.old)) + '</s><br>' + esc(qn(e.new)) + '</li>'; }).join('') + '</ul></details>' : '');
   }
+  // ── Meowfess · Тоглогчдын нэмсэн асуулт (2026-12-10, CEO «асуулт батлах хэсгийг хий») ──────────────────────
+  // Өмнө нь батлах газар байгаагүй тул тоглогчийн асуулт тоглоомд ХЭЗЭЭ Ч гардаггүй байв. Сервер: games_admin_hq (жагсаалт),
+  // games_admin_hq_save (шийдвэр, бичвэр засах; db/games_admin_meowfess.sql). Тоглоомд зөвхөн «Зөвшөөрсөн» (багц, түвшинтэй),
+  // туршилтынх биш асуулт гарна (meowfess helchih_community). Бичвэр = тоглогчийн бичвэр тул ҮРГЭЛЖ esc().
+  var HQ_TYPES = { q: 'Асуулт', w: 'Хэн нь вэ?', a: 'Аль нь вэ?', n: 'Гараа өргө', d: 'Даалгавар', r: 'Хурдан нэрлэ' };
+  var HQ_LEVELS = { 1: 'Хөнгөн', 2: 'Гүн', 3: 'Халуун' };
+  var HQ_ST = { new: 'Шинэ', hold: 'Эргэлзээтэй', ok: 'Зөвшөөрсөн', no: 'Татгалзсан', hidden: 'Нуусан' };
+  var HQ_F = [['wait', 'Хүлээж буй'], ['ok', 'Зөвшөөрсөн'], ['no', 'Татгалзсан'], ['hidden', 'Нуусан'], ['test', 'Туршилт']];
+  var HQ_WHY = { deck: 'Багц, түвшнийг сонгоно уу.', len: 'Бичвэр 8-аас 140 тэмдэгттэй байх ёстой.', dash: 'Урт зураас (—) бүү хэрэглэ, таслал тавь.',
+    lang: 'Монгол бичвэр байх ёстой.', link: 'Холбоос, имэйл, утасны дугаар оруулж болохгүй.', ab: '«А | Б» хэлбэрээр хоёр сонголт бич.',
+    dup: 'Ийм асуулт аль хэдийн байна.', same: 'Өөрчлөлт алга.', gone: 'Асуулт олдсонгүй. Хуудсаа шинэчилнэ үү.', bad: 'Утга буруу байна.', err: 'Хадгалж чадсангүй.' };
+  var HQ_DONE = { ok: 'зөвшөөрөгдлөө, тоглоомд гарна', no: 'татгалзлаа', hidden: 'нуугдлаа, тоглоомд гарахгүй' };
+  function hqF(x) { return x.is_test ? 'test' : x.status === 'new' || x.status === 'hold' ? 'wait' : x.status; }
+  function hqCounts() { var n = {}; ((Q.hq && Q.hq.items) || []).forEach(function (x) { var f = hqF(x); n[f] = (n[f] || 0) + 1; }); return n; }
+  function hqRow(x) {
+    var id = String(x.id), open = Q.hopen === id, dk = GAMES[0].decks, lv = x.level || x.l;
+    var st = '<b>' + esc(HQ_TYPES[x.t] || x.t) + '</b> · ' + esc(HQ_ST[x.status] || x.status) + ' · ' + esc(ubWhen(x.at)) +
+      ' · тоглогч «' + esc(HQ_LEVELS[x.l] || '') + '» гэж сонгосон' + (x.t === 'r' && x.sec ? ' · ' + fmt(x.sec) + ' секунд' : '') +
+      (x.status === 'ok' && x.deck ? ' · <b>' + esc(dk[x.deck] || x.deck) + '</b>, ' + esc(HQ_LEVELS[x.level] || '') +
+        ' · гоё ' + fmt(x.up) + ' · муу ' + fmt(x.down) + (x.hide ? ' · <b>олны саналаар нуугдсан</b>' : '') : '') +
+      (x.is_test ? '<span class="qa-tag">туршилт, тоглоомд гарахгүй</span>' : '');
+    var note = x.model === 'admin' ? 'Та ' + esc(ubWhen(x.checked_at)) + '-д шийдсэн.' : x.reason ? 'Шалгагчийн тэмдэглэл: ' + esc(x.reason) : '';
+    var decks = '<select name="deck" aria-label="Багц"><option value="">Багц сонгох</option>' + Object.keys(dk).filter(function (k) { return k !== 'custom'; })
+      .map(function (k) { return '<option value="' + k + '"' + (x.deck === k ? ' selected' : '') + '>' + esc(dk[k]) + '</option>'; }).join('') + '</select>';
+    var lvs = '<select name="level" aria-label="Түвшин">' + [1, 2, 3].map(function (v) { return '<option value="' + v + '"' + (+lv === v ? ' selected' : '') + '>' + HQ_LEVELS[v] + '</option>'; }).join('') + '</select>';
+    var acts = x.status === 'ok' ? [['ok', 'Хадгалах', 'btn-quiet'], ['hidden', 'Нуух', 'btn-quiet']]
+      : x.status === 'no' || x.status === 'hidden' ? [['ok', 'Зөвшөөрөх', '']]
+      : [['ok', 'Зөвшөөрөх', ''], ['no', 'Татгалзах', 'btn-quiet']];
+    return '<div class="qa-row" data-id="' + esc(id) + '"><div class="qa-top"><span class="qa-n">#' + esc(id) + '</span>' +
+      '<span class="qa-q">' + esc(x.q) + '</span>' + (open ? '' : '<button class="qa-ed" type="button" data-hq-edit>Засах</button>') + '</div>' +
+      '<p class="qa-st">' + st + (note ? '<br>' + note : '') + '</p>' +
+      (open ? '<form class="qa-form" data-hq-form><textarea name="q" maxlength="140" aria-label="Асуулт">' + esc(x.q) + '</textarea>' +
+        '<div class="row"><button class="btn" type="submit">Хадгалах</button><button class="btn btn-quiet" type="button" data-hq-cancel>Болих</button></div>' +
+        (x.t === 'a' ? '<p class="hint">Хоёр сонголтыг «А | Б» гэж босоо зураасаар тусгаарла.</p>' : '') + '<p class="qa-msg" hidden></p></form>'
+      : '<div class="hq-ctl">' + decks + lvs + acts.map(function (a) { return '<button class="btn ' + a[2] + '" type="button" data-hq="' + a[0] + '">' + a[1] + '</button>'; }).join('') +
+        '</div><p class="qa-msg" hidden></p>') +
+      '</div>';
+  }
+  function hqHtml() {
+    if (!Q.hq) return '<p class="hint">Тоглогчдын асуултыг уншиж чадсангүй. «Шинэчлэх» дарна уу.</p>';
+    var n = hqCounts(), f = Q.hf, find = Q.hfind.trim().toLowerCase();
+    var list = Q.hq.items.filter(function (x) { return hqF(x) === f && (!find || String(x.q).toLowerCase().indexOf(find) >= 0); });
+    var shown = list.slice(0, Q.shown);
+    return '<div class="tiles">' + tile('Хүлээж буй', fmt(n.wait || 0), 'Шалгаж шийдэх') + tile('Зөвшөөрсөн', fmt(n.ok || 0), 'Тоглоомд гарч байгаа') +
+        tile('Татгалзсан', fmt(n.no || 0), 'Тоглоомд гарахгүй') + tile('Нуусан', fmt(n.hidden || 0), 'Зөвшөөрөөд дараа нь нуусан') + '</div>' +
+      '<div class="qa-seg">' + HQ_F.filter(function (x) { return x[0] !== 'test' || n.test; }).map(function (x) {
+        return '<button type="button" data-hq-f="' + x[0] + '" aria-pressed="' + (f === x[0]) + '">' + x[1] + ' ' + fmt(n[x[0]] || 0) + '</button>'; }).join('') + '</div>' +
+      '<div class="qa-bar"><input type="search" id="qa-find" placeholder="Асуулт хайх" value="' + esc(Q.hfind) + '" aria-label="Асуулт хайх"></div>' +
+      (Q.hnote ? '<p class="hq-note" role="status">' + esc(Q.hnote) + '</p>' : '') +
+      (list.length ? '<div class="qa-list">' + shown.map(hqRow).join('') +
+        (list.length > shown.length ? '<button class="qa-more" type="button" data-qa-more>Дараагийн ' + Math.min(60, list.length - shown.length) + ' (нийт ' + list.length + ')</button>' : '') + '</div>'
+        : '<p class="hint">' + (find ? 'Олдсонгүй.' : f === 'wait' ? 'Шалгах асуулт алга. Тоглогч «Манай асуулт»-д асуулт нэмэхэд энд гарна.' : 'Алга.') + '</p>') +
+      '<p class="hint">Зөвшөөрсөн асуулт сонгосон багцад бусад бүлгийн тоглоомд «Тоглогчдын нэмсэн» гэж гарна. Олон хүн «муу» дарвал өөрөө нуугдана. ' +
+      'Халуун багц насны шалгалттай.</p>';
+  }
+  async function hqSave(body, el) {
+    var msg = el.querySelector('.qa-msg'), btns = el.querySelectorAll('button');
+    var on = function (v) { btns.forEach(function (b) { b.disabled = !v; }); };
+    on(false); msg.hidden = true;
+    try {
+      var res = await mkCall('games_admin_hq_save', body);
+      if (!res) return;
+      if (!res.ok) { msg.textContent = HQ_WHY[res.why] || WHY.net; msg.hidden = false; on(true); return; }
+      var x = Q.hq.items.filter(function (i) { return String(i.id) === String(body.id); })[0];
+      Q.hopen = '';
+      Q.hnote = '«' + String(x ? x.q : '').slice(0, 60) + '» ' + (HQ_DONE[body.status] || 'хадгалагдлаа') + '.';
+      var d = await rpc('games_admin_hq', { token: getToken() });
+      if (d && d.ok) Q.hq = d;
+      qRender();
+    } catch (err) { msg.textContent = WHY.net; msg.hidden = false; on(true); }
+  }
+  function hqAct(b) {
+    var row = b.closest('.qa-row'), body = { id: row.dataset.id, status: b.dataset.hq };
+    if (body.status === 'ok') {
+      body.deck = row.querySelector('select[name=deck]').value;
+      body.level = +row.querySelector('select[name=level]').value;
+      if (!body.deck) { var m = row.querySelector('.qa-msg'); m.textContent = HQ_WHY.deck; m.hidden = false; row.querySelector('select[name=deck]').focus(); return; }
+    }
+    hqSave(body, row);
+  }
+
+  // Асуултууд: Twofess (өдрийн асуулт, багц, «Хэр сайн мэдэх вэ?») ба Meowfess (тоглогчдын нэмсэн) апп-аар.
+  function qHtml() {
+    var cur = pickApp(['twofess', 'meowfess']), w = Q.hq ? hqCounts().wait || 0 : 0;
+    return appSegHtml(['twofess', 'meowfess'], cur, function (a) { return a === 'meowfess' && w ? ' · ' + w + ' хүлээж буй' : ''; }) +
+      (cur === 'meowfess' ? hqHtml() : tfQHtml());
+  }
   function qRender() {
     var y = window.scrollY, fo = document.activeElement && document.activeElement.id === 'qa-find';
     out.innerHTML = qHtml();
+    document.getElementById('lede').textContent = MK.game === 'meowfess'
+      ? 'Тоглогчдын «Манай асуулт»-д нэмсэн асуулт. Зөвшөөрсөн нь бусад бүлгийн тоглоомд гарна, батлаагүй нь хэзээ ч гарахгүй.' : TABS.q[1];
+    bindAppSeg(function () { Q.open = ''; Q.hopen = ''; Q.hnote = ''; Q.shown = 60; qRender(); });
     if (fo) { var i = document.getElementById('qa-find'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }
     window.scrollTo(0, y);
-    var ta = out.querySelector('[data-qa-form] textarea'); if (ta && !fo) ta.focus();
+    var ta = out.querySelector('[data-qa-form] textarea, [data-hq-form] textarea'); if (ta && !fo) ta.focus();
   }
   function bindQ() {
     out.onclick = async function (e) {
       if (tab !== 'q') return;
       var t = e.target, k;
+      if (t.closest('[data-hq-f]')) { Q.hf = t.closest('[data-hq-f]').dataset.hqF; Q.hopen = ''; Q.hnote = ''; Q.shown = 60; return qRender(); }
+      if (t.closest('[data-hq-edit]')) { Q.hopen = t.closest('.qa-row').dataset.id; Q.hnote = ''; return qRender(); }
+      if (t.closest('[data-hq-cancel]')) { Q.hopen = ''; return qRender(); }
+      if (t.closest('[data-hq]')) return hqAct(t.closest('[data-hq]'));
       if (t.closest('[data-qa-kind]')) { Q.kind = t.closest('[data-qa-kind]').dataset.qaKind; Q.open = ''; Q.shown = 60; Q.sort = 'pos'; return qRender(); }
       if (t.closest('[data-qa-more]')) { Q.shown += 60; return qRender(); }
       if (t.closest('[data-qa-edit]')) { Q.open = t.closest('.qa-row').dataset.k; return qRender(); }
       if (t.closest('[data-qa-cancel]')) { Q.open = ''; return qRender(); }
     };
-    out.oninput = function (e) { if (tab === 'q' && e.target.id === 'qa-find') { Q.find = e.target.value; Q.shown = 60; qRender(); } };
+    out.oninput = function (e) {
+      if (tab !== 'q' || e.target.id !== 'qa-find') return;
+      if (MK.game === 'meowfess') Q.hfind = e.target.value; else Q.find = e.target.value;
+      Q.shown = 60; qRender();
+    };
     out.onchange = function (e) { if (tab === 'q' && e.target.id === 'qa-sort') { Q.sort = e.target.value; Q.shown = 60; qRender(); } };
     out.onsubmit = async function (e) {
+      if (tab === 'q' && e.target.matches('[data-hq-form]')) {
+        e.preventDefault();
+        return hqSave({ id: e.target.closest('.qa-row').dataset.id, q: e.target.q.value }, e.target);
+      }
       if (tab !== 'q' || !e.target.matches('[data-qa-form]')) return;
       e.preventDefault();
       var f = e.target, msg = f.querySelector('.qa-msg'), btn = f.querySelector('[type=submit]'), x = qItems().filter(function (i) { return i.key === Q.open; })[0];
@@ -1393,10 +1511,12 @@ select,textarea{font:inherit}
     };
   }
   async function loadQ(tok, my) {
-    var d = await rpc('games_admin_tf_q', { token: tok });
+    var both = await Promise.all([rpc('games_admin_tf_q', { token: tok }),
+      rpc('games_admin_hq', { token: tok }).catch(function () { return null; })]);
+    var d = both[0], h = both[1];
     if (my !== loadSeq) return;
     if (!d || !d.ok) { if (d && d.why === 'auth') { setToken(''); return load(); } throw new Error('q ' + (d && d.why)); }
-    Q.data = d; Q.open = '';
+    Q.data = d; Q.open = ''; Q.hq = h && h.ok ? h : null; Q.hopen = ''; Q.hnote = '';
     qRender(); bindQ();
     signedIn(true);
   }

@@ -74,6 +74,11 @@ CEO-гийн зорилго: бүх сувагт reels, хандалт ба сэ
   `load()` дараалалтай (`loadSeq`): хэсэг хурдан солиход хуучин хариу шинэ хэсгийг дарахгүй. Зөвхөн `why: 'auth'` үед гаргана;
   сүлжээ (`e.net`) ба хуудсыг зурах алдааг ялгаж хэлнэ. Маркетингийн тохиргоо = апп бүрийн ВИДЕО тоо ба СҮҮЛИЙН видеоны цаг,
   зураг үргэлж 10:00 (`mkSlotHours` = mkt.py `slot_hours`, `MK_IMG_HOUR` = `IMG_HOUR`; нэгийг солибол нөгөөг).
+- Meowfess тоглогчдын асуулт = удирдлагын «Асуултууд» → Meowfess (2026-12-10, CEO «асуулт батлах хэсгийг хий»). Өмнө нь батлах газар
+  байгаагүй тул тоглогчийн асуулт тоглоомд хэзээ ч гардаггүй байв (AI шалгагч meowfess `tools/helchih_moderate.py` серверт СУУГААГҮЙ).
+  `db/games_admin_meowfess.sql`: `games_admin_hq` (жагсаалт), `games_admin_hq_save` (ok = багц, түвшин ЗААВАЛ · no · hold · hidden,
+  бичвэр засах нь тоглоомд илгээхтэй ижил шалгуур + урт зураасгүй). Шийдвэр `model = 'admin'`: AI шалгагч зөвхөн `status = 'new'`-г
+  хөндөх тул дарж бичихгүй. Тест `db/games_admin_meowfess_test.sql` (ROLLBACK). Тоглоомд зөвхөн ok, туршилтынх биш (helchih_community).
 - Код: `mkt/render.py` (видео 1080×1920, 10 сек, Pillow + ffmpeg, кредит хэрэггүй) · `mkt/mkt.py` (ажлууд) · `mkt/Dockerfile`.
   Серверт `/opt/games/mkt/`, compose-ийн `mkt` үйлчилгээ (зөвхөн `run`-аар). Схем `db/marketing.sql` (гараар). Удирдлага `admin/#mkt`.
 - Cron (`/opt/games/mkt-run.sh <ажил>`, серверийн цаг Europe/Berlin, лог `/var/log/kittera-mkt.log`):
