@@ -88,6 +88,10 @@ dd{margin:0}
 /* Маркетинг */
 select,textarea{font:inherit}
 .mk-sec{margin-top:30px}
+.mk-apps{margin:6px 0 4px}
+.mk-gen{margin-top:40px;padding-top:6px;border-top:1px solid var(--line)}
+.mk-gen>h2{margin:18px 0 4px;font-size:20px;font-weight:700}
+.slots li b{display:inline-block;min-width:48px}
 .qa-seg{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0 0}
 .qa-seg button{min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);font:inherit;font-size:14px;cursor:pointer}
 .qa-seg button[aria-pressed="true"]{background:var(--btn);color:var(--btn-ink);border-color:var(--btn)}
@@ -931,6 +935,26 @@ select,textarea{font:inherit}
   }
   var GAME_NAME = { meowfess: 'Meowfess', twofess: 'Twofess' };
 
+  // ── Апп тус бүрээр (2026-12-10, CEO «апп тус бүрээр гаргахгүй бол холилдож ойлгомжгүй») ──
+  // Дээр нь апп сонгогч: хуваарь, суваг, үр дүн, сэдэв, сэтгэгдэл, пост бүгд сонгосон апп-ынх.
+  // Хоёр апп-д нийтлэг зүйл (горим, тохиргоо, Kittera студийн суваг, долоо хоногийн тайлан) доод «Ерөнхий» хэсэгт.
+  var MK = { game: '' }, MK_GAME_KEY = 'kitteraMkGame';
+  function mkGames(m) {
+    var gs = ['twofess', 'meowfess'].filter(function (g) { return ((m.settings && m.settings.games) || []).indexOf(g) >= 0; });
+    (m.posts || []).concat(m.themes || []).forEach(function (x) { var g = x.game || String(x.key || '').split(':')[0]; if (g && gs.indexOf(g) < 0) gs.push(g); });
+    return gs;
+  }
+  function mkGame(m) {
+    var gs = mkGames(m), g = MK.game;
+    if (gs.indexOf(g) < 0) { try { g = localStorage.getItem(MK_GAME_KEY) || ''; } catch (e) { g = ''; } }
+    if (gs.indexOf(g) < 0) g = gs[0] || '';
+    return (MK.game = g);
+  }
+  function themeGame(t) { return t.game || String(t.key || '').split(':')[0]; }
+  // «Twofess · Өдрийн асуулт» → апп-ын хэсэгт «Өдрийн асуулт» (апп-ын нэр сонгогч дээр аль хэдийн бий).
+  function shortLabel(label, game) { var pre = (GAME_NAME[game] || '') + ' · '; label = String(label || ''); return label.indexOf(pre) === 0 ? label.slice(pre.length) : label; }
+  function commentGame(c, byId) { var g = byId[c.post_id]; if (g) return g; var k = String(c.channel || ''); return k.indexOf(':') > 0 ? k.split(':')[0] : ''; }
+
   function themeLabels(m) { var o = {}; (m.themes || []).forEach(function (t) { o[t.key] = t.label; }); return o; }
 
   // Дагагч (mkt_followers): суваг бүрт сүүлийн тоо ба 7+ хоногийн өмнөхөөс өсөлт (mkt.py followers_delta-тай ижил дүрэм).
@@ -957,16 +981,12 @@ select,textarea{font:inherit}
       var f = fl[c];
       return '<li><span class="dot' + (rd[c] ? ' on' : '') + '"></span>' + CH[c] + ' · ' + (rd[c] ? 'холбогдсон' : 'холбогдоогүй') +
         (f ? ' · <b>' + fmt(f.n) + '</b> дагагч' + (f.d ? ' <span class="pm">(' + (f.d > 0 ? '+' : '') + fmt(f.d) + ' 7 хоногт)</span>' : '') : '') + '</li>';
-    }).join('') + Object.keys(fl).filter(function (k) { return k.indexOf(':') > 0; }).sort().map(function (k) {
-      // Тоглоомын өөрийн суваг (mkt.py: 'twofess:facebook'): тэр тоглоомын пост энд нийтлэгдэнэ.
-      var gc = k.split(':'), f = fl[k], g = gc[0].charAt(0).toUpperCase() + gc[0].slice(1);
-      return '<li><span class="dot on"></span>' + esc(g) + ' · ' + (CH[gc[1]] || esc(gc[1])) + ' · <b>' + fmt(f.n) + '</b> дагагч' +
-        (f.d ? ' <span class="pm">(' + (f.d > 0 ? '+' : '') + fmt(f.d) + ' 7 хоногт)</span>' : '') + '</li>';
     }).join('') + '<li><span class="dot man"></span>TikTok · видеог татаж гараар оруулна</li>';
     var perDay = [0, 1, 2, 3].map(function (n) { return '<option value="' + n + '"' + (n === st.per_day ? ' selected' : '') + '>' + (n ? 'Өдөрт ' + n : 'Ноорог бэлдэхгүй') + '</option>'; }).join('');
     var hours = []; for (var h = 7; h <= 23; h++) hours.push('<option value="' + h + '"' + (h === st.post_hour ? ' selected' : '') + '>' + (h < 10 ? '0' : '') + h + ':00</option>');
     return '<div class="mk-top">' +
-      '<div class="panel"><h3>Сувгууд</h3><ul class="chans">' + chans + '</ul>' +
+      '<div class="panel"><h3>Kittera студийн сувгууд</h3><ul class="chans">' + chans + '</ul>' +
+        '<p class="hint">Апп өөрийн сувгагүй бол пост нь энд нийтлэгдэнэ. Апп бүрийн өөрийн суваг тухайн апп-ын хэсэгт харагдана.</p>' +
         (rd.facebook || rd.instagram || rd.youtube ? '' : '<p class="hint">Сувгийг холбох хүртэл ноорог бэлдсээр байна, нийтлэгдэхгүй. Видеог татаж гараар оруулж болно.</p>') +
       '</div>' +
       '<div class="panel"><h3>Горим</h3><p class="mode">' + esc(mode) + '</p>' +
@@ -1015,8 +1035,8 @@ select,textarea{font:inherit}
         '<div class="pm"><span class="chip c-' + esc(st) + '">' + (ST[st] || esc(st)) + '</span>' +
           esc(ubWhen(p.published_at || p.scheduled_at)) +
           ((st === 'draft' || st === 'approved') && !late ? ' · <b class="until">' + esc(untilText(p.scheduled_at, now)) + '</b>' : '') +
-          ' · ' + esc(GAME_NAME[p.game] || p.game) + ' ' + (p.card_kind === 'image' ? 'зураг' : 'видео') +
-          ' · ' + esc(labels[p.theme] || p.theme) + '</div>' +
+          ' · ' + (p.card_kind === 'image' ? 'зураг' : 'видео') +
+          ' · ' + esc(shortLabel(labels[p.theme] || p.theme, p.game)) + '</div>' +
         '<p class="hook">' + esc(p.hook) + '</p>' +
         '<p class="card-q">' + (p.card_kind === 'image' ? 'Зураг: ' : 'Карт: ') + esc(p.card) + '</p>' +
         (p.music ? '<p class="card-q">Хөгжим: ' + esc(p.music) + '</p>' : '') +
@@ -1029,8 +1049,8 @@ select,textarea{font:inherit}
       '</div></article>';
   }
 
-  function themesHtml(m) {
-    var th = (m.themes || []).filter(function (t) { return t.active; });
+  function themesHtml(m, g) {
+    var th = (m.themes || []).filter(function (t) { return t.active && themeGame(t) === g; });
     var scored = th.filter(function (t) { return t.score !== null && t.score !== undefined; });
     if (!scored.length) {
       return '<div class="panel"><h3>Аль сэдэв үр дүнтэй байна</h3><p class="hint">Нийтлэлүүд хандалт авмагц аль сэдэв сайн ажилласан нь энд гарна. ' +
@@ -1039,7 +1059,7 @@ select,textarea{font:inherit}
     var sum = th.reduce(function (a, t) { return a + Number(t.weight); }, 0) || 1;
     var row = function (t) {
       var sc = t.score === null || t.score === undefined ? '·' : '×' + Number(t.score).toFixed(1);
-      return '<tr><td>' + esc(t.label) + '</td><td class="n">' + fmt(t.posts) + '</td><td class="n">' + sc + '</td><td class="n">' + Math.round(Number(t.weight) / sum * 100) + '%</td></tr>';
+      return '<tr><td>' + esc(shortLabel(t.label, g)) + '</td><td class="n">' + fmt(t.posts) + '</td><td class="n">' + sc + '</td><td class="n">' + Math.round(Number(t.weight) / sum * 100) + '%</td></tr>';
     };
     var head = '<table><thead><tr><th>Сэдэв</th><th class="n">Пост</th><th class="n">Үр дүн</th><th class="n">Сонгох %</th></tr></thead><tbody>';
     var top = th.slice(0, 6).map(row).join(''), rest = th.slice(6).map(row).join('');
@@ -1049,8 +1069,9 @@ select,textarea{font:inherit}
   }
 
 
-  function commentsHtml(m) {
-    var cs = m.comments || [], n = {};
+  function commentsHtml(m, g) {
+    var byId = {}; (m.posts || []).forEach(function (p) { byId[p.id] = p.game; });
+    var cs = (m.comments || []).filter(function (c) { var cg = commentGame(c, byId); return cg === g || !cg; }), n = {};
     cs.forEach(function (c) { if (c.category) n[c.category] = (n[c.category] || 0) + 1; });
     var sum = Object.keys(CAT).filter(function (k) { return n[k]; }).map(function (k) { return CAT[k] + ' ' + n[k]; }).join(' · ');
     var list = cs.filter(function (c) { return c.category !== 'spam'; }).slice(0, 12).map(function (c) {
@@ -1119,8 +1140,9 @@ select,textarea{font:inherit}
     if (soc.length && tot[soc[0]] >= GOAL_MIN && tot[soc[0]] > (tot[soc[1]] || 0)) out.push('Сошиалаас хамгийн олон хүн ' + { facebook: 'Facebook-ээс', instagram: 'Instagram-аас', youtube: 'YouTube-ээс' }[soc[0]] + ' тоглоомд орсон.');
     return out;
   }
-  function goalsHtml(m) {
-    var now = Date.parse(m.now), g = goalStats(m.posts || [], now), visits = m.visits || {};
+  function goalsHtml(m, game, posts) {
+    var now = Date.parse(m.now), g = goalStats(posts, now), visits = {};
+    visits[game] = (m.visits || {})[game] || {};
     var num = function (x) { return x === null || x === undefined ? '·' : fmt(Math.round(x)); };
     var dec = function (x) { return x === null || x === undefined ? '·' : (Math.round(x * 10) / 10).toString(); };
     var head = '<table><thead><tr><th></th><th class="n">Пост</th><th class="n">Үзэлт</th><th class="n">Сэтгэгдэл</th><th class="n">Хуваалцсан</th></tr></thead><tbody>';
@@ -1128,10 +1150,10 @@ select,textarea{font:inherit}
     var kindT = head.replace('>Үзэлт<', '>Instagram үзэлт<') + row('Видео', Object.assign({}, g.kind.video, { views: g.kind.video.ig })) +
       row('Зураг', Object.assign({}, g.kind.image, { views: g.kind.image.ig })) + '</tbody></table>';
     var ctaT = head + Object.keys(CTA_KIND).map(function (k) { return row(CTA_KIND[k], g.cta[k]); }).join('') + '</tbody></table>';
-    var vis = ['meowfess', 'twofess'].map(function (gm) {
+    var vis = [game].map(function (gm) {
       var o = visits[gm] || {}, ks = Object.keys(o).sort(function (a, b) { return o[b] - o[a]; });
       var sum = ks.reduce(function (s, k) { return s + Number(o[k]); }, 0);
-      return '<li><b>' + GAME_NAME[gm] + '</b> · ' + (gm === 'twofess' ? 'бүртгүүлсэн ' : 'тоглосон ') + fmt(sum) +
+      return '<li>' + (gm === 'twofess' ? 'Бүртгүүлсэн ' : 'Тоглосон ') + fmt(sum) +
         (ks.length ? ': ' + ks.map(function (k) { return (SRC_NAME[k] || esc(k)) + ' ' + fmt(o[k]); }).join(', ') : '') + '</li>';
     }).join('');
     var concl = goalConclusions(g, visits);
@@ -1146,31 +1168,69 @@ select,textarea{font:inherit}
       '</div>';
   }
 
+  // Апп-ын төлөвлөгөө: өдрийн хуваарь (ирэх 3 өдрийн ноорогоос, цаг бүрт ямар төрөл, сэдэв) ба апп-ын сувгууд.
+  // Нийтлэгдсэн постыг тоолохгүй: нэг удаагийн пост (зарлал, гараар нийтэлсэн цаг) хуваарь мэт харагдана.
+  function mkPlanHtml(m, g, posts, now) {
+    var labels = themeLabels(m), fl = followersNow(m.followers || []), rd = (m.settings || {}).ready || {}, slots = {};
+    posts.forEach(function (p) {
+      var t = Date.parse(p.scheduled_at);
+      if ((p.status !== 'draft' && p.status !== 'approved') || t < now - WINDOW || t > now + 3 * 864e5) return;
+      var hm = ubIso(t).slice(11, 16), x = slots[hm] = slots[hm] || { kind: [], th: [] };
+      var k = p.card_kind === 'image' ? 'зураг' : 'видео', th = shortLabel(labels[p.theme] || p.theme, g);
+      if (x.kind.indexOf(k) < 0) x.kind.push(k);
+      if (th.toLowerCase() !== k && x.th.indexOf(th) < 0) x.th.push(th);   // «зураг · Зураг» гэж давхардуулахгүй
+    });
+    var hms = Object.keys(slots).sort();
+    var plan = hms.map(function (hm) { return '<li><b>' + hm + '</b>' + slots[hm].kind.join(', ') + (slots[hm].th.length ? ' · ' + esc(slots[hm].th.join(', ')) : '') + '</li>'; }).join('');
+    // Апп-ын өөрийн суваг (mkt.py: 'twofess:facebook') дагагчийн мөртэй; байхгүй бол пост нь Kittera-гийн сувагт гарна.
+    var chans = Object.keys(CH).map(function (c) {
+      var f = fl[g + ':' + c];
+      return '<li><span class="dot' + (rd[c] ? ' on' : '') + '"></span>' + CH[c] + ' · ' + (f ? '<b>' + fmt(f.n) + '</b> дагагч' +
+        (f.d ? ' <span class="pm">(' + (f.d > 0 ? '+' : '') + fmt(f.d) + ' 7 хоногт)</span>' : '') : 'Kittera-гийн сувгаар') + '</li>';
+    }).join('') + '<li><span class="dot man"></span>TikTok · видеог татаж гараар оруулна</li>';
+    return '<div class="mk-top">' +
+      '<div class="panel"><h3>Өдрийн хуваарь</h3>' +
+        (plan ? '<ul class="chans slots">' + plan + '</ul><p class="hint">Өдөрт ' + hms.length + ' пост, ирэх 3 өдрийн ноорогоос.</p>'
+          : '<p class="hint">Ойрын 3 өдөрт пост алга. Сервер өглөө бүр дараагийн 3 өдрийнхийг бэлдэнэ.</p>') + '</div>' +
+      '<div class="panel"><h3>' + esc(GAME_NAME[g] || g) + '-ийн сувгууд</h3><ul class="chans">' + chans + '</ul></div>' +
+      '</div>';
+  }
+
   function mktHtml(m) {
-    var now = Date.parse(m.now), labels = themeLabels(m), posts = m.posts || [];
-    var upcoming = posts.filter(function (p) { return (p.status === 'draft' || p.status === 'approved') && Date.parse(p.scheduled_at) >= now - WINDOW; })
-      .sort(function (a, b) { return Date.parse(a.scheduled_at) - Date.parse(b.scheduled_at); });
+    var now = Date.parse(m.now), g = mkGame(m), labels = themeLabels(m), all = m.posts || [];
+    var posts = all.filter(function (p) { return p.game === g; });
+    var isUp = function (p) { return (p.status === 'draft' || p.status === 'approved') && Date.parse(p.scheduled_at) >= now - WINDOW; };
+    var upcoming = posts.filter(isUp).sort(function (a, b) { return Date.parse(a.scheduled_at) - Date.parse(b.scheduled_at); });
     var done = posts.filter(function (p) { return p.status === 'published' || p.status === 'publishing' || p.status === 'failed'; });
     var old = posts.filter(function (p) { return upcoming.indexOf(p) < 0 && done.indexOf(p) < 0; });
+    var seg = '<div class="qa-seg mk-apps" role="group" aria-label="Апп сонгох">' + mkGames(m).map(function (x) {
+      var n = all.filter(function (p) { return p.game === x && isUp(p); }).length;
+      return '<button type="button" data-mk-game="' + esc(x) + '" aria-pressed="' + (x === g) + '">' + esc(GAME_NAME[x] || x) +
+        (n ? ' · ' + n + ' ноорог' : '') + '</button>';
+    }).join('') + '</div>';
     var r = m.report;
-    return mkStatusHtml(m) + '<p class="mk-msg" id="mk-msg" role="alert"></p>' +
-      goalsHtml(m) +
-      '<div class="panel"><h3>Долоо хоногийн тайлан</h3>' +
-        (r ? '<p class="pm">' + esc(r.period_from) + '…' + esc(r.period_to) + '</p><p class="report">' + esc(r.summary) + '</p>'
-          : '<p class="hint">Эхний тайлан нийтлэлүүд хандалт авсны дараа гарна.</p>') +
-      '</div>' +
-      '<div class="two">' + themesHtml(m) + commentsHtml(m) + '</div>' +
-      '<section class="mk-sec"><h2>Удахгүй нийтлэгдэх (' + upcoming.length + ')</h2><p class="hint">Апп бүрд өдөр бүр 10:00 зураг (Twofess-т хосын зөвлөмж, апп дээрх «Өнөөдрийн зөвлөмж»-тэй ижил), 13:00 ба 20:00 видео. Сервер өглөө бүр дараагийн 3 өдрийнхийг бэлдэж, цаг нь болмогц өөрөө баталж нийтэлнэ. Гаргахгүй бол «Татгалзах» дар. Бичвэрийг засаж болно, видеон дээрх бичвэр өөрчлөгдөхгүй.</p>' +
+    return seg +
+      mkPlanHtml(m, g, posts, now) +
+      goalsHtml(m, g, posts) +
+      '<div class="two">' + themesHtml(m, g) + commentsHtml(m, g) + '</div>' +
+      '<section class="mk-sec"><h2>Удахгүй нийтлэгдэх (' + upcoming.length + ')</h2><p class="hint">Цаг нь болмогц сервер өөрөө нийтэлнэ. Гаргахгүй бол «Татгалзах» дар. Бичвэрийг засаж болно, видеон дээрх бичвэр өөрчлөгдөхгүй.</p>' +
         (upcoming.map(function (p, i) {
           var day = ubIso(Date.parse(p.scheduled_at)).slice(0, 10), prev = i ? ubIso(Date.parse(upcoming[i - 1].scheduled_at)).slice(0, 10) : '';
           return (day !== prev ? '<h3 class="mk-day">' + esc(day.slice(5)) + (day === ubIso(now).slice(0, 10) ? ' · өнөөдөр' : '') + '</h3>' : '') + postHtml(p, labels, now);
         }).join('') || '<p class="sub">Одоохондоо ноорог алга. Дараагийн ноорог өглөө 9 цагт бэлэн болно.</p>') +
       '</section>' +
-      '<section class="mk-sec"><h2>Нийтлэгдсэн</h2>' +
+      '<section class="mk-sec"><h2>Нийтлэгдсэн (' + done.length + ')</h2>' +
         (done.map(function (p) { return postHtml(p, labels, now); }).join('') || '<p class="sub">Одоохондоо нийтлэгдсэн пост алга.</p>') +
       '</section>' +
       (old.length ? '<details class="mk-sec"><summary>Хугацаа өнгөрсөн, татгалзсан (' + old.length + ')</summary>' +
-        old.map(function (p) { return postHtml(p, labels, now); }).join('') + '</details>' : '');
+        old.map(function (p) { return postHtml(p, labels, now); }).join('') + '</details>' : '') +
+      '<section class="mk-gen"><h2>Ерөнхий</h2><p class="hint">Хоёр апп-д нийтлэг тохиргоо, Kittera студийн суваг, долоо хоногийн тайлан.</p>' +
+        mkStatusHtml(m) + '<p class="mk-msg" id="mk-msg" role="alert"></p>' +
+        '<div class="panel"><h3>Долоо хоногийн тайлан</h3>' +
+          (r ? '<p class="pm">' + esc(r.period_from) + '…' + esc(r.period_to) + '</p><p class="report">' + esc(r.summary) + '</p>'
+            : '<p class="hint">Эхний тайлан нийтлэлүүд хандалт авсны дараа гарна.</p>') +
+        '</div>' +
+      '</section>';
   }
 
   async function mkCall(fn, body) {
@@ -1181,6 +1241,17 @@ select,textarea{font:inherit}
 
   function bindMkt(m) {
     var top = document.getElementById('mk-msg');
+    out.querySelectorAll('[data-mk-game]').forEach(function (b) {
+      b.onclick = function () {
+        if (b.dataset.mkGame === MK.game) return;
+        MK.game = b.dataset.mkGame;
+        try { localStorage.setItem(MK_GAME_KEY, MK.game); } catch (e) {}
+        out.innerHTML = mktHtml(m);
+        bindMkt(m);
+        var sw = out.querySelector('[data-mk-game="' + MK.game + '"]');
+        if (sw) sw.focus({ preventScroll: true, focusVisible: false });
+      };
+    });
     out.querySelector('[data-mk=pause]').onclick = async function () {
       this.disabled = true;
       try { var res = await mkCall('mkt_admin_settings', { paused: !(m.settings && m.settings.paused) }); if (res && res.ok) return load(); top.textContent = MK_WHY[res && res.why] || WHY.net; }
