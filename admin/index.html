@@ -240,7 +240,7 @@ select,textarea{font:inherit}
     key: 'twofess', name: 'Twofess', url: 'https://twofess.kittera.com/', decks: {},
     noDecks: 'Багц байхгүй: бүх хос ижил дарааллаар өдөрт нэг асуулт авна.',
     noLock: 'Түгжээтэй хэсэг одоогоор байхгүй.',
-    note: 'Энд нэг «бүлэг» = хос нэг өдөр апп-д ирсэн нь. «Дуусгасан» = тэр өдөр хоёулаа асуултад хариулсан. «Утас» = нэг хүний утас.'
+    note: 'Энд нэг «бүлэг» = хос нэг өдөр аппад ирсэн нь. «Дуусгасан» = тэр өдөр хоёулаа асуултад хариулсан. «Утас» = нэг хүний утас.'
   }];
 
   // Хаанаас ирсэн: тоглоомын SRC ангилал (тоглоом бүрт ижил). '' = хэмжүүр нэмэгдэхээс өмнөх тоглолт.
@@ -256,7 +256,7 @@ select,textarea{font:inherit}
   // Хэсэг: тоглоомын явц (өгөгдмөл) ба маркетинг. Хаягийн #mkt-ээр шууд нээгдэнэ.
   var TABS = {
     stats: ['Тоглоомын явц', 'Хэдэн бүлэг тоглосон, буцаж ирж байгаа эсэх. Туршилтын тоглолтыг тоолоогүй.'],
-    mkt: ['Маркетинг', 'Сервер өдөр бүр reels бэлдэж, сошиалд нийтэлж, юу ажилласныг тооцоод дараагийн постоо өөрөө сонгоно.'],
+    mkt: ['Маркетинг', 'Сервер өдөр бүр reels бэлдэж, сошиалд нийтэлж, аль нь үр дүнтэй байсныг тооцоод дараагийн постоо өөрөө сонгоно.'],
     q: ['Twofess · Асуултууд', 'Асуулт бүрт хэдэн хос хариулсан, алгассан. Бичвэр дээрх «Засах»-аар шууд засна. Туршилтын хосыг тоолоогүй.']
   };
   var tab = location.hash === '#mkt' ? 'mkt' : location.hash === '#q' ? 'q' : 'stats';
@@ -297,7 +297,7 @@ select,textarea{font:inherit}
   var WHY = {
     wrong: 'Нууц үг буруу байна.',
     locked: 'Олон удаа буруу оруулсан тул түр хаагдлаа. 1 цагийн дараа дахин оролдоно уу.',
-    short: 'Нууц үг 10-аас доошгүй тэмдэгттэй байна.',
+    short: 'Нууц үг 10-аас доошгүй тэмдэгттэй байх ёстой.',
     closed: 'Нууц үг үүсгэх хугацаа дууссан байна.',
     mismatch: 'Хоёр нууц үг таарахгүй байна.',
     net: 'Сервертэй холбогдож чадсангүй. Дахин оролдоно уу.'
@@ -597,10 +597,10 @@ select,textarea{font:inherit}
     var line = function (lab, txt) { return '<p class="hint"><b>' + esc(lab) + ':</b> ' + txt + '</p>'; };
     var out = '<div class="panel"><h3>Хайрын хэлний тест хэр ажиллаж байна</h3>' +
       line('Дүн таарч байна', fn ? pct(fit.yes, fn) + '% тийм · ' + pct(fit.part, fn) + '% хэсэгчлэн · ' + pct(fit.no, fn) + '% үгүй (' + fmt(fn) + ' хүн)' : 'хараахан хариулт алга') +
-      line('Дахин бөглөхөд гол төрөл хэвээр', rt.length >= 5 ? same + ' / ' + rt.length + ' (' + pct(same, rt.length) + '%)' : 'цөөн (' + rt.length + ' хүн дахин бөглөсөн, 5-аас дүгнэнэ)') +
+      line('Дахин бөглөхөд гол төрөл хэвээр', rt.length >= 5 ? same + ' / ' + rt.length + ' (' + pct(same, rt.length) + '%)' : 'цөөн (' + rt.length + ' хүн дахин бөглөсөн, 5 хүн болоход дүгнэнэ)') +
       line('Хайртынхаа гол төрлийг зөв таасан', gs.length ? ok + ' / ' + gs.length + ' (' + pct(ok, gs.length) + '%)' : 'хараахан таагаагүй');
     if (n30 < 20) {
-      out += '<p class="hint">Асуулт бүрийн тэнцвэрийг 30 асуулттай тестийг 20-оос олон хүн бөглөсний дараа үнэлнэ (одоо ' + fmt(n30) + ' хүн).</p>';
+      out += '<p class="hint">30 асуулттай тестийг 20 хүн бөглөсний дараа асуулт бүрийн тэнцвэрийг үнэлнэ (одоо ' + fmt(n30) + ' хүн).</p>';
     } else {
       var rows = items.map(function (x) {
         var b = x.b || 0, n = x.n || 0, hi = Math.max(b, n - b);
@@ -634,11 +634,11 @@ select,textarea{font:inherit}
           return '<p class="who"><b>' + esc(who[a.mid] || 'Нэргүй') + ' <span class="pm">' + esc(ubWhen(a.at)) + '</span>:</b>' + esc(a.a) + '</p>';
         }).join('');
         return '<li><p class="q">' + esc((g.emoji ? g.emoji + ' ' : '') + (g.title || g.pack)) + ' · ' + esc(qn(g.q) || 'Асуулт олдсонгүй') + '</p>' + list +
-          ((g.a || []).length < 2 ? '<p class="wait">Хамтрагч хариулаагүй.</p>' : '') + tfNotes(c, 'p' + g.pack + '.' + g.n, who) + '</li>';
+          ((g.a || []).length < 2 ? '<p class="wait">Хайрт нь хариулаагүй.</p>' : '') + tfNotes(c, 'p' + g.pack + '.' + g.n, who) + '</li>';
       }).join('') + '</ul>';
     }
     if (quiz.length) {
-      out += '<h4>Хэр сайн мэдэх вэ?: ' + fmt(quiz.length) + ' асуулт</h4><ul class="ans">' + quiz.map(function (g) {
+      out += '<h4>«Хэр сайн мэдэх вэ?»: ' + fmt(quiz.length) + ' асуулт</h4><ul class="ans">' + quiz.map(function (g) {
         var opts = g.opts || [], by = {};
         (g.a || []).forEach(function (a) { by[a.mid] = a; });
         var list = (g.a || []).map(function (a) {
@@ -674,7 +674,7 @@ select,textarea{font:inherit}
       : ms.length >= 2 ? '<span class="chip c-together">Хамт</span>' : '<span class="chip">Ганцаараа</span>';
     var names = ms.length ? ms.map(function (m) { return esc(m.name || 'Нэргүй'); }).join(' · ') : 'Хүнгүй';
     var last = coupleLast(c);
-    var meta = ['№' + esc(c.id), ubDate(c.at) + '-аас', fmt(both) + ' асуулт хоёулаа'];
+    var meta = ['№' + esc(c.id), ubDate(c.at) + ' эхэлсэн', fmt(both) + ' асуултад хоёулаа хариулсан'];
     if (c.streak) meta.push('🔥 ' + fmt(c.streak));
     if (last) meta.push('сүүлд ' + esc(ubWhen(new Date(last).toISOString())));
     var status = c.ended_at
@@ -685,7 +685,7 @@ select,textarea{font:inherit}
       if (m.seen) extra.push('сүүлд орсон ' + esc(ubWhen(m.seen)));
       extra.push(m.push ? 'мэдэгдэл асаалттай' : 'мэдэгдэлгүй');
       if (m.google) extra.push('Google-ээр нэвтэрдэг');
-      if (m.from_cid) extra.push('өмнө ' + cpLink(m.from_cid));
+      if (m.from_cid) extra.push('өмнөх хос ' + cpLink(m.from_cid));
       if (m.moved_cid) extra.push('шинэ хос ' + cpLink(m.moved_cid) + ' руу шилжсэн');
       return '<li><b>' + esc(m.name || 'Нэргүй') + '</b><span class="mail">' + (m.email ? esc(m.email) : 'Имэйлгүй') + '</span>' +
         '<span class="pm">' + extra.join(' · ') + '</span></li>';
@@ -695,7 +695,7 @@ select,textarea{font:inherit}
         return '<p class="who"><b>' + esc(who[a.mid] || 'Нэргүй') + ' <span class="pm">' + esc(ubWhen(a.at)) + '</span>:</b>' + esc(a.a) + '</p>';
       }).join('');
       return '<li><p class="q">Асуулт ' + fmt(h.pos + 1) + ' · ' + esc(qn(h.q) || 'Асуулт олдсонгүй') + '</p>' + list +
-        ((h.a || []).length < 2 ? '<p class="wait">Хамтрагч хариулаагүй.</p>' : '') + tfNotes(c, 'd' + h.pos, who) + '</li>';
+        ((h.a || []).length < 2 ? '<p class="wait">Хайрт нь хариулаагүй.</p>' : '') + tfNotes(c, 'd' + h.pos, who) + '</li>';
     }).join('');
     return '<details class="cp" id="tfc-' + esc(c.id) + '"' + (open ? ' open' : '') + '><summary>' +
       '<span class="cp-names">' + names + '</span>' + st + (c.is_test ? '<span class="chip">Туршилт</span>' : '') +
@@ -785,9 +785,9 @@ select,textarea{font:inherit}
     var kpis = '<div class="kpis">' +
       kpi('24 цагт хайрт нэгдсэн', j24, 'Хос үүсгэснээс 24 цагийн дотор') +
       kpi('72 цагт хоёулаа хариулсан', r72, 'Хайрт нэгдсэнээс 72 цагийн дотор анхны хариулт нээгдсэн') +
-      kpi('7 дахь өдөр идэвхтэй', { x: all.ret, n: all.el }, 'Нэгдсэнээс 7+ хоногийн дараа хоёулаа хариулсаар') + '</div>';
-    return '<div class="panel"><h3>Шилжилт: хэрэглэгч хаана унаж байна</h3>' + kpis + bars +
-      '<p class="hint"><b>7 хоногийн дараа хариулсаар: ' + (all.el ? fmt(all.ret) + ' / ' + fmt(all.el) + ' хос (' + pct(all.ret, all.el) + '%)' : 'хараахан 7 хоног болоогүй') +
+      kpi('7 дахь өдөр идэвхтэй', { x: all.ret, n: all.el }, 'Нэгдсэнээс 7+ хоногийн дараа хоёулаа хариулсаар байгаа') + '</div>';
+    return '<div class="panel"><h3>Шилжилт: хэрэглэгч хаана зогсож байна</h3>' + kpis + bars +
+      '<p class="hint"><b>7 хоногийн дараа ч хариулсаар байгаа: ' + (all.el ? fmt(all.ret) + ' / ' + fmt(all.el) + ' хос (' + pct(all.ret, all.el) + '%)' : 'хараахан 7 хоног болоогүй') +
       '</b>. Хайрт нь нэгдсэнээс 7+ хоног болсон хосоос 7 дахь өдөр ба түүнээс хойш хоёулаа хариулсан нь.</p>' +
       '<h4>Сараар</h4>' + table(agg(function (d) { return d.slice(0, 7); }), 'Сар') +
       '<details><summary>7 хоногоор (Даваа гарагаас)</summary>' + table(agg(week), '7 хоног') + '</details>' +
@@ -903,11 +903,11 @@ select,textarea{font:inherit}
   // ─────────────── Маркетинг (db/marketing.sql, mkt/mkt.py) ───────────────
   var MEDIA = 'https://api.kittera.com';
   var CH = { facebook: 'Facebook', instagram: 'Instagram', youtube: 'YouTube' };
-  var ST = { draft: 'Төлөвлөсөн', approved: 'Батлагдсан', rejected: 'Татгалзсан', publishing: 'Нийтэлж байна', published: 'Нийтлэгдсэн', failed: 'Нийтэлж чадсангүй' };
+  var ST = { draft: 'Ноорог', approved: 'Батлагдсан', rejected: 'Татгалзсан', publishing: 'Нийтэлж байна', published: 'Нийтлэгдсэн', failed: 'Нийтэлж чадсангүй' };
   var CAT = { question: 'Асуулт', praise: 'Магтаал', complaint: 'Гомдол', idea: 'Санал', other: 'Бусад', spam: 'Спам' };
   var MK_WHY = {
     locked: 'Нийтлэгдэж эхэлсэн пост тул өөрчлөх боломжгүй.',
-    caption: 'Бичвэр 10–2000 тэмдэгттэй байна.',
+    caption: 'Бичвэр 10-аас 2000 тэмдэгттэй байх ёстой.',
     gone: 'Пост олдсонгүй. Хуудсаа шинэчилнэ үү.',
     bad: 'Утга буруу байна.'
   };
@@ -980,7 +980,7 @@ select,textarea{font:inherit}
     var ch = p.channels || {}, mt = p.metrics || {};
     var rows = Object.keys(CH).filter(function (c) { return ch[c]; }).map(function (c) {
       var r = ch[c], x = mt[c];
-      if (!r.id) return '<li><b>' + CH[c] + '</b> · чадсангүй' + (r.err ? ': ' + esc(String(r.err).slice(0, 140)) : '') + '</li>';
+      if (!r.id) return '<li><b>' + CH[c] + '</b> · нийтэлж чадсангүй' + (r.err ? ': ' + esc(String(r.err).slice(0, 140)) : '') + '</li>';
       var nums = x ? [['үзсэн', x.views], ['хүрсэн', x.reach], ['таалагдсан', x.likes], ['сэтгэгдэл', x.comments], ['хуваалцсан', x.shares], ['хадгалсан', x.saves]]
         .filter(function (k) { return k[1] !== null && k[1] !== undefined; }).map(function (k) { return k[0] + ' ' + fmt(k[1]); }).join(' · ') : 'хандалт удахгүй татагдана';
       var link = /^https:\/\//.test(r.url || '') ? ' · <a href="' + esc(r.url) + '" target="_blank" rel="noopener">нээх</a>' : '';
@@ -1029,7 +1029,7 @@ select,textarea{font:inherit}
     var th = (m.themes || []).filter(function (t) { return t.active; });
     var scored = th.filter(function (t) { return t.score !== null && t.score !== undefined; });
     if (!scored.length) {
-      return '<div class="panel"><h3>Юу ажиллаж байна</h3><p class="hint">Нийтлэлүүд хандалт авмагц аль сэдэв сайн ажилласан нь энд гарна. ' +
+      return '<div class="panel"><h3>Аль сэдэв үр дүнтэй байна</h3><p class="hint">Нийтлэлүүд хандалт авмагц аль сэдэв сайн ажилласан нь энд гарна. ' +
         'Одоогоор ' + th.length + ' сэдэв ижил магадлалтай сонгогдож байна. Сайн ажилласан сэдэв цаашид илүү олон сонгогдоно.</p></div>';
     }
     var sum = th.reduce(function (a, t) { return a + Number(t.weight); }, 0) || 1;
@@ -1039,9 +1039,9 @@ select,textarea{font:inherit}
     };
     var head = '<table><thead><tr><th>Сэдэв</th><th class="n">Пост</th><th class="n">Үр дүн</th><th class="n">Сонгох %</th></tr></thead><tbody>';
     var top = th.slice(0, 6).map(row).join(''), rest = th.slice(6).map(row).join('');
-    return '<div class="panel"><h3>Юу ажиллаж байна</h3>' + head + top + '</tbody></table>' +
+    return '<div class="panel"><h3>Аль сэдэв үр дүнтэй байна</h3>' + head + top + '</tbody></table>' +
       (rest ? '<details><summary>Бусад сэдэв (' + (th.length - 6) + ')</summary>' + head + rest + '</tbody></table></details>' : '') +
-      '<p class="hint">Үр дүн ×1.0 = дундаж пост. Үзэлт, таалагдсан, хуваалцсан тооноос бодно. Сайн сэдэв илүү олон сонгогдоно, 20% нь шинэ сэдэв туршина.</p></div>';
+      '<p class="hint">Үр дүн ×1.0 = дундаж пост. Үзэлт, таалагдсан, хуваалцсан тооноос бодно. Сайн сэдэв илүү олон сонгогдоно, постын 20%-д шинэ сэдэв туршина.</p></div>';
   }
 
 
@@ -1068,7 +1068,7 @@ select,textarea{font:inherit}
     var r = m.report;
     return mkStatusHtml(m) + '<p class="mk-msg" id="mk-msg" role="alert"></p>' +
       '<div class="panel"><h3>Долоо хоногийн тайлан</h3>' +
-        (r ? '<p class="pm">' + esc(r.period_from) + ' – ' + esc(r.period_to) + '</p><p class="report">' + esc(r.summary) + '</p>'
+        (r ? '<p class="pm">' + esc(r.period_from) + '…' + esc(r.period_to) + '</p><p class="report">' + esc(r.summary) + '</p>'
           : '<p class="hint">Эхний тайлан нийтлэлүүд хандалт авсны дараа гарна.</p>') +
       '</div>' +
       '<div class="two">' + themesHtml(m) + commentsHtml(m) + '</div>' +
@@ -1150,8 +1150,8 @@ select,textarea{font:inherit}
   // ── Twofess · Асуултууд (2026-12-09, CEO «асуултыг хаана засах, статистик харах») ──────────────────────
   // Сервер: games_admin_tf_q (жагсаалт, статистик), games_admin_tf_q_save (засвар, түүхтэй). Дараалал (pos, n) солигдохгүй.
   var Q = { data: null, kind: 'd', sort: 'pos', find: '', open: '', shown: 60 };
-  var Q_WHY = { len: 'Бичвэр 8–200 тэмдэгт байна.', name: '{n} (хайртын нэр)-д нөхцөл залгаж болохгүй, «{n} юу…» гэж бич.',
-    same: 'Өөрчлөлт алга.', gone: 'Асуулт олдсонгүй.', bad: 'Буруу утга.', err: 'Хадгалж чадсангүй.' };
+  var Q_WHY = { len: 'Бичвэр 8-аас 200 тэмдэгттэй байх ёстой.', name: '{n} (хайртын нэр) гэдэгт нөхцөл залгаж болохгүй, «{n} юу…» гэж бич.',
+    same: 'Өөрчлөлт алга.', gone: 'Асуулт олдсонгүй.', bad: 'Утга буруу байна.', err: 'Хадгалж чадсангүй.' };
   var DEPTH = { 1: 'хөнгөн', 2: 'дунд', 3: 'гүн' };
   function qItems() {
     var d = Q.data || {};
@@ -1175,7 +1175,7 @@ select,textarea{font:inherit}
   function qRow(x) {
     var st = Q.kind === 'd'
       ? 'Хоёулаа хариулсан <b>' + fmt(x.both) + '</b> хос · алгассан <b>' + fmt(x.skips) + '</b>' +
-        (x.len != null ? ' · дунджаар <b>' + Math.round(x.len) + '</b> тэмдэгт' : '') + (x.hearts ? ' · реакц <b>' + fmt(x.hearts) + '</b>' : '') +
+        (x.len != null ? ' · дунджаар <b>' + Math.round(x.len) + '</b> тэмдэгт' : '') + (x.hearts ? ' · сэтгэл хөдлөл <b>' + fmt(x.hearts) + '</b>' : '') +
         (x.cmts ? ' · сэтгэгдэл <b>' + fmt(x.cmts) + '</b>' : '') +
         '<span class="qa-tag">' + DEPTH[x.depth] + '</span>' + (x.cohab ? '<span class="qa-tag">хамт амьдардаг</span>' : '')
       : 'Хариулт <b>' + fmt(x.ans) + '</b>' + (x.opts ? ' · ' + esc(x.opts.join(' / ')) : '');
@@ -1201,7 +1201,7 @@ select,textarea{font:inherit}
       tile('Алгассан', fmt(skipTot), weak ? weak + ' асуулт олон алгасагдсан' : '«Өөр асуулт» дарсан') + tile('Засварласан', fmt(edited), 'Эндээс зассан асуулт') + '</div>' +
       '<div class="qa-seg">' + seg.map(function (x) { return '<button type="button" data-qa-kind="' + x[0] + '" aria-pressed="' + (Q.kind === x[0]) + '">' + x[1] + ' ' + x[2] + '</button>'; }).join('') + '</div>' +
       '<div class="qa-bar"><input type="search" id="qa-find" placeholder="Асуулт хайх" value="' + esc(Q.find) + '" aria-label="Асуулт хайх">' +
-      (Q.kind === 'd' ? '<select id="qa-sort" aria-label="Эрэмбэ">' + [['pos', 'Дарааллаар'], ['skips', 'Олон алгассан'], ['short', 'Богино хариулт'], ['ans', 'Олон хариулт'], ['hearts', 'Олон реакц']]
+      (Q.kind === 'd' ? '<select id="qa-sort" aria-label="Эрэмбэ">' + [['pos', 'Дарааллаар'], ['skips', 'Олон алгассан'], ['short', 'Богино хариулт'], ['ans', 'Олон хариулт'], ['hearts', 'Олон сэтгэл хөдлөл']]
         .map(function (o) { return '<option value="' + o[0] + '"' + (Q.sort === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>' : '') + '</div>' +
       (list.length ? '<div class="qa-list">' + shown.map(qRow).join('') +
         (list.length > shown.length ? '<button class="qa-more" type="button" data-qa-more>Дараагийн ' + Math.min(60, list.length - shown.length) + ' (нийт ' + list.length + ')</button>' : '') + '</div>'
