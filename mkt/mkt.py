@@ -1183,7 +1183,7 @@ def cmd_publish():
                       "and scheduled_at <= now() and scheduled_at > now() - interval '3 hours' order by scheduled_at").fetchall()
     for p in due:
         if p['status'] == 'draft':
-            if not auto:
+            if not auto or p['card_kind'] == 'tipvid':  # зөвлөмжийн бичлэгийг CEO өөрөө аятай нь гараар нийтэлнэ (2026-12-11)
                 continue
             if copy_problems(p['hook'], p['caption']):  # хүн шалгаагүй ноорог алдаатай бол нийтлэхгүй (өөрөө баталбал гарна)
                 log('бичвэрт алдаа, автоматаар нийтлэхгүй', p['id'])
