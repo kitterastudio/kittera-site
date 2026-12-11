@@ -14,4 +14,4 @@ RUN mkdir -p /fonts \
  && curl -fsSL -o /fonts/Golos.ttf 'https://github.com/google/fonts/raw/main/ofl/golostext/GolosText%5Bwght%5D.ttf'
 
 WORKDIR /app
-COPY render.py mkt.py music.json images.json /app/
+COPY render.py mkt.py music.json images.json tipvideos.json /app/

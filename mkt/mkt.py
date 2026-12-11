@@ -536,6 +536,9 @@ def cmd_polish():
         if not p:
             log('засах пост алга', pid)
             continue
+        if p['card_kind'] == 'tipvid':  # видеон дээрх асуулт бэлэн файлд шингэсэн: бичвэр засвал видеотой зөрнө
+            log('зөвлөмжийн бичлэгийг засахгүй', pid)
+            continue
         body, tags = split_caption(p['caption'])
         ctx = ('Зураг: ' if is_image(p) else 'Видеон дээр гарах карт: ') + '«' + (p['card'] or '') + '»'
         data, edited = polish_copy(p['game'], ctx, {'hook': p['hook'], 'caption': body, 'hashtags': tags})
@@ -595,6 +598,53 @@ def compose_tip_post(day, game, tip):
     return f'/media/images/tip-{day}.jpg?v={int(time.time())}'
 
 
+TIPVID_LIST = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'tipvideos.json')
+TIPVID_CTA = 'Хайртайгаа өдөр бүр нэг асуулт'
+
+
+def tipvid_next(items, used, exists):
+    """Дараалал дахь нийтлэгдээгүй ЭХНИЙ бичлэг. Файл нь серверт хараахан ороогүй бол 'wait' (дарааллаа алгасахгүй),
+    бүгд ашиглагдсан бол None (хуучин зургийн зөвлөмж үргэлжилнэ)."""
+    for it in sorted(items, key=lambda x: x['no']):
+        if it['no'] in used:
+            continue
+        return it if exists(it['file']) else 'wait'
+    return None
+
+
+def draft_tip_video(con, g, t):
+    """Twofess-ийн 10:00 = хосын зөвлөмжийн бичлэг, 1-рээс дарааллаар өдөрт нэг (2026-12-11 CEO «эхнээс нь өдөр бүр
+    10 цагаас, өмнөх зөвлөмжүүдийн оронд»). Татгалзсан бичлэг ч ашигласанд тооцогдоно (дахин санал болгохгүй).
+    Буцаана: True = пост үүссэн эсвэл файл хүлээж байна (зургийн зөвлөмж ГАРАХГҮЙ), False = бүх бичлэг дууссан."""
+    try:
+        items = json.load(open(TIPVID_LIST))['videos']
+    except Exception as e:
+        log('tipvideos.json уншигдсангүй', e)
+        return False
+    used = {int(r['n']) for r in con.execute("select meta->>'tipvid' n from mkt_posts where meta ? 'tipvid'").fetchall()}
+    it = tipvid_next(items, used, lambda f: os.path.exists(f'{MEDIA}/tipvid/{f}'))
+    if it is None:
+        return False
+    if it == 'wait':
+        log('зөвлөмжийн дараагийн бичлэг серверт ороогүй, хүлээж байна', t.astimezone(UB).strftime('%m-%d'))
+        return True
+    theme = g + ':tip:video'
+    con.execute("insert into mkt_themes (key, game, label, active) values (%s, %s, %s, false) on conflict (key) do nothing",
+                (theme, g, 'Twofess · Зөвлөмжийн бичлэг'))
+    caption = build_caption(g, f"{it['hook']}\n\n💡 {it['title']}\n{it['body']}\n\n{TIPVID_CTA} 💜\nTwofess үнэгүй: {GAME_URL[g]}",
+                            ['хосууд', 'хайр', 'зөвлөмж'])
+    base = '/media/tipvid/' + it['file']
+    v = int(time.time())
+    pid = con.execute(
+        'insert into mkt_posts (theme, game, card, card_kind, hook, caption, cover, video, scheduled_at, meta) '
+        "values (%s,%s,%s,'tipvid',%s,%s,%s,%s,%s,%s) returning id",
+        (theme, g, it['title'], it['hook'], caption, base[:-4] + f'.jpg?v={v}', base + f'?v={v}', t,
+         json.dumps({'kind': 'tipvid', 'tipvid': it['no'], 'tip': it['tip'], 'cta': TIPVID_CTA,
+                     'music': 'Love in the Air · Ahjay Stelino'}))).fetchone()['id']
+    log('зөвлөмжийн бичлэгийн ноорог', pid, it['no'], t.astimezone(UB).strftime('%m-%d %H:%M'))
+    return True
+
+
 def load_images():
     try:
         return json.load(open(IMAGES_LIST))['images']
@@ -611,7 +661,12 @@ def slot_busy(con, t, g):
 
 def draft_image_slot(con, items, g, t, allow_tip=True):
     """Нэг цагт нэг апп-ын зургийн пост. Twofess: хосын зөвлөмж (allow_tip), бүтэхгүй бол ердийн зураг."""
-    if g == 'twofess' and allow_tip:  # Twofess: өдрийн зураг = хосын зөвлөмж; зөвлөмж уншигдахгүй бол ердийн зураг
+    if g == 'twofess' and allow_tip:  # Twofess 10:00: зөвлөмжийн бичлэг; дууссан бол зургийн зөвлөмж; бүтэхгүй бол ердийн зураг
+        try:
+            if draft_tip_video(con, g, t):
+                return True
+        except Exception as e:
+            log('зөвлөмжийн бичлэгийн пост бүтсэнгүй', e)
         try:
             if draft_tip(con, g, t):
                 return True
@@ -667,7 +722,7 @@ def draft_video(con, src, t, g):
     themes = [(r['key'], float(r['weight']) * season_boost(r['key'], t.astimezone(UB).date())) for r in con.execute(
         'select key, weight from mkt_themes where active and game = %s', (g,)).fetchall()
         if r['key'].split(':')[1] in src.get(g, {})]
-    last = con.execute("select theme from mkt_posts where card_kind <> 'image' and game = %s and scheduled_at < %s "
+    last = con.execute("select theme from mkt_posts where card_kind not in ('image','tipvid') and game = %s and scheduled_at < %s "
                        "order by scheduled_at desc limit 1", (g, t)).fetchone()
     th = pick_theme(themes, last['theme'] if last else None)
     if not th:
@@ -847,6 +902,8 @@ def pick_music(tracks, pid):
 def render_post(con, src, p):
     """Постын видеог одоогийн hook, карт, багцын өнгөөр (дахин) угсарна. Хөгжим = music.json-оос ээлжлэн."""
     from render import render_reel
+    if p.get('card_kind') == 'tipvid':
+        raise ValueError('зөвлөмжийн бичлэг серверт угсрагддаггүй (бэлэн файл)')
     _, dk, kind = p['theme'].split(':')
     deck = src[p['game']][dk]
     kind_name = MEOWFESS_KINDS.get(kind, 'Асуулт') if p['game'] == 'meowfess' else 'Өдрийн асуулт'
@@ -1484,6 +1541,11 @@ def cmd_selftest():
     assert pick_image(imgs, {'a.jpg', 'b.jpg', 'c.jpg'}, ['meowfess', 'twofess']) is None
     assert pick_image(imgs, set(), ['twofess'])['file'] == 'b.jpg'
     assert is_image({'meta': {'kind': 'image'}}) and not is_image({'meta': {}})
+    tv = [{'no': 2, 'file': 'b'}, {'no': 1, 'file': 'a'}, {'no': 3, 'file': 'c'}]
+    assert tipvid_next(tv, set(), lambda f: True)['no'] == 1
+    assert tipvid_next(tv, {1}, lambda f: f != 'b') == 'wait'  # дарааллаа алгасахгүй
+    assert tipvid_next(tv, {1, 2}, lambda f: True)['no'] == 3 and tipvid_next(tv, {1, 2, 3}, lambda f: True) is None
+    assert not is_image({'meta': {'kind': 'tipvid'}})
     assert season_boost('meowfess:work:q', dt.date(2026, 12, 20)) == 4.0
     assert season_boost('meowfess:work:q', dt.date(2026, 11, 20)) == 1.0
     assert season_boost('twofess:daily:q', dt.date(2027, 2, 14)) == 3.0
