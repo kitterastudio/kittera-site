@@ -269,6 +269,14 @@
           "logo": "twofess",
           "status": "ok",
           "store": "Сервер /opt/games/media/tipvid/; эх Mac kittera-site/brand/zurgiin-san/twofess/T2-zovlomj-komik/30/ (репод ороогүй; зураг Dreamina Unlimited, 0 кредит)"
+        },
+        {
+          "name": "Хосын зөвлөмжийн англи reels, жүжигчидтэй (Номин, Билгүүн; 2026-12-12): гадаад зах зээлд. Нэг бичлэг = нэг зөвлөмж; эхний 6 с буруу, гомдсон нүүр ойрын кадраар → ухрах → ижил агшин зөвөөр. Асуулт дээд захад, ярианы мөр яригдах үедээ доор, зөвлөмж сүүлийн кадрт; төгсгөлийн хуудасгүй, аягүй, зөвхөн жүжигчдийн яриа. Бүтэн тайлбар постын тайлбарт. 30-аас 3 бэлэн (үнэгүй видео дууссан). ⚠ Апп монгол хэлтэй тул англи хувилбар гартал нийтлэхгүй",
+          "file": "twofess-tip-en-NN.mp4",
+          "brand": "twofess",
+          "logo": "twofess",
+          "status": "try",
+          "store": "Mac: kittera-site/brand/zurgiin-san/twofess/T2-zovlomj-komik/video-en/ (репод ороогүй; эх бичлэг brand/zar-2026-12-09/video/TNN.mp4; Dreamina Seedance 2.5 Unlimited, 0 кредит; зохиол, постын тайлбар: claude.ai/artifact/9DFTfrGwkgmMv3ooy9pJFc)"
         }
       ]
     }
