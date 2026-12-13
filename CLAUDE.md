@@ -101,7 +101,8 @@ CEO-гийн зорилго: бүх сувагт reels, хандалт ба сэ
   10 өдөр, өдөрт 3 (Нью-Йоркийн 09:00, 13:00, 20:00 = УБ 22:00, 02:00, 09:00), 12-13…12-22, пост 52–81 (`meta.batch='meowfess-tips-en'`,
   `meta.tipvid_meowfess` = дугаар; `tipvid` түлхүүр БИШ, эс бөгөөс Twofess-ийн дараалал алгасна). CEO чатаар баталсан тул `approved`.
   `mkt_settings.paused` үед ч `meta.while_paused = true` бүхий `approved` пост товлосон цагтаа гарна (бусад нь зогссон хэвээр);
-  `meta.channels` заасан бол зөвхөн тэр сувагт (`post_channels`): Meowfess-д YouTube байхгүй тул Kittera-гийн YouTube руу явуулахгүй.
+  `meta.channels` заасан бол зөвхөн тэр сувагт (`post_channels`). CEO «youtube дээр бас» гэсэн тул багц FB + IG + YouTube (Meowfess-д өөрийн
+  YouTube алга тул Kittera-гийн @kitterastudio). `meta.lang='en'` → YouTube-д англи хэл, `meta.brand='Twofess'` → гарчиг «… · Twofess #shorts».
 - Батлах: `mkt_settings.auto_from`-оос өмнө ноорог бүрийг удирдлагаас батална, дараа нь товлосон цагтаа өөрөө нийтлэгдэнэ.
   Товлосон цагаас 3 цаг өнгөрсөн постыг нийтлэхгүй (суваг холбогдоход хуримтлагдсан ноорог нэг дор гарахгүй).
 - Тоо = үнэгүй код. AI зөвхөн бичвэр (Sonnet бичнэ, Opus засна) ба сэтгэгдэл ангилах (Haiku).

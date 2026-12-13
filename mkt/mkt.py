@@ -1133,18 +1133,23 @@ def yt_api(method, path, tk, **kw):
     return r
 
 
-def yt_title(hook, game):
-    """Shorts-ийн гарчиг: дэгээ бичвэр + тоглоомын нэр (100 тэмдэгт хүртэл)."""
-    name = {'meowfess': 'Meowfess', 'twofess': 'Twofess'}.get(game, 'Kittera')
-    t = clean_text(hook, 80).rstrip('.!?')
+def yt_title(hook, game, brand=None, lang='mn'):
+    """Shorts-ийн гарчиг: дэгээ бичвэр + брэнд (100 тэмдэгт хүртэл). brand = бичлэг дээрх брэнд (meta.brand; Meowfess-д тавьсан
+    Twofess-ийн зөвлөмж г.м.). Англи гарчигт асуултын тэмдэг үлдэнэ."""
+    name = brand or {'meowfess': 'Meowfess', 'twofess': 'Twofess'}.get(game, 'Kittera')
+    t = clean_text(hook, 80)
+    t = t.rstrip('.!') if lang == 'en' else t.rstrip('.!?')
     return f'{t} · {name} #shorts'[:100]
 
 
 def publish_youtube(p, tk):
     """YouTube Shorts: босоо, 3 минутаас богино видео өөрөө Shorts болно. Нийтэд нээлттэй, хүүхдэд зориулаагүй."""
+    pm = p.get('meta') or {}
+    lang = pm.get('lang') or 'mn'  # англи бичлэг (meta.lang = 'en') монгол гэж бүртгэгдэхгүй
     meta = {
-        'snippet': {'title': yt_title(p['hook'], p['game']), 'description': channel_caption(p['game'], p['caption'], 'youtube')[:4900],
-                    'categoryId': '20', 'defaultLanguage': 'mn', 'defaultAudioLanguage': 'mn'},
+        'snippet': {'title': yt_title(p['hook'], p['game'], pm.get('brand'), lang),
+                    'description': channel_caption(p['game'], p['caption'], 'youtube')[:4900],
+                    'categoryId': '20', 'defaultLanguage': lang, 'defaultAudioLanguage': lang},
         'status': {'privacyStatus': 'public', 'selfDeclaredMadeForKids': False},
     }
     data = open(media_path(p['video']), 'rb').read()  # /media/reels/<id>.mp4 (контейнерт ижил замаар)
@@ -1559,6 +1564,9 @@ def cmd_selftest():
     assert tipvid_next(tv, {1}, lambda f: f != 'b') == 'wait'  # дарааллаа алгасахгүй
     assert tipvid_next(tv, {1, 2}, lambda f: True)['no'] == 3 and tipvid_next(tv, {1, 2, 3}, lambda f: True) is None
     assert not is_image({'meta': {'kind': 'tipvid'}})
+    assert yt_title('When your partner says “Look!”, what do you do?', 'meowfess', 'Twofess', 'en') == \
+        'When your partner says “Look!”, what do you do? · Twofess #shorts'
+    assert yt_title('Чи юу хийдэг вэ?', 'meowfess') == 'Чи юу хийдэг вэ · Meowfess #shorts'
     allc = ['facebook', 'instagram', 'youtube']
     assert post_channels(allc, {'meta': {'channels': ['facebook', 'instagram']}}, lambda c: True) == ['facebook', 'instagram']
     assert post_channels(allc, {'meta': {}}, lambda c: c != 'youtube') == ['facebook', 'instagram']
