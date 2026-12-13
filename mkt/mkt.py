@@ -599,7 +599,7 @@ def compose_tip_post(day, game, tip):
 
 
 TIPVID_LIST = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'tipvideos.json')
-TIPVID_CTA = 'Хайртайгаа өдөр бүр нэг асуулт'
+TIPVID_CTA = 'One question a day for the two of you'  # бичлэгийн төгсгөлийн уриа (CEO 2026-12-13: англи)
 
 
 def tipvid_next(items, used, exists):
@@ -631,8 +631,11 @@ def draft_tip_video(con, g, t):
     theme = g + ':tip:video'
     con.execute("insert into mkt_themes (key, game, label, active) values (%s, %s, %s, false) on conflict (key) do nothing",
                 (theme, g, 'Twofess · Зөвлөмжийн бичлэг'))
-    caption = build_caption(g, f"{it['hook']}\n\n💡 {it['title']}\n{it['body']}\n\n{TIPVID_CTA} 💜\nTwofess үнэгүй: {GAME_URL[g]}",
-                            ['хосууд', 'хайр', 'зөвлөмж'])
+    if it.get('caption'):  # англи бэлэн тайлбар (hashtag-тай): build_caption монгол «Тоглох:» нэмдэг тул шууд
+        caption = it['caption']
+    else:
+        caption = build_caption(g, f"{it['hook']}\n\n💡 {it['title']}\n{it['body']}\n\n{TIPVID_CTA} 💜\nTwofess: {GAME_URL[g]}",
+                                ['couples', 'relationshiptips'])
     base = '/media/tipvid/' + it['file']
     v = int(time.time())
     pid = con.execute(
