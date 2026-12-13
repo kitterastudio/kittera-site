@@ -599,6 +599,9 @@ def compose_tip_post(day, game, tip):
 
 
 TIPVID_LIST = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'tipvideos.json')
+# CEO 2026-12-13: хоёр төрлийн маркетинг, нэг суваг нэг төрөл. Жүжигчид (Номин, Билгүүн) = Twofess-ийн суваг, муур = Meowfess-ийн суваг.
+# Тиймээс муурын зөвлөмжийн бичлэг Twofess-ийн 10:00-д ГАРАХГҮЙ (Meowfess-д багцаар, meta.batch='meowfess-tips-en').
+TIPVID_TWOFESS = False
 TIPVID_CTA = 'One question a day for the two of you'  # бичлэгийн төгсгөлийн уриа (CEO 2026-12-13: англи)
 
 
@@ -666,7 +669,7 @@ def draft_image_slot(con, items, g, t, allow_tip=True):
     """Нэг цагт нэг апп-ын зургийн пост. Twofess: хосын зөвлөмж (allow_tip), бүтэхгүй бол ердийн зураг."""
     if g == 'twofess' and allow_tip:  # Twofess 10:00: зөвлөмжийн бичлэг; дууссан бол зургийн зөвлөмж; бүтэхгүй бол ердийн зураг
         try:
-            if draft_tip_video(con, g, t):
+            if TIPVID_TWOFESS and draft_tip_video(con, g, t):
                 return True
         except Exception as e:
             log('зөвлөмжийн бичлэгийн пост бүтсэнгүй', e)
