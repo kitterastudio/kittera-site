@@ -1163,6 +1163,13 @@ PUBLISHERS = {'facebook': publish_facebook, 'instagram': publish_instagram, 'you
 COPY_ERR = 'Бичвэрт алдаа, автоматаар нийтлэгдэхгүй (засаад эсвэл өөрөө баталвал гарна): '
 
 
+def post_channels(enabled, p, ready):
+    """Пост аль сувагт гарах: идэвхтэй + холбогдсон суваг, зураг бол зөвхөн IMG_CHANNELS, meta.channels заасан бол зөвхөн тэдгээр
+    (жишээ: Meowfess-д YouTube байхгүй тул Kittera-гийн YouTube руу явуулахгүй)."""
+    only = (p.get('meta') or {}).get('channels')
+    return [c for c in enabled if ready(c) and (c in IMG_CHANNELS or not is_image(p)) and (not only or c in only)]
+
+
 def cmd_publish():
     con = db()
     st = con.execute('select * from mkt_settings where id = 1').fetchone()
@@ -1176,14 +1183,17 @@ def cmd_publish():
         msg = (COPY_ERR + '; '.join(why))[:400] if why else None
         if msg != d['error'] and (msg or (d['error'] or '').startswith(COPY_ERR)):
             con.execute('update mkt_posts set error = %s where id = %s', (msg, d['id']))
-    if st['paused']:
-        return
+    # Түр зогссон (paused) үед ч CEO чатаар баталсан багц (status 'approved' + meta.while_paused) товлосон цагтаа гарна
+    # (2026-12-13: Meowfess-д англи зөвлөмжийн 30 бичлэг, өдөрт 3). Ноорог, нөхөлт, бусад пост зогссон хэвээр.
+    paused = bool(st['paused'])
     if not any(channel_ready(c, fb_tokens(g)) for g in [None, *GAME_URL] for c in st['channels']):
         return  # Суваг холбогдоогүй: ноорог үүссээр, нийтлэх юм алга.
     now = dt.datetime.now(dt.timezone.utc)
-    auto = st['auto_from'] is not None and now >= st['auto_from']
+    auto = not paused and st['auto_from'] is not None and now >= st['auto_from']
     due = con.execute("select * from mkt_posts where status in ('draft','approved') and (video is not null or meta->>'kind' = 'image') "
-                      "and scheduled_at <= now() and scheduled_at > now() - interval '3 hours' order by scheduled_at").fetchall()
+                      "and scheduled_at <= now() and scheduled_at > now() - interval '3 hours' "
+                      "and (not %s or (status = 'approved' and meta->>'while_paused' = 'true')) order by scheduled_at",
+                      (paused,)).fetchall()
     for p in due:
         if p['status'] == 'draft':
             if not auto or p['card_kind'] == 'tipvid':  # зөвлөмжийн бичлэгийг CEO өөрөө аятай нь гараар нийтэлнэ (2026-12-11)
@@ -1198,7 +1208,7 @@ def cmd_publish():
         if not got:
             continue
         tk = fb_tokens(p['game'])  # тоглоомын өөрийн суваг, байхгүй бол Kittera-гийнх
-        chans = [c for c in st['channels'] if channel_ready(c, tk) and (c in IMG_CHANNELS or not is_image(p))]
+        chans = post_channels(st['channels'], p, lambda c: channel_ready(c, tk))
         res, ok = dict(p['channels'] or {}), 0
         for ch in chans:
             if (res.get(ch) or {}).get('id'):
@@ -1549,6 +1559,10 @@ def cmd_selftest():
     assert tipvid_next(tv, {1}, lambda f: f != 'b') == 'wait'  # дарааллаа алгасахгүй
     assert tipvid_next(tv, {1, 2}, lambda f: True)['no'] == 3 and tipvid_next(tv, {1, 2, 3}, lambda f: True) is None
     assert not is_image({'meta': {'kind': 'tipvid'}})
+    allc = ['facebook', 'instagram', 'youtube']
+    assert post_channels(allc, {'meta': {'channels': ['facebook', 'instagram']}}, lambda c: True) == ['facebook', 'instagram']
+    assert post_channels(allc, {'meta': {}}, lambda c: c != 'youtube') == ['facebook', 'instagram']
+    assert post_channels(allc, {'meta': {'kind': 'image'}}, lambda c: True) == [c for c in allc if c in IMG_CHANNELS]
     assert season_boost('meowfess:work:q', dt.date(2026, 12, 20)) == 4.0
     assert season_boost('meowfess:work:q', dt.date(2026, 11, 20)) == 1.0
     assert season_boost('twofess:daily:q', dt.date(2027, 2, 14)) == 3.0
