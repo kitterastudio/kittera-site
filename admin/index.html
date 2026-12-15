@@ -137,6 +137,12 @@ select,textarea{font:inherit}
 .goal-g{display:grid;gap:4px 20px}
 @media (min-width:760px){.goal-g{grid-template-columns:1fr 1fr}}
 .mk-top .panel{margin-top:0}
+.mk-up summary{cursor:pointer}
+.mk-upf{display:grid;gap:12px;margin-top:12px}
+.mk-upf label{display:grid;gap:4px}
+.mk-upf input:not([type=checkbox]),.mk-upf textarea{width:100%;box-sizing:border-box;font:inherit;padding:8px;border:1px solid #ccc;border-radius:8px}
+.mk-upf fieldset{border:0;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:12px}
+.mk-upf .ck{display:flex;gap:6px;align-items:center}
 @media (min-width:760px){.mk-top{grid-template-columns:1fr 1fr}}
 .chans{list-style:none;margin:0;padding:0;display:grid;gap:8px;font-size:15px}
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--mut);margin-right:8px;vertical-align:1px}
@@ -916,6 +922,11 @@ select,textarea{font:inherit}
   var ST = { draft: 'Ноорог', approved: 'Батлагдсан', rejected: 'Татгалзсан', publishing: 'Нийтэлж байна', published: 'Нийтлэгдсэн', failed: 'Нийтэлж чадсангүй' };
   var CAT = { question: 'Асуулт', praise: 'Магтаал', complaint: 'Гомдол', idea: 'Санал', other: 'Бусад', spam: 'Спам' };
   var MK_WHY = {
+    title: 'Гарчиг 2-оос 100 тэмдэгттэй байх ёстой.',
+    time: 'Нийтлэх цагийг одооноос хойш 60 хоногийн дотор сонгоно уу.',
+    channels: 'Ядаж нэг суваг сонгоно уу.',
+    size: 'Видео 300 MB-аас ихгүй байх ёстой.',
+    incomplete: 'Видео бүрэн илгээгдсэнгүй. Дахин оролдоно уу.',
     locked: 'Нийтлэгдэж эхэлсэн пост тул өөрчлөх боломжгүй.',
     caption: 'Бичвэр 10-аас 2000 тэмдэгттэй байх ёстой.',
     gone: 'Пост олдсонгүй. Хуудсаа шинэчилнэ үү.',
@@ -1042,7 +1053,7 @@ select,textarea{font:inherit}
     if (video) acts.push('<a href="' + esc(video) + '" target="_blank" rel="noopener">Видео татах</a>');
     return '<article class="post" data-id="' + esc(p.id) + '">' +
       '<div class="pv">' + (video ? '<video src="' + esc(video) + '" poster="' + esc(cover) + '" controls playsinline preload="none"></video>'
-        : p.card_kind === 'image' && cover ? '<img src="' + esc(cover) + '" alt="" loading="lazy">' : '<div class="novid">Видео бэлэн болоогүй</div>') + '</div>' +
+        : p.card_kind === 'image' && cover ? '<img src="' + esc(cover) + '" alt="" loading="lazy">' : '<div class="novid">' + (p.card_kind === 'upload' && !p.error ? 'Видеог бэлдэж байна (10 минут хүртэл). «Шинэчлэх» дарж харна.' : 'Видео бэлэн болоогүй') + '</div>') + '</div>' +
       '<div>' +
         '<div class="pm"><span class="chip c-' + esc(st) + '">' + (ST[st] || esc(st)) + '</span>' +
           esc(ubWhen(p.published_at || p.scheduled_at)) +
@@ -1050,7 +1061,7 @@ select,textarea{font:inherit}
           ' · ' + (p.card_kind === 'image' ? 'зураг' : 'видео') +
           ' · ' + esc(shortLabel(labels[p.theme] || p.theme, p.game)) + '</div>' +
         '<p class="hook">' + esc(p.hook) + '</p>' +
-        '<p class="card-q">' + (p.card_kind === 'image' ? 'Зураг: ' : 'Карт: ') + esc(p.card) + '</p>' +
+        (p.card_kind === 'upload' ? '<p class="card-q">Утаснаас оруулсан видео</p>' : '<p class="card-q">' + (p.card_kind === 'image' ? 'Зураг: ' : 'Карт: ') + esc(p.card) + '</p>') +
         (p.music ? '<p class="card-q">Хөгжим: ' + esc(p.music) + '</p>' : '') +
         (editable ? '<label class="cap"><span>Бичвэр (бүх сувагт ижил)</span><textarea rows="' + capRows(p.caption) + '" maxlength="2000">' + esc(p.caption) + '</textarea></label>'
           : '<p class="capt">' + esc(p.caption) + '</p>') +
@@ -1233,6 +1244,7 @@ select,textarea{font:inherit}
     var r = m.report;
     return seg +
       mkPlanHtml(m, g, posts, now) +
+      mkUploadHtml(g, now) +
       goalsHtml(m, g, posts) +
       '<div class="two">' + themesHtml(m, g) + commentsHtml(m, g) + '</div>' +
       '<section class="mk-sec"><h2>Удахгүй нийтлэгдэх (' + upcoming.length + ')</h2><p class="hint">Цаг нь болмогц сервер өөрөө нийтэлнэ. Гаргахгүй бол «Татгалзах» дар: ' +
@@ -1258,6 +1270,72 @@ select,textarea{font:inherit}
       '</section>';
   }
 
+  // Утаснаас видео оруулах (2026-12-15, CEO «видеог би хянаад батлаад, батлсныг нь хуваарьт оруулаад нийтлэх»).
+  // Видео хэсэг хэсгээр (2 MB) DB рүү очно → сервер (mkt.py publish, 10 минут тутам) mp4 болгож ноорогт тавина.
+  // Ноорог ЗӨВХӨН «Батлах» дарсны дараа товлосон цагтаа FB, IG, YouTube-д гарна. TikTok гараар.
+  var UP_CHUNK = 2 * 1024 * 1024;
+  function mkUploadHtml(g, now) {
+    var t = ubIso(now + 3600e3).slice(0, 13) + ':00';
+    return '<details class="panel mk-up"><summary><b>Утаснаас видео оруулах</b></summary>' +
+      '<form id="mk-up" class="mk-upf">' +
+        '<label><span>Видео</span><input type="file" name="file" accept="video/*" required></label>' +
+        '<label><span>Гарчиг (YouTube-ийн гарчиг болно)</span><input name="title" maxlength="100" required></label>' +
+        '<label><span>Бичвэр (бүх сувагт ижил, hashtag-тай)</span><textarea name="caption" rows="4" maxlength="2000" required></textarea></label>' +
+        '<label><span>Нийтлэх цаг (Улаанбаатар)</span><input type="datetime-local" name="at" value="' + esc(t) + '" required></label>' +
+        '<fieldset><legend>Суваг</legend>' +
+          ['facebook', 'instagram', 'youtube'].map(function (c) {
+            return '<label class="ck"><input type="checkbox" name="ch" value="' + c + '" checked> ' + esc(CH[c] || c) + '</label>';
+          }).join('') +
+        '</fieldset>' +
+        '<p class="hint">' + esc(GAME_NAME[g] || g) + '-ийн ноорог болно. Таныг «Батлах» дартал хаана ч гарахгүй. TikTok-д гараар оруулна.</p>' +
+        '<button class="btn" type="submit">Оруулах</button>' +
+        '<p class="mk-msg" role="alert"></p>' +
+      '</form></details>';
+  }
+  function b64(buf) {
+    var s = '', a = new Uint8Array(buf);
+    for (var i = 0; i < a.length; i += 0x8000) s += String.fromCharCode.apply(null, a.subarray(i, i + 0x8000));
+    return btoa(s);
+  }
+  function bindUpload(g) {
+    var f = document.getElementById('mk-up');
+    if (!f) return;
+    f.onsubmit = async function (e) {
+      e.preventDefault();
+      var msg = f.querySelector('[role=alert]'), btn = f.querySelector('button'), file = f.file.files[0];
+      var chs = Array.prototype.map.call(f.querySelectorAll('input[name=ch]:checked'), function (x) { return x.value; });
+      msg.textContent = '';
+      if (!file) return;
+      if (file.size > 300 * 1024 * 1024) { msg.textContent = MK_WHY.size; return; }
+      if (!chs.length) { msg.textContent = MK_WHY.channels; return; }
+      btn.disabled = true;
+      try {
+        var r = await mkCall('mkt_admin_upload_start', { game: g, title: f.title.value, caption: f.caption.value,
+          scheduled_at: f.at.value + ':00+08:00', channels: chs, size: file.size });
+        if (!r) return;
+        if (!r.ok) throw new Error(r.why);
+        var n = Math.ceil(file.size / UP_CHUNK);
+        for (var i = 0; i < n; i++) {
+          msg.textContent = 'Илгээж байна… ' + Math.round(i / n * 100) + '%';
+          var part = await file.slice(i * UP_CHUNK, (i + 1) * UP_CHUNK).arrayBuffer(), ok = null;
+          for (var k = 0; k < 3 && !ok; k++) {
+            try { ok = await mkCall('mkt_admin_upload_chunk', { id: r.id, seq: i, data: b64(part) }); } catch (err) { if (k === 2) throw err; }
+            if (ok && !ok.ok) throw new Error(ok.why);
+          }
+          if (!ok) return;
+        }
+        var fin = await mkCall('mkt_admin_upload_finish', { id: r.id, n: n });
+        if (!fin) return;
+        if (!fin.ok) throw new Error(fin.why);
+        msg.textContent = 'Оруулсан. Сервер 10 минутын дотор видеог бэлдээд «Удахгүй нийтлэгдэх» жагсаалтад тавина.';
+        setTimeout(load, 1500);
+      } catch (err) {
+        msg.textContent = MK_WHY[err && err.message] || WHY.net;
+      }
+      btn.disabled = false;
+    };
+  }
+
   async function mkCall(fn, body) {
     var res = await rpc(fn, Object.assign({ token: getToken() }, body));
     if (res && res.why === 'auth') { setToken(''); load(); return null; }
@@ -1267,6 +1345,7 @@ select,textarea{font:inherit}
   function bindMkt(m) {
     var top = document.getElementById('mk-msg');
     bindAppSeg(function () { out.innerHTML = mktHtml(m); bindMkt(m); });
+    bindUpload(mkGame(m));
     out.querySelector('[data-mk=pause]').onclick = async function () {
       this.disabled = true;
       try { var res = await mkCall('mkt_admin_settings', { paused: !(m.settings && m.settings.paused) }); if (res && res.ok) return load(); top.textContent = MK_WHY[res && res.why] || WHY.net; }

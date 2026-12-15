@@ -536,7 +536,7 @@ def cmd_polish():
         if not p:
             log('засах пост алга', pid)
             continue
-        if p['card_kind'] == 'tipvid':  # видеон дээрх асуулт бэлэн файлд шингэсэн: бичвэр засвал видеотой зөрнө
+        if p['card_kind'] in ('tipvid', 'upload'):  # видеон дээрх асуулт бэлэн файлд шингэсэн: бичвэр засвал видеотой зөрнө
             log('зөвлөмжийн бичлэгийг засахгүй', pid)
             continue
         body, tags = split_caption(p['caption'])
@@ -728,7 +728,7 @@ def draft_video(con, src, t, g):
     themes = [(r['key'], float(r['weight']) * season_boost(r['key'], t.astimezone(UB).date())) for r in con.execute(
         'select key, weight from mkt_themes where active and game = %s', (g,)).fetchall()
         if r['key'].split(':')[1] in src.get(g, {})]
-    last = con.execute("select theme from mkt_posts where card_kind not in ('image','tipvid') and game = %s and scheduled_at < %s "
+    last = con.execute("select theme from mkt_posts where card_kind not in ('image','tipvid','upload') and game = %s and scheduled_at < %s "
                        "order by scheduled_at desc limit 1", (g, t)).fetchone()
     th = pick_theme(themes, last['theme'] if last else None)
     if not th:
@@ -908,7 +908,7 @@ def pick_music(tracks, pid):
 def render_post(con, src, p):
     """Постын видеог одоогийн hook, карт, багцын өнгөөр (дахин) угсарна. Хөгжим = music.json-оос ээлжлэн."""
     from render import render_reel
-    if p.get('card_kind') == 'tipvid':
+    if p.get('card_kind') in ('tipvid', 'upload'):
         raise ValueError('зөвлөмжийн бичлэг серверт угсрагддаггүй (бэлэн файл)')
     _, dk, kind = p['theme'].split(':')
     deck = src[p['game']][dk]
@@ -1178,8 +1178,43 @@ def post_channels(enabled, p, ready):
     return [c for c in enabled if ready(c) and (c in IMG_CHANNELS or not is_image(p)) and (not only or c in only)]
 
 
+UPLOADS = MEDIA + '/uploads'
+
+
+def materialize_uploads(con):
+    """Удирдлагаас утаснаас оруулсан видео (2026-12-15, CEO «хянаад батлаад хуваарьт оруулах»).
+    Хэсгүүд DB-д (mkt_upload_chunks) ирнэ → /media/uploads/<id>.mp4 болгон H.264 руу хөрвүүлж, нүүр зураг гаргана.
+    Дуустал пост video = null тул нийтлэгдэхгүй. Хэсгүүдийг дараа нь устгана."""
+    rows = con.execute("select p.id, (p.meta->>'upload_id')::bigint uid from mkt_posts p "
+                       "where p.meta->>'upload_pending' = 'true' order by p.id limit 3").fetchall()
+    for r in rows:
+        os.makedirs(UPLOADS, exist_ok=True)
+        raw, out, cov = f"{UPLOADS}/{r['id']}.src", f"{UPLOADS}/{r['id']}.mp4", f"{UPLOADS}/{r['id']}.jpg"
+        try:
+            with open(raw, 'wb') as f:
+                for c in con.execute('select data from mkt_upload_chunks where upload_id = %s order by seq', (r['uid'],)):
+                    f.write(c['data'])
+            subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', raw, '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '21',
+                            '-pix_fmt', 'yuv420p', '-vf', "scale='min(1080,iw)':-2", '-c:a', 'aac', '-b:a', '160k',
+                            '-movflags', '+faststart', out], check=True, timeout=900)
+            subprocess.run(['ffmpeg', '-v', 'error', '-y', '-ss', '1', '-i', out, '-frames:v', '1', cov], check=True, timeout=120)
+            v = int(time.time())
+            con.execute("update mkt_posts set video = %s, cover = %s, error = null, meta = meta - 'upload_pending' where id = %s",
+                        (f"/media/uploads/{r['id']}.mp4?v={v}", f"/media/uploads/{r['id']}.jpg?v={v}", r['id']))
+            con.execute('delete from mkt_upload_chunks where upload_id = %s', (r['uid'],))
+            log('оруулсан видео бэлэн', r['id'])
+        except Exception as e:
+            con.execute("update mkt_posts set error = %s, meta = meta - 'upload_pending' where id = %s",
+                        (('Видеог хөрвүүлж чадсангүй: ' + str(e))[:400], r['id']))
+            log('оруулсан видео алдаа', r['id'], e)
+        finally:
+            if os.path.exists(raw):
+                os.remove(raw)
+
+
 def cmd_publish():
     con = db()
+    materialize_uploads(con)
     st = con.execute('select * from mkt_settings where id = 1').fetchone()
     tk0 = fb_tokens()
     ready = {c: channel_ready(c, tk0) for c in CHANNELS}
@@ -1204,7 +1239,8 @@ def cmd_publish():
                       (paused,)).fetchall()
     for p in due:
         if p['status'] == 'draft':
-            if not auto or p['card_kind'] == 'tipvid':  # зөвлөмжийн бичлэгийг CEO өөрөө аятай нь гараар нийтэлнэ (2026-12-11)
+            if not auto or p['card_kind'] in ('tipvid', 'upload'):  # CEO-гийн оруулсан видео зөвхөн батлагдаж гарна
+            # зөвлөмжийн бичлэгийг CEO өөрөө аятай нь гараар нийтэлнэ (2026-12-11)
                 continue
             if copy_problems(p['hook'], p['caption']):  # хүн шалгаагүй ноорог алдаатай бол нийтлэхгүй (өөрөө баталбал гарна)
                 log('бичвэрт алдаа, автоматаар нийтлэхгүй', p['id'])

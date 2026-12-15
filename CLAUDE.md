@@ -105,6 +105,11 @@ CEO-гийн зорилго: бүх сувагт reels, хандалт ба сэ
   `mkt_settings.paused` үед ч `meta.while_paused = true` бүхий `approved` пост товлосон цагтаа гарна (бусад нь зогссон хэвээр);
   `meta.channels` заасан бол зөвхөн тэр сувагт (`post_channels`). CEO «youtube дээр бас» гэсэн тул багц FB + IG + YouTube (Meowfess-д өөрийн
   YouTube алга тул Kittera-гийн @kitterastudio). `meta.lang='en'` → YouTube-д англи хэл, `meta.brand='Twofess'` → гарчиг «… · Twofess #shorts».
+- Утаснаас видео оруулах (2026-12-15, CEO «видеог би хянаад батлаад, батлсныг нь хуваарьт оруулаад нийтлэх»): удирдлагын «Маркетинг» →
+  «Утаснаас видео оруулах». Видео 2 MB хэсгээр `mkt_admin_upload_start/chunk/finish` (`db/marketing_upload.sql`, гараар) → `mkt_upload_chunks`.
+  finish = ноорог (`card_kind='upload'`, `video = null`, `meta.upload_pending`, `meta.channels`). `mkt.py publish` эхэнд `materialize_uploads`
+  H.264 mp4 + нүүр зураг `/media/uploads/<id>.mp4` болгож хэсгүүдийг устгана. ⛔ Автоматаар БАТЛАХГҮЙ (tipvid шиг): зөвхөн «Батлах» дарвал гарна.
+  Видеон дээрх бичвэргүй тул polish/rerender алгасна. TikTok гараар (CEO 2026-12-15 «TikTok дээр гараараа оруулъя»).
 - Батлах: `mkt_settings.auto_from`-оос өмнө ноорог бүрийг удирдлагаас батална, дараа нь товлосон цагтаа өөрөө нийтлэгдэнэ.
   Товлосон цагаас 3 цаг өнгөрсөн постыг нийтлэхгүй (суваг холбогдоход хуримтлагдсан ноорог нэг дор гарахгүй).
 - Тоо = үнэгүй код. AI зөвхөн бичвэр (Sonnet бичнэ, Opus засна) ба сэтгэгдэл ангилах (Haiku).
