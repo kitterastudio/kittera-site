@@ -318,5 +318,107 @@
       "about": "Google Cloud төсөл «twofess» (hello@kittera.com, kittera.com байгууллага), OAuth клиент «Twofess web», In production · ⛔ «kittera» төсөл (YouTube токен) ӨӨР, хөндөхгүй",
       "uses": "Twofess"
     }
+  ],
+  "accounts_readme": "Сошиал сувгийн бүртгэл (2026-12-15, CEO «бүх сувгийн мэдээлэл, ямар мэйлтэй холбоотойг маркетинг хэсэгт»). Удирдлагын Маркетинг → «Бүх суваг» эндээс зурагдана. Зөвхөн имэйл ба төлөв: нууц үг, токен, түлхүүр ХЭЗЭЭ Ч бүү бич. how: auto = сервер нийтэлнэ, manual = гараар. email тодорхойгүй бол 'тодорхойгүй: бөглөнө үү'.",
+  "accounts": [
+    {
+      "brand": "kittera",
+      "platform": "facebook",
+      "handle": "kitterastudio",
+      "url": "https://facebook.com/kitterastudio",
+      "email": "тодорхойгүй: бөглөнө үү",
+      "how": "auto",
+      "note": "Meta бизнес бүртгэл «Kittera»; хуудасны токены дата хандалт ≈2027-03-08-нд дуусна, дахин зөвшөөрүүлэх"
+    },
+    {
+      "brand": "kittera",
+      "platform": "instagram",
+      "handle": "@kitterastudio",
+      "url": "https://instagram.com/kitterastudio",
+      "email": "тодорхойгүй: бөглөнө үү",
+      "how": "auto",
+      "note": "Kittera FB хуудастай холбогдсон бизнес бүртгэл"
+    },
+    {
+      "brand": "kittera",
+      "platform": "youtube",
+      "handle": "@kitterastudio",
+      "url": "https://youtube.com/@kitterastudio",
+      "email": "hello@kittera.com",
+      "how": "auto",
+      "note": "Google Cloud төсөл «kittera». Meowfess-ийн бичлэг ч энд гарна (Meowfess-д өөрийн YouTube алга)"
+    },
+    {
+      "brand": "kittera",
+      "platform": "tiktok",
+      "handle": "@kitterastudio",
+      "url": "https://tiktok.com/@kitterastudio",
+      "email": "тодорхойгүй: бөглөнө үү",
+      "how": "manual",
+      "note": "TikTok гараар (CEO 2026-12-15)"
+    },
+    {
+      "brand": "twofess",
+      "platform": "facebook",
+      "handle": "twofessapp",
+      "url": "https://facebook.com/twofessapp",
+      "email": "эзний хувийн Facebook профайл",
+      "how": "auto",
+      "note": "App page"
+    },
+    {
+      "brand": "twofess",
+      "platform": "instagram",
+      "handle": "@twofessapp",
+      "url": "https://instagram.com/twofessapp",
+      "email": "support@kittera.com",
+      "how": "auto",
+      "note": "Бизнес бүртгэл, Meta портфолио «twofessapp»"
+    },
+    {
+      "brand": "twofess",
+      "platform": "youtube",
+      "handle": "@twofessapp",
+      "url": "https://youtube.com/@twofessapp",
+      "email": "hello@kittera.com",
+      "how": "auto",
+      "note": "Brand суваг"
+    },
+    {
+      "brand": "twofess",
+      "platform": "tiktok",
+      "handle": "нээгээгүй",
+      "url": "",
+      "email": "",
+      "how": "manual",
+      "note": "Нээгээгүй: Google бүртгэл Kittera-д ашиглагдсан, имэйлийн зам утас шаарддаг"
+    },
+    {
+      "brand": "meowfess",
+      "platform": "facebook",
+      "handle": "meowfessgame",
+      "url": "https://facebook.com/meowfessgame",
+      "email": "тодорхойгүй: бөглөнө үү",
+      "how": "auto",
+      "note": ""
+    },
+    {
+      "brand": "meowfess",
+      "platform": "instagram",
+      "handle": "@meowfess_game",
+      "url": "https://instagram.com/meowfess_game",
+      "email": "тодорхойгүй: бөглөнө үү",
+      "how": "auto",
+      "note": ""
+    },
+    {
+      "brand": "meowfess",
+      "platform": "tiktok",
+      "handle": "нээгээгүй",
+      "url": "",
+      "email": "",
+      "how": "manual",
+      "note": ""
+    }
   ]
 }
