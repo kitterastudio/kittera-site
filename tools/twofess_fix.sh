@@ -18,4 +18,5 @@ S 'cd /opt/games && docker compose exec -T db psql -q -U games -d games -v ON_ER
 S 'cd /opt/games/kittera-site && git fetch -q origin main && git rev-parse origin/main > /opt/games/.kittera-site-synced'
 echo "== Нийтэлж байна"; S '/opt/games/mkt-run.sh publish; /opt/games/mkt-run.sh refill; tail -8 /var/log/kittera-mkt.log'
 echo "== Дараа"; Q "$ROWS"
+echo "== Холбоос"; Q "select id, channels->'facebook'->>'url' fb, channels->'instagram'->>'url' ig, channels->'youtube'->>'url' yt from mkt_posts where meta->>'batch'='tf5-1216' and status='published'"
 echo "✓ Дууссан. Дээрх бүх бичвэрийг хуулж Claude-д өгнө үү."
