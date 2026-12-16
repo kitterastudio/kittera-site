@@ -12,6 +12,7 @@ S 'cd /opt/games && docker compose build -q mkt'
 cp $D/mkt/mkt.py ~/.kittera/games-server/mkt/ 2>/dev/null || true
 # 2) Файлуудыг олох
 find_f() { for d in ~/Downloads ~/Desktop ~/Movies ~/Documents; do f=$(find "$d" -maxdepth 3 -name "$1" 2>/dev/null | head -1); [ -n "$f" ] && { echo "$f"; return; }; done; }
+S "mkdir -p /opt/games/media/uploads"  # 2026-12-17: хавтас байхгүйгээс scp унасан
 names=("Videos 1 (2).mp4" "Videos 5.mp4" "Videos 2 (1).mp4" "Videos 4.mp4" "Videos 3.mp4")
 for i in 0 1 2 3 4; do
   f=$(find_f "${names[$i]}"); [ -z "$f" ] && { echo "✗ Олдсонгүй: ${names[$i]} (Downloads-д хуулаад дахин ажиллуулна уу)"; exit 1; }
@@ -27,4 +28,4 @@ S 'set -e; chmod +x /opt/games/kittera-sync.sh; command -v git >/dev/null || (ap
    [ -d /opt/games/kittera-site/.git ] || git clone -q https://github.com/kitterastudio/kittera-site.git /opt/games/kittera-site
    cd /opt/games/kittera-site && git fetch -q origin main && git rev-parse origin/main > /opt/games/.kittera-site-synced
    echo "*/10 * * * * root /opt/games/kittera-sync.sh >> /var/log/kittera-sync.log 2>&1" > /etc/cron.d/kittera-site-sync'
-echo "✓ Болсон (цаашид Mac хэрэггүй)"
+echo "✓ 5 бичлэг серверт орж товлогдлоо"
