@@ -834,8 +834,72 @@ def refill_slots(rejected, busy, now, video_hours, img_hour, lead=REFILL_LEAD):
     return out
 
 
+PEAK_DEFAULT = (9, 13, 21)  # УБ: АНУ орой, Европ өглөө, Европ орой (өгөгдөл хүрэлцэхгүй үед)
+
+
+def peak_hours(stats, n=3, gap=3, min_posts=6, default=PEAK_DEFAULT):
+    """stats = [(УБ цаг, үзэлт)] нийтэлсэн постуудаар. Дунджаар хамгийн их үзэлттэй n цагийг (хоорондоо gap+ цаг) сонгоно.
+    Цаг бүрт 2+ пост, нийт min_posts+ байхгүй бол default. (CEO 2026-12-16 «оргил цагаар нь аналитика харж байгаад»)"""
+    if len(stats) < min_posts:
+        return sorted(default)
+    by = {}
+    for h, v in stats:
+        by.setdefault(h, []).append(v)
+    rank = sorted((h for h, vs in by.items() if len(vs) >= 2), key=lambda h: (-sum(by[h]) / len(by[h]), h))
+    got = []
+    for h in rank:
+        if all(min(abs(h - g), 24 - abs(h - g)) >= gap for g in got):
+            got.append(h)
+        if len(got) == n:
+            break
+    for h in default:  # дутуу бол үндсэн цагаар нөхнө
+        if len(got) < n and all(min(abs(h - g), 24 - abs(h - g)) >= gap for g in got):
+            got.append(h)
+    return sorted(got)
+
+
+def peak_slots(hours, now, busy, k, lead=dt.timedelta(minutes=30)):
+    """now-оос lead-ээс хойшхи, busy-д ороогүй k ширхэг УБ цаг (өдөр бүр hours)."""
+    out, day = [], now.astimezone(UB).date()
+    while len(out) < k:
+        for h in hours:
+            t = dt.datetime(day.year, day.month, day.day, h, tzinfo=UB)
+            if t > now + lead and t not in busy and len(out) < k:
+                out.append(t)
+        day += dt.timedelta(days=1)
+    return out
+
+
+def retime_auto(con):
+    """meta.auto_time = 'true' батлагдсан постуудыг тухайн тоглоомын сувгийн оргил цагт дахин байрлуулна (өдөрт 3)."""
+    now = dt.datetime.now(dt.timezone.utc)
+    games = [r['game'] for r in con.execute("select distinct game from mkt_posts where status = 'approved' "
+                                            "and meta->>'auto_time' = 'true' and scheduled_at > now()").fetchall()]
+    for g in games:
+        q = ("select extract(hour from p.published_at at time zone 'Asia/Ulaanbaatar')::int as h, coalesce(sum(m.views), 0) as v "
+             "from mkt_posts p join lateral (select distinct on (channel) * from mkt_metrics where post_id = p.id "
+             "order by channel, day desc) m on true where p.status = 'published' and p.published_at > now() - interval '60 days' {} "
+             "group by p.id, h")
+        stats = [(r['h'], float(r['v'])) for r in con.execute(q.format('and p.game = %s'), (g,)).fetchall()]
+        if len(stats) < 6:  # өөрийн сувгийн өгөгдөл бага: Kittera-ийн бүх суваг
+            stats = [(r['h'], float(r['v'])) for r in con.execute(q.format('')).fetchall()]
+        hours = peak_hours(stats)
+        posts = con.execute("select id, scheduled_at from mkt_posts where game = %s and status = 'approved' "
+                            "and meta->>'auto_time' = 'true' and scheduled_at > now() + interval '30 minutes' "
+                            "order by scheduled_at, id", (g,)).fetchall()
+        ids = [p['id'] for p in posts]
+        busy = {r['scheduled_at'] for r in con.execute(
+            "select scheduled_at from mkt_posts where game = %s and status <> 'rejected' and scheduled_at > now() "
+            "and not (id = any(%s))", (g, ids)).fetchall()}
+        for p, t in zip(posts, peak_slots(hours, now, busy, len(posts))):
+            if p['scheduled_at'] != t:
+                con.execute('update mkt_posts set scheduled_at = %s where id = %s', (t, p['id']))
+                log('оргил цаг', g, p['id'], t.astimezone(UB).strftime('%m-%d %H:%M'), hours)
+
+
 def cmd_refill():
     con = db()
+    retime_auto(con)
     st = con.execute('select * from mkt_settings where id = 1').fetchone()
     if st['paused']:
         return
@@ -1655,6 +1719,12 @@ def cmd_selftest():
     assert split_caption('ганц мөр') == ('ганц мөр', [])
     assert build_caption('meowfess', *split_caption(sc)) == sc
     assert '#алinьвэ' not in EDITOR_SYSTEM.split('Жишээ')[0] and 'claude-opus' in EDITOR
+    assert peak_hours([]) == [9, 13, 21]
+    pk = [(20, 900), (20, 1100), (8, 500), (8, 700), (21, 2000), (21, 1800), (14, 300), (14, 350)]
+    assert peak_hours(pk) == [8, 14, 21], peak_hours(pk)  # 20 нь 21-тэй ойр тул алгасна
+    nw = dt.datetime(2026, 12, 16, 2, 0, tzinfo=dt.timezone.utc)  # УБ 10:00
+    sl = peak_slots([9, 13, 21], nw, {dt.datetime(2026, 12, 16, 13, tzinfo=UB)}, 3)
+    assert [x.strftime('%d %H') for x in sl] == ['16 21', '17 09', '17 13'], sl
     print('selftest OK')
 
 
