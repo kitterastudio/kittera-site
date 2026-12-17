@@ -837,8 +837,8 @@ def refill_slots(rejected, busy, now, video_hours, img_hour, lead=REFILL_LEAD):
 PEAK_DEFAULT = (9, 13, 21)  # УБ: АНУ орой, Европ өглөө, Европ орой (өгөгдөл хүрэлцэхгүй үед)
 
 
-def peak_hours(stats, n=3, gap=3, min_posts=6, default=PEAK_DEFAULT):
-    """stats = [(УБ цаг, үзэлт)] нийтэлсэн постуудаар. Дунджаар хамгийн их үзэлттэй n цагийг (хоорондоо gap+ цаг) сонгоно.
+def peak_hours(stats, n=3, gap=4, min_posts=6, default=PEAK_DEFAULT):
+    """stats = [(УБ цаг, үзэлт)] нийтэлсэн постуудаар. Дунджаар хамгийн их үзэлттэй n цагийг (хоорондоо gap+ цаг, CEO 2026-12-17 «4 цагийн дүрэм») сонгоно.
     Цаг бүрт 2+ пост, нийт min_posts+ байхгүй бол default. (CEO 2026-12-16 «оргил цагаар нь аналитика харж байгаад»)"""
     if len(stats) < min_posts:
         return sorted(default)
@@ -858,14 +858,20 @@ def peak_hours(stats, n=3, gap=3, min_posts=6, default=PEAK_DEFAULT):
     return sorted(got)
 
 
-def peak_slots(hours, now, busy, k, lead=dt.timedelta(minutes=30)):
-    """now-оос lead-ээс хойшхи, busy-д ороогүй k ширхэг УБ цаг (өдөр бүр hours)."""
-    out, day = [], now.astimezone(UB).date()
-    while len(out) < k:
+MIN_GAP = dt.timedelta(hours=4)  # CEO 2026-12-17 «4 цагийн дүрэм»: нэг сувагт хоёр пост 4+ цагийн зайтай
+
+
+def peak_slots(hours, now, busy, k, lead=dt.timedelta(minutes=30), gap=MIN_GAP):
+    """now-оос lead-ээс хойшхи k ширхэг УБ цаг (өдөр бүр hours). busy ба сонгосон цагаас gap-аас ойр цагийг алгасна."""
+    out, day, taken = [], now.astimezone(UB).date(), set(busy)
+    for _ in range(60):
+        if len(out) >= k:
+            break
         for h in hours:
             t = dt.datetime(day.year, day.month, day.day, h, tzinfo=UB)
-            if t > now + lead and t not in busy and len(out) < k:
+            if t > now + lead and len(out) < k and all(abs(t - b) >= gap for b in taken):
                 out.append(t)
+                taken.add(t)
         day += dt.timedelta(days=1)
     return out
 
@@ -889,7 +895,7 @@ def retime_auto(con):
                             "order by scheduled_at, id", (g,)).fetchall()
         ids = [p['id'] for p in posts]
         busy = {r['scheduled_at'] for r in con.execute(
-            "select scheduled_at from mkt_posts where game = %s and status <> 'rejected' and scheduled_at > now() "
+            "select scheduled_at from mkt_posts where game = %s and status <> 'rejected' and scheduled_at > now() - interval '4 hours' "
             "and not (id = any(%s))", (g, ids)).fetchall()}
         for p, t in zip(posts, peak_slots(hours, now, busy, len(posts))):
             if p['scheduled_at'] != t:
@@ -1722,9 +1728,12 @@ def cmd_selftest():
     assert peak_hours([]) == [9, 13, 21]
     pk = [(20, 900), (20, 1100), (8, 500), (8, 700), (21, 2000), (21, 1800), (14, 300), (14, 350)]
     assert peak_hours(pk) == [8, 14, 21], peak_hours(pk)  # 20 нь 21-тэй ойр тул алгасна
+    assert peak_hours([(9, 9), (9, 9), (12, 8), (12, 8), (13, 7), (13, 7)] * 2) == [9, 13, 21]  # 12 нь 9-өөс 3 цаг: алгасна
     nw = dt.datetime(2026, 12, 16, 2, 0, tzinfo=dt.timezone.utc)  # УБ 10:00
     sl = peak_slots([9, 13, 21], nw, {dt.datetime(2026, 12, 16, 13, tzinfo=UB)}, 3)
     assert [x.strftime('%d %H') for x in sl] == ['16 21', '17 09', '17 13'], sl
+    sl = peak_slots([9, 13, 21], nw, {dt.datetime(2026, 12, 16, 19, tzinfo=UB)}, 2)  # 19:00-ийн пост: 21:00 хэт ойр
+    assert [x.strftime('%d %H') for x in sl] == ['16 13', '17 09'], sl
     print('selftest OK')
 
 
