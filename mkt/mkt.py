@@ -4,7 +4,8 @@
   draft    дараагийн 2 хоногийн хоосон цаг бүрд reels-ийн ноорог: сэдэв сонгох → Claude бичвэр → видео
   publish  товлосон цаг болсон, батлагдсан (эсвэл автомат үеийн) постыг Facebook, Instagram-д нийтлэх
   refill   татгалзсан постын цагт 10 минутын дотор шинэ ноорог (30 минутаас ойр, 3 хоногоос хол цагийг нөхөхгүй)
-  pull     нийтэлсэн постын хандалт, сэтгэгдлийг татах
+  pull     нийтэлсэн постын хандалт, сэтгэгдлийг татах. Мөн суваг бүрийн БҮХ постыг (гараар оруулсныг ч) олж
+           mkt_posts-д meta.source='external' гэж нэмнэ, хандалтыг нь өдөр бүр mkt_metrics-д хадгална
   analyze  сэтгэгдлийг ангилах, сэдэв бүрийн оноо → дараагийн сонголтын жин, 7 хоногийн тайлан
   selftest цэвэр функцуудын шалгалт (DB, сүлжээ хэрэггүй)
   sample   жишээ видео /media/sample.mp4 (DB-д бичихгүй)
@@ -1485,6 +1486,99 @@ def followers_delta(rows, days=7):
     return out
 
 
+
+# Гадны пост (2026-12-17, CEO «шалгадаг систем аль хэдийн байх ёстой»): Twofess-ийн Instagram-д гараар оруулсан reel 67.5K
+# үзэлт авсан ч самбар хараагүй, учир нь pull зөвхөн манай сервер нийтэлсэн постыг уншдаг байв. Одоо суваг бүрийн сүүлийн
+# EXT_LIMIT постыг API-аас жагсааж, мэдэгдэхгүй байгааг нь mkt_posts-д (status published, meta.source external) нэмнэ.
+# Дараа нь ердийн pull давталт хандалтыг нь mkt_metrics-д өдөр бүр хадгална (тэр нь өдөр тутмын агшин зураг).
+EXT_LIMIT = 50
+EXT_DAYS = 365  # гадны постын хандалтыг ийм хугацаанд шинэчилнэ
+
+
+def ext_items(ch, js):
+    """Платформын жагсаалтын JSON → [{'id','url','at','text'}]. Цэвэр функц (selftest)."""
+    out = []
+    for it in js.get('data') or js.get('items') or []:
+        if ch == 'instagram':
+            out.append(dict(id=it.get('id'), url=it.get('permalink'), at=it.get('timestamp'), text=it.get('caption') or ''))
+        elif ch == 'facebook':
+            u = it.get('permalink_url') or ''
+            if u and not u.startswith('http'):
+                u = 'https://www.facebook.com' + u
+            out.append(dict(id=it.get('id'), url=u or None, at=it.get('created_time'),
+                            text=it.get('description') or it.get('title') or ''))
+        elif ch == 'youtube':
+            sn = it.get('snippet') or {}
+            vid = (it.get('contentDetails') or {}).get('videoId') or (sn.get('resourceId') or {}).get('videoId')
+            out.append(dict(id=vid, url=f'https://youtube.com/shorts/{vid}' if vid else None,
+                            at=(it.get('contentDetails') or {}).get('videoPublishedAt') or sn.get('publishedAt'),
+                            text=sn.get('title') or ''))
+    return [x for x in out if x['id'] and x['at']]
+
+
+def ext_hook(text, n=120):
+    """Самбарт харагдах нэр: тайлбарын эхний хоосон биш мөр."""
+    for line in (text or '').splitlines():
+        line = line.strip()
+        if line:
+            return line[:n]
+    return '(тайлбаргүй)'
+
+
+def list_external(ch, tk):
+    if ch == 'instagram':
+        return ext_items(ch, graph('GET', f"{tk['ig']}/media", tk, limit=EXT_LIMIT,
+                                   fields='id,caption,permalink,timestamp,media_product_type'))
+    if ch == 'facebook':  # Reels ба энгийн видео тусдаа жагсаалттай: хоёуланг нь, давхардлыг хасна
+        seen, out = set(), []
+        for edge in ('video_reels', 'videos'):
+            try:
+                js = graph('GET', f"{tk['page']}/{edge}", tk, limit=EXT_LIMIT,
+                           fields='id,description,title,permalink_url,created_time')
+            except Exception as e:
+                log('гадны пост', 'facebook', edge, e)
+                continue
+            for x in ext_items(ch, js):
+                if x['id'] not in seen:
+                    seen.add(x['id'])
+                    out.append(x)
+        return out
+    up = ((yt_api('GET', 'youtube/v3/channels', tk, params={'part': 'contentDetails', 'mine': 'true'}).json().get('items')
+           or [{}])[0].get('contentDetails') or {}).get('relatedPlaylists', {}).get('uploads')
+    if not up:
+        return []
+    return ext_items(ch, yt_api('GET', 'youtube/v3/playlistItems', tk, params={
+        'part': 'snippet,contentDetails', 'playlistId': up, 'maxResults': EXT_LIMIT}).json())
+
+
+def discover_external(con, acct, tk, only):
+    """acct = 'kittera' эсвэл тоглоом (өөрийн суваг). Мэдэгдэхгүй постыг нэмнэ, шинээр нэмсэн тоог буцаана."""
+    theme = acct + ':external'
+    con.execute('insert into mkt_themes (key, game, label, active) values (%s,%s,%s,false) on conflict (key) do nothing',
+                (theme, acct, (acct.capitalize()) + ' · Гараар оруулсан'))
+    n = 0
+    for ch in only:
+        if not channel_ready(ch, tk):
+            continue
+        try:
+            items = list_external(ch, tk)
+        except Exception as e:
+            log('гадны пост жагсааж чадсангүй', acct, ch, e)
+            continue
+        for it in items:
+            if con.execute("select 1 from mkt_posts where channels->%s->>'id' = %s or meta->>'ext' = %s limit 1",
+                           (ch, it['id'], ch + ':' + it['id'])).fetchone():
+                continue
+            hook = ext_hook(it['text'])
+            con.execute("insert into mkt_posts (theme, game, card, card_kind, hook, caption, status, scheduled_at, decided_by, "
+                        "published_at, channels, meta) values (%s,%s,'','external',%s,%s,'published',%s,'external',%s,%s,%s)",
+                        (theme, acct, hook, it['text'][:4000] or hook, it['at'], it['at'],
+                         json.dumps({ch: {'id': it['id'], 'url': it['url'], 'at': it['at']}}),
+                         json.dumps({'source': 'external', 'ext': ch + ':' + it['id']})))
+            n += 1
+    return n
+
+
 def cmd_pull():
     con = db()
     if not any(channel_ready(c, fb_tokens(g)) for g in [None, *GAME_URL] for c in CHANNELS):
@@ -1494,8 +1588,16 @@ def cmd_pull():
         gt = fb_tokens(g)
         if any(gt['own'].values()):
             pull_followers(con, gt, prefix=g + ':', only=[c for c in CHANNELS if gt['own'][c]])
+    # Гадны пост: Kittera-гийн суваг + тоглоом бүрийн өөрийн суваг (өөрийнх биш бол Kittera-гийнхтай ижил данс).
+    found = discover_external(con, 'kittera', fb_tokens(), CHANNELS)
+    for g in GAME_URL:
+        gt = fb_tokens(g)
+        found += discover_external(con, g, gt, [c for c in CHANNELS if gt['own'][c]])
+    if found:
+        log('гадны пост олдов', found)
     pullers = {'facebook': pull_facebook, 'instagram': pull_instagram, 'youtube': pull_youtube}
-    posts = con.execute("select * from mkt_posts where status = 'published' and published_at > now() - interval '30 days'").fetchall()
+    posts = con.execute("select * from mkt_posts where status = 'published' and (published_at > now() - interval '30 days' "
+                        "or (meta->>'source' = 'external' and published_at > now() - %s * interval '1 day'))", (EXT_DAYS,)).fetchall()
     for p in posts:
         ch = p['channels'] or {}
         tk = fb_tokens(p['game'])
@@ -1595,7 +1697,8 @@ def weekly_report(con, rows, sc):
         pass
     fl = followers_delta([(r['day'], r['channel'], r['n']) for r in con.execute(
         "select day, channel, n from mkt_followers where day >= current_date - 40").fetchall()])
-    themes = con.execute('select label, score, posts from mkt_themes where score is not null order by score desc').fetchall()
+    themes = con.execute("select label, score, posts from mkt_themes where score is not null and key not like '%%:external' "
+                         "order by score desc").fetchall()
     lines = [f'{len(week)} пост нийтлэгдэж, нийт {int(sum(float(w["views"]) for w in week))} удаа үзэгдсэн.']
     if week:
         lines.append(f'Хамгийн их үзэгдсэн: «{week[0]["hook"]}» ({int(float(week[0]["views"]))}).')
@@ -1694,6 +1797,15 @@ def cmd_selftest():
     t = yt_title('Хүүхэдтэйгээ үлгэр зохиоё!', 'meowfess')
     assert t == 'Хүүхэдтэйгээ үлгэр зохиоё · Meowfess #shorts' and len(t) <= 100, t
     assert len(yt_title('ү' * 300, 'twofess')) <= 100
+    # Гадны пост: платформын JSON → нэг хэлбэр
+    ig = ext_items('instagram', {'data': [{'id': '1', 'permalink': 'https://www.instagram.com/reel/x/', 'timestamp': '2026-12-16T10:00:00+0000',
+                                            'caption': 'Plum ба Toast\n#twofess'}, {'id': '2'}]})
+    assert ig == [{'id': '1', 'url': 'https://www.instagram.com/reel/x/', 'at': '2026-12-16T10:00:00+0000', 'text': 'Plum ба Toast\n#twofess'}], ig
+    fbx = ext_items('facebook', {'data': [{'id': '9', 'permalink_url': '/reel/9/', 'created_time': '2026-12-16T10:00:00+0000'}]})
+    assert fbx[0]['url'] == 'https://www.facebook.com/reel/9/' and fbx[0]['text'] == '', fbx
+    ytx = ext_items('youtube', {'items': [{'snippet': {'title': 'Hi', 'publishedAt': 'a'}, 'contentDetails': {'videoId': 'v1', 'videoPublishedAt': 'b'}}]})
+    assert ytx == [{'id': 'v1', 'url': 'https://youtube.com/shorts/v1', 'at': 'b', 'text': 'Hi'}], ytx
+    assert ext_hook('\n  Эхний мөр  \nхоёр') == 'Эхний мөр' and ext_hook('') == '(тайлбаргүй)'
     tk = {'token': '', 'page': '', 'ig': '', 'yt_id': 'a', 'yt_secret': 'b', 'yt_refresh': 'c'}
     assert channel_ready('youtube', tk) and not channel_ready('facebook', tk) and set(PUBLISHERS) == set(CHANNELS)
     ev = {'FB_PAGE_ID': 'k', 'FB_PAGE_TOKEN': 'kt', 'IG_USER_ID': 'ki', 'YT_CLIENT_ID': 'a', 'YT_CLIENT_SECRET': 'b',

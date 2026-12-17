@@ -1223,6 +1223,29 @@ select,textarea{font:inherit}
       '</div>';
   }
 
+  // «Бүх пост · үзэлтээр» (2026-12-17, CEO «шалгадаг систем аль хэдийн байх ёстой»): сувгийн БҮХ пост, гараар оруулсан ч.
+  // Сервер (mkt.py pull, 6 цаг тутам) платформоос жагсааж, хандалтыг өдөр бүр хадгална. Үзэлт = суваг бүрийн сүүлийн тоо.
+  function topHtml(m, g, title) {
+    var rows = (m.top || []).filter(function (p) { return p.game === g; });
+    if (!rows.length) return '';
+    var chs = ['instagram', 'facebook', 'youtube'];
+    var tr = function (p, i) {
+      var c = p.channels || {}, link = chs.map(function (k) { return (c[k] || {}).url; }).filter(Boolean)[0];
+      var name = esc(String(p.hook || '').slice(0, 70));
+      return '<tr><td>' + (i + 1) + '</td><td>' + esc(ubWhen(p.published_at)) + '</td><td>' +
+        (link ? '<a href="' + esc(link) + '" target="_blank" rel="noopener">' + name + '</a>' : name) +
+        (p.external ? ' <span class="pm">· гараар</span>' : '') + '</td>' +
+        chs.map(function (k) { var v = ((p.metrics || {})[k] || {}).views; return '<td>' + (v == null ? (c[k] ? '…' : '') : fmt(v)) + '</td>'; }).join('') +
+        '<td><b>' + fmt(+p.views || 0) + '</b></td></tr>';
+    };
+    var head = '<table><thead><tr><th>№</th><th>Огноо</th><th>Пост</th><th>IG</th><th>FB</th><th>YT</th><th>Нийт</th></tr></thead><tbody>';
+    return '<div class="panel"><h3>' + esc(title || 'Бүх пост · үзэлтээр') + ' (' + rows.length + ')</h3>' +
+      '<p class="hint">Сувгийн бүх пост, гараар оруулсан ч. 6 цаг тутам платформоос шинэчилнэ. «…» = тоо хараахан ирээгүй.</p>' +
+      '<div style="overflow-x:auto">' + head + rows.slice(0, 20).map(tr).join('') + '</tbody></table></div>' +
+      (rows.length > 20 ? '<details><summary>Бусад ' + (rows.length - 20) + '</summary>' + head + rows.slice(20).map(function (p, i) { return tr(p, i + 20); }).join('') + '</tbody></table></details>' : '') +
+      '</div>';
+  }
+
   function mktHtml(m) {
     var now = Date.parse(m.now), g = mkGame(m), labels = themeLabels(m), all = m.posts || [];
     var posts = all.filter(function (p) { return p.game === g; });
@@ -1250,6 +1273,7 @@ select,textarea{font:inherit}
       mkPlanHtml(m, g, posts, now) +
       mkUploadHtml(g, now) +
       goalsHtml(m, g, posts) +
+      topHtml(m, g) +
       '<div class="two">' + themesHtml(m, g) + commentsHtml(m, g) + '</div>' +
       '<section class="mk-sec"><h2>Удахгүй нийтлэгдэх (' + upcoming.length + ')</h2><p class="hint">Цаг нь болмогц сервер өөрөө нийтэлнэ. Гаргахгүй бол «Татгалзах» дар: ' +
         'оронд нь 10 минутын дотор шинэ ноорог гарна (цаг нь 30 минутаас бага үлдсэн бол гарахгүй). Бичвэрийг засаж болно, видеон дээрх бичвэр өөрчлөгдөхгүй.</p>' +
@@ -1267,6 +1291,7 @@ select,textarea{font:inherit}
         old.map(function (p) { return postHtml(p, labels, now); }).join('') + '</details>' : '') +
       '<section class="mk-gen"><h2>Ерөнхий</h2><p class="hint">Хоёр апп-д нийтлэг тохиргоо, Kittera студийн суваг, долоо хоногийн тайлан.</p>' +
         mkStatusHtml(m) + '<p class="mk-msg" id="mk-msg" role="alert"></p>' +
+        topHtml(m, 'kittera', 'Kittera студийн суваг · бүх пост') +
         '<div class="panel" id="mk-acc"><h3>Бүх суваг</h3><p class="hint">Ачаалж байна…</p></div>' +
         '<div class="panel"><h3>Долоо хоногийн тайлан</h3>' +
           (r ? '<p class="pm">' + esc(r.period_from) + '…' + esc(r.period_to) + '</p><p class="report">' + esc(r.summary) + '</p>'
