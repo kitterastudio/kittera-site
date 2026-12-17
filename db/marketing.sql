@@ -70,6 +70,8 @@ create table if not exists mkt_posts (
   constraint mkt_posts_status check (status in ('draft','approved','rejected','publishing','published','failed'))
 );
 create index if not exists mkt_posts_sched_idx on mkt_posts (scheduled_at);
+-- Гадны пост (mkt.py pull, 2026-12-17): 'instagram:<id>' гэх мэт, давхар нэмэхгүйн тулд.
+create index if not exists mkt_posts_ext_idx on mkt_posts ((meta->>'ext'));
 
 create table if not exists mkt_metrics (
   post_id      bigint not null references mkt_posts(id),
@@ -156,9 +158,25 @@ begin
                  'music', p.meta->>'music',
                  'cta', p.meta->>'cta') as x
           from mkt_posts p
+         where coalesce(p.meta->>'source', '') <> 'external'
          order by p.scheduled_at desc
          limit 60) q), '[]'::jsonb),
-    'themes', coalesce((select jsonb_agg(to_jsonb(t) order by t.weight desc, t.key) from mkt_themes t), '[]'::jsonb),
+    -- «Бүх пост · үзэлтээр» (2026-12-17): сувгийн БҮХ пост (гараар оруулсан ч), суваг бүрийн сүүлийн хандалтын нийлбэрээр.
+    'top', coalesce((
+      select jsonb_agg(x order by (x->>'views')::bigint desc, x->>'published_at' desc) from (
+        select jsonb_build_object('id', p.id, 'game', p.game, 'hook', p.hook, 'published_at', p.published_at,
+                 'external', coalesce(p.meta->>'source', '') = 'external', 'channels', p.channels,
+                 'metrics', coalesce((select jsonb_object_agg(m.channel, jsonb_build_object('views', m.views, 'likes', m.likes,
+                                        'comments', m.comments, 'day', m.day))
+                                        from (select distinct on (channel) * from mkt_metrics where post_id = p.id order by channel, day desc) m), '{}'::jsonb),
+                 'views', coalesce((select sum(coalesce(m.views, 0)) from (select distinct on (channel) views from mkt_metrics
+                                     where post_id = p.id order by channel, day desc) m), 0)) as x
+          from mkt_posts p
+         where p.status = 'published'
+         order by p.published_at desc
+         limit 300) q), '[]'::jsonb),
+    'themes', coalesce((select jsonb_agg(to_jsonb(t) order by t.weight desc, t.key) from mkt_themes t
+                         where t.key not like '%:external'), '[]'::jsonb),
     'report', (select to_jsonb(r) from mkt_reports r order by id desc limit 1),
     -- «Зорилго ба үр дүн» карт: сүүлийн 30 хоногт сошиал сувгаас тоглоомд орсон хүн (?s= / utm_source).
     -- Meowfess = тоглоом эхлүүлсэн (helchih_plays start), Twofess = бүртгүүлсэн гишүүн (tf_members). Туршилтын мөр орохгүй.
