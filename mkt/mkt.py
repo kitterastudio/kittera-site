@@ -895,7 +895,7 @@ def retime_auto(con):
                             "order by scheduled_at, id", (g,)).fetchall()
         ids = [p['id'] for p in posts]
         busy = {r['scheduled_at'] for r in con.execute(
-            "select scheduled_at from mkt_posts where game = %s and status <> 'rejected' and scheduled_at > now() "
+            "select scheduled_at from mkt_posts where game = %s and status <> 'rejected' and scheduled_at > now() - interval '4 hours' "
             "and not (id = any(%s))", (g, ids)).fetchall()}
         for p, t in zip(posts, peak_slots(hours, now, busy, len(posts))):
             if p['scheduled_at'] != t:
