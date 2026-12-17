@@ -1,0 +1,34 @@
+# 2026-12-17: маркетингийн нийтийн статистикийг (db/stats_public.sql) 6 цаг тутам `stats` салбарт хадгална.
+# Git түүх = агшин зураг. Өгөгдөл өөрчлөгдөөгүй бол commit гарахгүй. main-д юу ч бичихгүй (сайт, сервер хөндөгдөхгүй).
+name: stats
+on:
+  schedule:
+    - cron: '20 */6 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: stats
+jobs:
+  pull:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Татах
+        run: |
+          curl -sfS --retry 3 -X POST https://api.kittera.com/rpc/mkt_stats_public \
+            -H 'Content-Type: application/json' -H 'Prefer: params=single-object' -d '{}' -o raw.json
+          jq -S . raw.json > latest.json
+          jq -e '.posts | type == "array"' latest.json > /dev/null
+      - name: stats салбарт хадгалах
+        env:
+          REPO: ${{ github.repository }}
+          TOKEN: ${{ github.token }}
+        run: |
+          git init -q s && cd s
+          git remote add origin "https://x-access-token:${TOKEN}@github.com/${REPO}.git"
+          if git fetch -q --depth 1 origin stats; then git checkout -q -b stats FETCH_HEAD; else git checkout -q --orphan stats; fi
+          mkdir -p stats && cp ../latest.json stats/latest.json
+          git add stats/latest.json
+          git diff --cached --quiet && { echo "өөрчлөлтгүй"; exit 0; }
+          git -c user.name=Kittera -c user.email=noreply@kittera.com commit -qm "stats $(date -u '+%F %H:%M')"
+          git push -q origin stats
