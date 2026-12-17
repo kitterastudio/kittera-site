@@ -7,6 +7,7 @@
   pull     нийтэлсэн постын хандалт, сэтгэгдлийг татах. Мөн суваг бүрийн БҮХ постыг (гараар оруулсныг ч) олж
            mkt_posts-д meta.source='external' гэж нэмнэ, хандалтыг нь өдөр бүр mkt_metrics-д хадгална
   analyze  сэтгэгдлийг ангилах, сэдэв бүрийн оноо → дараагийн сонголтын жин, 7 хоногийн тайлан
+  export   маркетингийн статистикийг JSON-оор stdout-д (сервер tools/kittera-stats-push.sh-аар хаалттай репод хадгална)
   selftest цэвэр функцуудын шалгалт (DB, сүлжээ хэрэггүй)
   sample   жишээ видео /media/sample.mp4 (DB-д бичихгүй)
   polish   python mkt.py polish <id…>: хүлээгдэж буй постын бичвэрийг редактороор засах (hook өөрчлөгдвөл видео дахин угсарна)
@@ -1722,6 +1723,57 @@ def weekly_report(con, rows, sc):
     log('7 хоногийн тайлан')
 
 
+
+# ─────────────────────────── export ───────────────────────────
+# 2026-12-17 (CEO «Windsor хэрэггүй»): серверийн статистикийг эндээс уншиж шинжлэхийн тулд. Хост дээрх
+# tools/kittera-stats-push.sh цаг тутам `mkt.py export`-ийг ажиллуулж, гаралтыг хаалттай kitterastudio/kittera-stats
+# репод stats/latest.json болгон push хийнэ. Нийтэд ил: /media-д БИЧИХГҮЙ (api.kittera.com/media нээлттэй).
+# Зөвхөн нийтэд аль хэдийн харагддаг тоо, постын дэгээ бичвэр, холбоос. Токен, сэтгэгдэл, хувийн мэдээлэл ОРОХГҮЙ.
+# Гаралт тогтмол (цаг тамгагүй, эрэмбэлсэн) тул өгөгдөл өөрчлөгдөөгүй бол commit гарахгүй.
+
+def export_doc(posts, metrics, followers):
+    """Цэвэр функц (selftest). posts: mkt_posts мөр, metrics: mkt_metrics мөр, followers: mkt_followers мөр."""
+    num = lambda v: None if v is None else (float(v) if isinstance(v, float) or hasattr(v, 'as_tuple') else v)
+    by_post = {}
+    for m in metrics:
+        by_post.setdefault(m['post_id'], []).append(m)
+    out_posts = []
+    for p in posts:
+        ms = sorted(by_post.get(p['id'], []), key=lambda m: (m['channel'], str(m['day'])))
+        latest = {}
+        for m in ms:
+            latest[m['channel']] = m
+        chans = {}
+        for ch, info in sorted((p.get('channels') or {}).items()):
+            m = latest.get(ch) or {}
+            chans[ch] = {'url': (info or {}).get('url'), 'day': str(m['day']) if m.get('day') else None,
+                         **{k: num(m.get(k)) for k in ('views', 'reach', 'likes', 'comments', 'shares', 'saves', 'avg_watch_s')}}
+        out_posts.append({
+            'id': p['id'], 'game': p['game'], 'hook': p['hook'], 'kind': p.get('card_kind'),
+            'external': (p.get('meta') or {}).get('source') == 'external',
+            'published_at': p['published_at'].isoformat() if hasattr(p['published_at'], 'isoformat') else p['published_at'],
+            'views': sum(int(c['views'] or 0) for c in chans.values()), 'channels': chans})
+    out_posts.sort(key=lambda x: (-x['views'], str(x['published_at']), x['id']))
+    daily = [{'post_id': m['post_id'], 'channel': m['channel'], 'day': str(m['day']),
+              **{k: num(m.get(k)) for k in ('views', 'reach', 'likes', 'comments', 'shares', 'saves')}}
+             for m in sorted(metrics, key=lambda m: (str(m['day']), m['post_id'], m['channel']))]
+    fol = [{'day': str(f['day']), 'channel': f['channel'], 'n': f['n']}
+           for f in sorted(followers, key=lambda f: (str(f['day']), f['channel']))]
+    last = max((str(m['day']) for m in metrics), default=None)
+    return {'last_day': last, 'posts': out_posts, 'daily': daily, 'followers': fol}
+
+
+def cmd_export():
+    con = db()
+    posts = con.execute("select id, game, hook, card_kind, published_at, channels, meta from mkt_posts "
+                        "where status = 'published' and published_at > now() - interval '365 days'").fetchall()
+    ids = [p['id'] for p in posts]
+    metrics = con.execute("select post_id, channel, day, views, reach, likes, comments, shares, saves, avg_watch_s "
+                          "from mkt_metrics where post_id = any(%s) and day > current_date - 90", (ids,)).fetchall()
+    followers = con.execute('select day, channel, n from mkt_followers where day > current_date - 90').fetchall()
+    sys.stdout.write(json.dumps(export_doc(posts, metrics, followers), ensure_ascii=False, indent=1, sort_keys=True) + '\n')
+
+
 # ─────────────────────────── selftest, sample ───────────────────────────
 
 def cmd_selftest():
@@ -1797,6 +1849,17 @@ def cmd_selftest():
     t = yt_title('Хүүхэдтэйгээ үлгэр зохиоё!', 'meowfess')
     assert t == 'Хүүхэдтэйгээ үлгэр зохиоё · Meowfess #shorts' and len(t) <= 100, t
     assert len(yt_title('ү' * 300, 'twofess')) <= 100
+    # Статистик экспорт: суваг бүрийн сүүлийн өдрийн тоо, нийт үзэлтээр эрэмбэ
+    d1, d2 = dt.date(2026, 12, 16), dt.date(2026, 12, 17)
+    ex = export_doc([{'id': 1, 'game': 'twofess', 'hook': 'a', 'card_kind': 'external', 'published_at': dt.datetime(2026, 12, 15, tzinfo=UB),
+                      'channels': {'instagram': {'id': 'x', 'url': 'u'}}, 'meta': {'source': 'external'}},
+                     {'id': 2, 'game': 'meowfess', 'hook': 'b', 'card_kind': None, 'published_at': dt.datetime(2026, 12, 16, tzinfo=UB),
+                      'channels': {'facebook': {'id': 'y'}}, 'meta': {}}],
+                    [{'post_id': 1, 'channel': 'instagram', 'day': d1, 'views': 60000}, {'post_id': 1, 'channel': 'instagram', 'day': d2, 'views': 67500},
+                     {'post_id': 2, 'channel': 'facebook', 'day': d2, 'views': 10}], [{'day': d2, 'channel': 'twofess:instagram', 'n': 5}])
+    assert [p['id'] for p in ex['posts']] == [1, 2] and ex['posts'][0]['views'] == 67500 and ex['posts'][0]['external'], ex
+    assert ex['posts'][0]['channels']['instagram']['day'] == '2026-12-17' and len(ex['daily']) == 3 and ex['last_day'] == '2026-12-17', ex
+    json.dumps(ex)
     # Гадны пост: платформын JSON → нэг хэлбэр
     ig = ext_items('instagram', {'data': [{'id': '1', 'permalink': 'https://www.instagram.com/reel/x/', 'timestamp': '2026-12-16T10:00:00+0000',
                                             'caption': 'Plum ба Toast\n#twofess'}, {'id': '2'}]})
@@ -1862,7 +1925,7 @@ if __name__ == '__main__':
     cmd = sys.argv[1] if len(sys.argv) > 1 else ''
     fn = {'draft': cmd_draft, 'publish': cmd_publish, 'pull': cmd_pull, 'analyze': cmd_analyze,
           'selftest': cmd_selftest, 'sample': cmd_sample, 'rerender': cmd_rerender, 'reimage': cmd_reimage, 'recta': cmd_recta,
-          'music-fetch': cmd_music_fetch, 'polish': cmd_polish, 'refill': cmd_refill}.get(cmd)
+          'music-fetch': cmd_music_fetch, 'export': cmd_export, 'polish': cmd_polish, 'refill': cmd_refill}.get(cmd)
     if not fn:
         print(__doc__)
         sys.exit(2)
