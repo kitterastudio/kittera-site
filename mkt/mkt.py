@@ -1106,6 +1106,14 @@ def channel_caption(game, caption, ch):
     return caption.replace(url, f'https://{url}/?s={ch}', 1)
 
 
+class PublishError(RuntimeError):
+    """Нийтлэх алдаа + аль хэдийн үүссэн байж болох медиагийн id (Facebook reel-ийн video_id), дахин оролдохдоо шалгана."""
+
+    def __init__(self, msg, vid=None):
+        super().__init__(msg)
+        self.vid = vid
+
+
 def publish_facebook(p, tk):
     import requests
     page = tk['page']
@@ -1121,13 +1129,16 @@ def publish_facebook(p, tk):
         return {'id': r['id'], 'post': pid, 'url': url}
     st = graph('POST', f'{page}/video_reels', tk, upload_phase='start')
     vid = st['video_id']
-    r = requests.post(st.get('upload_url') or f'https://rupload.facebook.com/video-upload/{GRAPH_VER}/{vid}',
-                      headers={'Authorization': f"OAuth {tk['token']}", 'file_url': PUBLIC_MEDIA + p['video'][len('/media'):]},
-                      timeout=180)
-    if r.status_code >= 400:
-        raise RuntimeError(f'Facebook upload {r.status_code}: {r.text[:200]}')
-    graph('POST', f'{page}/video_reels', tk, upload_phase='finish', video_id=vid, video_state='PUBLISHED',
-          description=channel_caption(p['game'], p['caption'], 'facebook'))
+    try:
+        r = requests.post(st.get('upload_url') or f'https://rupload.facebook.com/video-upload/{GRAPH_VER}/{vid}',
+                          headers={'Authorization': f"OAuth {tk['token']}", 'file_url': PUBLIC_MEDIA + p['video'][len('/media'):]},
+                          timeout=180)
+        if r.status_code >= 400:
+            raise RuntimeError(f'Facebook upload {r.status_code}: {r.text[:200]}')
+        graph('POST', f'{page}/video_reels', tk, upload_phase='finish', video_id=vid, video_state='PUBLISHED',
+              description=channel_caption(p['game'], p['caption'], 'facebook'))
+    except Exception as e:
+        raise PublishError(str(e), vid) from e
     url = ''
     for _ in range(6):
         try:
@@ -1302,6 +1313,84 @@ def materialize_uploads(con):
                 os.remove(raw)
 
 
+FB_RETRY_TRIES = 3  # анхны оролдлого орно
+
+
+def fb_reel_match(items, desc, since):
+    """Хуудасны reel-үүдээс ижил бичвэртэй, товлосон цагаас (10 минутын өмнөөс) хойш үүссэнийг олно."""
+    want = (desc or '').strip()
+    for v in items or []:
+        try:
+            made = dt.datetime.fromisoformat((v.get('created_time') or '').replace('+0000', '+00:00'))
+        except ValueError:
+            continue
+        if (v.get('description') or '').strip() == want and made >= since - dt.timedelta(minutes=10):
+            return v
+    return None
+
+
+def fb_find_reel(p, tk, vid=None):
+    """Facebook алдаа буцаасан ч reel үүссэн эсэх (2026-12-18: «First snow with you» FB 500, IG, YouTube гарсан).
+    Буцаах: {'id', 'url'} олдсон | 'wait' боловсруулж байна | None алга (дахин нийтэлж болно). Шалгаж чадахгүй бол алдаа шиднэ."""
+    if vid:
+        js = graph('GET', vid, tk, fields='status,permalink_url')
+        stt = js.get('status') or {}
+        pub = (stt.get('publishing_phase') or {}).get('status')
+        if stt.get('video_status') == 'ready' and pub == 'complete':
+            url = js.get('permalink_url') or ''
+            return {'id': vid, 'url': ('https://www.facebook.com' + url) if url.startswith('/') else url}
+        if stt.get('video_status') == 'processing':
+            return 'wait'
+    js = graph('GET', f"{tk['page']}/video_reels", tk, fields='id,description,permalink_url,created_time', limit=25)
+    v = fb_reel_match(js.get('data'), channel_caption(p['game'], p['caption'], 'facebook'), p['scheduled_at'])
+    if v:
+        url = v.get('permalink_url') or ''
+        return {'id': v['id'], 'url': ('https://www.facebook.com' + url) if url.startswith('/') else url}
+    return None
+
+
+def retry_facebook(con, paused):
+    """Facebook-д унасан постыг дахин оролдоно (10 минут тутам, товлосон цагаас 3 цагийн дотор, нийт 3 оролдлого).
+    Эхлээд reel аль хэдийн үүссэн эсэхийг шалгана: давхар пост гаргахгүй. Шалгаж чадаагүй бол дахин нийтлэхгүй, дараа нь оролдоно."""
+    rows = con.execute("select * from mkt_posts where status in ('published', 'failed') and channels ? 'facebook' "
+                       "and channels->'facebook' ? 'err' and not channels->'facebook' ? 'id' "
+                       "and scheduled_at > now() - interval '3 hours' order by scheduled_at").fetchall()
+    for p in rows:
+        if is_image(p) or (paused and (p.get('meta') or {}).get('while_paused') != 'true'):
+            continue
+        res = dict(p['channels'] or {})
+        fb = res.get('facebook') or {}
+        tries = int(fb.get('tries') or 1)
+        if tries >= FB_RETRY_TRIES:
+            continue
+        tk = fb_tokens(p['game'])
+        if not channel_ready('facebook', tk):
+            continue
+        try:
+            got = fb_find_reel(p, tk, fb.get('vid'))
+        except Exception as e:
+            log('facebook шалгаж чадсангүй', p['id'], e)
+            continue
+        if got == 'wait':
+            continue
+        if got:
+            res['facebook'] = {**got, 'at': dt.datetime.now(dt.timezone.utc).isoformat(), 'found': True}
+            log('facebook-д аль хэдийн гарсан байв', p['id'], got.get('url', ''))
+        else:
+            try:
+                res['facebook'] = publish_facebook(p, tk)
+                res['facebook']['at'] = dt.datetime.now(dt.timezone.utc).isoformat()
+                log('facebook дахин нийтлэв', p['id'], res['facebook'].get('url', ''))
+            except Exception as e:
+                res['facebook'] = {'err': str(e)[:300], 'tries': tries + 1, **({'vid': e.vid} if getattr(e, 'vid', None) else {})}
+                log('facebook дахин нийтлэгдсэнгүй', p['id'], e)
+        ok = any((v or {}).get('id') for v in res.values())
+        con.execute('update mkt_posts set status = %s, channels = %s, published_at = case when %s then coalesce(published_at, now()) end, '
+                    'error = %s where id = %s',
+                    ('published' if ok else 'failed', json.dumps(res), ok,
+                     None if ok else '; '.join(f"{k}: {v.get('err')}" for k, v in res.items() if v.get('err'))[:400], p['id']))
+
+
 def cmd_publish():
     con = db()
     materialize_uploads(con)
@@ -1354,12 +1443,14 @@ def cmd_publish():
                 ok += 1
                 log('нийтлэв', p['id'], ch, res[ch].get('url', ''))
             except Exception as e:
-                res[ch] = {'err': str(e)[:300]}
+                res[ch] = {'err': str(e)[:300], 'tries': 1, **({'vid': e.vid} if getattr(e, 'vid', None) else {})}
                 log('нийтлэгдсэнгүй', p['id'], ch, e)
         con.execute('update mkt_posts set status = %s, channels = %s, published_at = case when %s then now() else null end, '
                     'error = %s where id = %s',
                     ('published' if ok else 'failed', json.dumps(res), bool(ok),
                      None if ok else '; '.join(f"{k}: {v.get('err')}" for k, v in res.items() if v.get('err'))[:400], p['id']))
+    if 'facebook' in st['channels']:
+        retry_facebook(con, paused)
 
 
 # ─────────────────────────── pull ───────────────────────────
@@ -1884,6 +1975,14 @@ def cmd_export():
 # ─────────────────────────── selftest, sample ───────────────────────────
 
 def cmd_selftest():
+    t0 = dt.datetime(2026, 12, 18, 5, 0, tzinfo=dt.timezone.utc)
+    reels = [{'id': '1', 'description': 'First snow ❄️ #Twofess', 'created_time': '2026-12-18T05:01:05+0000'},
+             {'id': '2', 'description': 'Other', 'created_time': '2026-12-18T05:02:00+0000'}]
+    assert fb_reel_match(reels, ' First snow ❄️ #Twofess ', t0)['id'] == '1'
+    assert fb_reel_match(reels, 'First snow ❄️ #Twofess', t0 + dt.timedelta(hours=1)) is None  # хуучин ижил бичвэр тоологдохгүй
+    assert fb_reel_match([{'id': '3', 'description': 'x', 'created_time': 'bad'}], 'x', t0) is None
+    assert fb_reel_match(None, 'x', t0) is None
+    assert getattr(PublishError('x', '9'), 'vid') == '9'
     assert yt_status({}) == 'missing' and yt_status({'id': 'x', 'status': {'uploadStatus': 'processed', 'privacyStatus': 'public'}}) == 'ok'
     assert yt_status({'id': 'x', 'status': {'uploadStatus': 'rejected', 'rejectionReason': 'duplicate'}}) == 'rejected:duplicate'
     assert yt_status({'id': 'x', 'status': {'uploadStatus': 'processed', 'privacyStatus': 'private'}}) == 'private'
