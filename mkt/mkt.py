@@ -1257,17 +1257,31 @@ UPLOADS = MEDIA + '/uploads'
 def materialize_uploads(con):
     """Удирдлагаас утаснаас оруулсан видео (2026-12-15, CEO «хянаад батлаад хуваарьт оруулах»).
     Хэсгүүд DB-д (mkt_upload_chunks) ирнэ → /media/uploads/<id>.mp4 болгон H.264 руу хөрвүүлж, нүүр зураг гаргана.
-    Дуустал пост video = null тул нийтлэгдэхгүй. Хэсгүүдийг дараа нь устгана."""
-    rows = con.execute("select p.id, (p.meta->>'upload_id')::bigint uid from mkt_posts p "
-                       "where p.meta->>'upload_pending' = 'true' order by p.id limit 3").fetchall()
+    Дуустал пост video = null тул нийтлэгдэхгүй. Хэсгүүдийг дараа нь устгана.
+    2026-12-18: эсвэл source_url-аас (Dreamina холбоос) татна; meta.trim байвал тэр секундээр таслана."""
+    rows = con.execute("select p.id, (p.meta->>'upload_id')::bigint uid, p.meta->>'trim' trim, u.source_url from mkt_posts p "
+                       "left join mkt_uploads u on u.id = (p.meta->>'upload_id')::bigint "
+                       "where p.meta->>'upload_pending' = 'true' order by p.id limit 6").fetchall()
     for r in rows:
         os.makedirs(UPLOADS, exist_ok=True)
         raw, out, cov = f"{UPLOADS}/{r['id']}.src", f"{UPLOADS}/{r['id']}.mp4", f"{UPLOADS}/{r['id']}.jpg"
         try:
             with open(raw, 'wb') as f:
+                if r['source_url']:
+                    # Холбоосоор оруулсан (mkt_admin_upload_url, зөвхөн *.capcut.com): видеог татна, 300 MB хүртэл.
+                    with requests.get(r['source_url'], stream=True, timeout=120,
+                                      headers={'User-Agent': 'Mozilla/5.0'}) as resp:
+                        resp.raise_for_status()
+                        got = 0
+                        for part in resp.iter_content(1 << 20):
+                            got += len(part)
+                            if got > 300 * 1024 * 1024:
+                                raise ValueError('300 MB-аас том')
+                            f.write(part)
                 for c in con.execute('select data from mkt_upload_chunks where upload_id = %s order by seq', (r['uid'],)):
                     f.write(c['data'])
-            subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', raw, '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '21',
+            cut = ['-t', str(float(r['trim']))] if r['trim'] else []
+            subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', raw, *cut, '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '21',
                             '-pix_fmt', 'yuv420p', '-vf', "scale='min(1080,iw)':-2", '-c:a', 'aac', '-b:a', '160k',
                             '-movflags', '+faststart', out], check=True, timeout=900)
             subprocess.run(['ffmpeg', '-v', 'error', '-y', '-ss', '1', '-i', out, '-frames:v', '1', cov], check=True, timeout=120)
