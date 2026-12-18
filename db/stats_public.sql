@@ -5,6 +5,7 @@
 -- stats/latest.json болгон хадгална. Тэгснээр Claude серверт нэвтрэхгүйгээр шинжилнэ.
 -- ЗӨВХӨН сошиалд аль хэдийн нийтэд харагддаг тоо: үзэлт, лайк, сэтгэгдлийн тоо, дагагч, постын дэгээ бичвэр, холбоос.
 -- Хувийн insight (reach, хадгалалт, үзсэн хугацаа), сэтгэгдлийн бичвэр, токен, хүний мэдээлэл ОРОХГҮЙ.
+-- `kind` = mkt_posts.card_kind (2026-12-18): гараар / бэлэн бичлэг / асуултын бичлэг / зураг гэж ялгаж харьцуулна.
 -- Идемпотент. Сервер kittera-sync.sh-аар өөрөө ажиллуулна.
 -- ═════════════════════════════════════════════════════════════════════════
 begin;
@@ -17,7 +18,7 @@ security definer
 set search_path = public, pg_temp
 as $$
   with pp as (
-    select p.id, p.game, p.hook, p.published_at, coalesce(p.meta->>'source', '') = 'external' as external, p.channels
+    select p.id, p.game, p.hook, p.card_kind, p.published_at, coalesce(p.meta->>'source', '') = 'external' as external, p.channels
       from mkt_posts p
      where p.status = 'published' and p.published_at > now() - interval '365 days'
   ), last_m as (
@@ -30,7 +31,7 @@ as $$
     'posts', coalesce((
       select jsonb_agg(x order by (x->>'views')::bigint desc, x->>'published_at', (x->>'id')::bigint) from (
         select jsonb_build_object(
-          'id', pp.id, 'game', pp.game, 'hook', pp.hook, 'external', pp.external,
+          'id', pp.id, 'game', pp.game, 'hook', pp.hook, 'kind', pp.card_kind, 'external', pp.external,
           'published_at', to_char(pp.published_at at time zone 'Asia/Ulaanbaatar', 'YYYY-MM-DD"T"HH24:MI"+08"'),
           'views', coalesce((select sum(coalesce(l.views, 0)) from last_m l where l.post_id = pp.id), 0),
           'channels', coalesce((select jsonb_object_agg(c.key, jsonb_build_object(

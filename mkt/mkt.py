@@ -1681,6 +1681,62 @@ def cmd_analyze():
     weekly_report(con, rows, sc)
 
 
+# Гараар vs автомат (2026-12-18, CEO «миний гараар оруулсан нь илүү, чиний оруулсан муу явна, юунд байна»):
+# нийт үзэлтээр харьцуулбал хуучин пост давуутай, нэг вирал пост бүгдийг хазайлгана. Тиймээс суваг бүрт ИЖИЛ насан дахь
+# үзэлтийг (нийтэлснээс хойших өдрийн эцсийн агшин зураг, УБ-ийн өдөр) хэлбэр тус бүрээр МЕДИАНААР харьцуулна.
+FMT_NAMES = {'external': 'гараар', 'upload': 'бэлэн бичлэг (автомат)', 'tipvid': 'зөвлөмжийн бичлэг', 'image': 'зураг'}
+
+
+def post_format(card_kind, meta=None):
+    if (meta or {}).get('source') == 'external' or card_kind == 'external':
+        return 'external'
+    return card_kind if card_kind in FMT_NAMES else 'card'  # card = серверийн угсарсан асуултын бичлэг
+
+
+def source_compare(posts, metrics, day_n=1):
+    """Цэвэр функц (selftest). posts: [{id, game, card_kind, published_at, meta}], metrics: [{post_id, channel, day, views}].
+    Буцаана: [{game, channel, fmt, n, med}] — нийтэлсний дараах day_n-дэх өдрийн эцсийн үзэлтийн медиан (тэр өдрийн агшин зураг
+    байгаа постууд л тоологдоно, тиймээс шинэ ба хуучин пост шударга харьцуулагдана)."""
+    by = {}
+    for m in metrics:
+        by[(m['post_id'], m['channel'])] = by.get((m['post_id'], m['channel']), {})
+        by[(m['post_id'], m['channel'])][str(m['day'])] = m['views']
+    groups = {}
+    for p in posts:
+        pub = p['published_at']
+        if not hasattr(pub, 'astimezone'):
+            continue
+        target = str(pub.astimezone(UB).date() + dt.timedelta(days=day_n))
+        fmt = post_format(p.get('card_kind'), p.get('meta'))
+        for (pid, ch), ser in by.items():
+            if pid != p['id'] or ser.get(target) is None:
+                continue
+            groups.setdefault((p['game'], ch, fmt), []).append(int(ser[target]))
+    out = []
+    for (g, ch, fmt), xs in sorted(groups.items()):
+        xs = sorted(xs)
+        k = len(xs)
+        med = xs[k // 2] if k % 2 else (xs[k // 2 - 1] + xs[k // 2]) / 2
+        out.append({'game': g, 'channel': ch, 'fmt': fmt, 'n': k, 'med': med})
+    return out
+
+
+def compare_lines(rows, min_n=2):
+    """source_compare → тайлангийн мөр: тоглоом+суваг бүрт хэлбэрүүдийг медианаар эрэмбэлнэ (min_n-ээс цөөн пост хасагдана)."""
+    by = {}
+    for r in rows:
+        if r['n'] >= min_n:
+            by.setdefault((r['game'], r['channel']), []).append(r)
+    lines = []
+    for (g, ch), rs in sorted(by.items()):
+        if len(rs) < 2:
+            continue
+        rs.sort(key=lambda r: -r['med'])
+        lines.append(f"{g.capitalize()} {ch}: " + ', '.join(
+            f"{FMT_NAMES.get(r['fmt'], 'асуултын бичлэг')} {int(r['med'])} ({r['n']})" for r in rs) + '.')
+    return lines
+
+
 def weekly_report(con, rows, sc):
     if not con.execute("select 1 from mkt_posts where status = 'published' limit 1").fetchone():
         return  # нийтэлсэн пост алга бол тайлан утгагүй
@@ -1730,12 +1786,20 @@ def weekly_report(con, rows, sc):
     if tfsrc:
         lines.append(f'Twofess-д {sum(tfsrc.values())} хүн бүртгүүлсэн: ' +
                      ', '.join(f'{chn.get(k, k)} {v}' for k, v in sorted(tfsrc.items(), key=lambda x: -x[1])) + '.')
+    cmp_rows = source_compare(
+        con.execute("select id, game, card_kind, published_at, meta from mkt_posts where status = 'published' "
+                    "and published_at > now() - interval '28 days'").fetchall(),
+        con.execute("select post_id, channel, day, views from mkt_metrics where day > current_date - 30").fetchall())
+    cmp = compare_lines(cmp_rows)
+    if cmp:
+        lines.append('Дараагийн өдрийн үзэлт (медиан, постын тоо), 4 долоо хоног: ' + ' '.join(cmp))
     if cats:
         names = {'question': 'асуулт', 'praise': 'магтаал', 'complaint': 'гомдол', 'idea': 'санаа', 'spam': 'спам', 'other': 'бусад'}
         lines.append('Сэтгэгдэл: ' + ', '.join(f'{names.get(k, k or "ангилаагүй")} {v}' for k, v in cats.items()) + '.')
     con.execute('insert into mkt_reports (period_from, period_to, summary, data) values (%s,%s,%s,%s)',
                 (fr, to, ' '.join(lines), json.dumps({'posts': len(week), 'plays': plays, 'comments': cats, 'twofess_src': tfsrc,
-                                                          'followers': {k: {'n': n, 'd': d} for k, (n, d) in fl.items()}}, default=str)))
+                                                          'followers': {k: {'n': n, 'd': d} for k, (n, d) in fl.items()},
+                                                          'compare': cmp_rows}, default=str)))
     log('7 хоногийн тайлан')
 
 
@@ -1925,6 +1989,21 @@ def cmd_selftest():
     assert [x.strftime('%d %H') for x in sl] == ['16 21', '17 09', '17 13'], sl
     sl = peak_slots([9, 13, 21], nw, {dt.datetime(2026, 12, 16, 19, tzinfo=UB)}, 2)  # 19:00-ийн пост: 21:00 хэт ойр
     assert [x.strftime('%d %H') for x in sl] == ['16 13', '17 09'], sl
+    # Гараар vs автомат: ижил насан дахь (дараагийн өдрийн) үзэлтийн медиан, вирал хуучин пост хазайлгахгүй
+    t0 = dt.datetime(2026, 12, 15, 9, tzinfo=UB)
+    cp = [{'id': 1, 'game': 'twofess', 'card_kind': 'external', 'published_at': t0, 'meta': {'source': 'external'}},
+          {'id': 2, 'game': 'twofess', 'card_kind': 'external', 'published_at': t0, 'meta': {'source': 'external'}},
+          {'id': 3, 'game': 'twofess', 'card_kind': 'upload', 'published_at': t0, 'meta': {}},
+          {'id': 4, 'game': 'twofess', 'card_kind': 'upload', 'published_at': t0, 'meta': {}},
+          {'id': 5, 'game': 'twofess', 'card_kind': None, 'published_at': t0, 'meta': {}}]
+    dd = lambda d: dt.date(2026, 12, d)
+    cm = [{'post_id': 1, 'channel': 'instagram', 'day': dd(16), 'views': 900}, {'post_id': 1, 'channel': 'instagram', 'day': dd(18), 'views': 45000},
+          {'post_id': 2, 'channel': 'instagram', 'day': dd(16), 'views': 500}, {'post_id': 3, 'channel': 'instagram', 'day': dd(16), 'views': 3000},
+          {'post_id': 4, 'channel': 'instagram', 'day': dd(16), 'views': 1700}, {'post_id': 5, 'channel': 'instagram', 'day': dd(17), 'views': 50}]
+    sc_ = source_compare(cp, cm)
+    assert {(r['fmt'], r['n'], r['med']) for r in sc_} == {('external', 2, 700), ('upload', 2, 2350)}, sc_
+    assert compare_lines(sc_) == ['Twofess instagram: бэлэн бичлэг (автомат) 2350 (2), гараар 700 (2).'], compare_lines(sc_)
+    assert post_format(None, {}) == 'card' and post_format('tipvid') == 'tipvid'
     print('selftest OK')
 
 
