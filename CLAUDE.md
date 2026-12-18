@@ -8,7 +8,8 @@ Kittera бол монгол тоглоомуудын бие даасан брэ�
 - `admin/` — удирдлагын хэсэг: тоглоомын явц ба маркетинг (`#mkt`). Хайлтаас нуусан, нүүрний доод талын «Удирдлагын хэсэг» холбоосоор орно.
 - `404.html` — kittera.com-ийн олдоогүй хуудас.
 - `img/` — тоглоомын зураг, `fonts/` — Golos Text (кирилл, латин хэсэглэсэн).
-- `db/games_admin.sql` — удирдлагын нууц үг ба тоо өгөх функцууд (Kittera-гийн серверийн DB, гараар ажиллуулна).
+- `db/games_admin.sql` — удирдлагын нууц үг ба тоо өгөх функцууд (Kittera-гийн серверийн DB; нэгтгэмэгц сервер өөрөө ажиллуулна, доорх «Серверт хүргэх»).
+- `server/` — серверийн скрипт, cron (`server/cron`); `tools/server_sync.py` — серверт хүргэгч. `db/ops.sql` — хүргэлтийн бүртгэл, хяналт.
 - Тоглоом бүр ӨӨРИЙН репод, өөрийн дэд хаягтай: `helchih` репо → https://meowfess.kittera.com (Meowfess, хуучин нэр Хэлчих).
   Дотоод түлхүүр `helchih` хэвээр.
   Энэ репод тоглоомын код БАЙХГҮЙ.
@@ -16,9 +17,32 @@ Kittera бол монгол тоглоомуудын бие даасан брэ�
 ## Сервер (2026-12-07-нөөс, Kittera-гийн өөрийн сервер)
 - Тоглоомын өгөгдөл Kittera-гийн өөрийн серверт: `/opt/games` = Postgres + PostgREST + Caddy (docker compose).
   Сайтууд зөвхөн `https://api.kittera.com/rpc/<функц>` дууддаг; бусад зам 404, хүснэгтүүд гаднаас хаалттай.
-- Тохиргооны файлуудын хуулбар: эзний Mac дээр `~/.kittera/games-server/` (нууц үгс зөвхөн серверийн `/opt/games/.env`-д).
-- Хуулбар: cron өдөр бүр 02:17 UTC `/opt/games/backup.sh` → `/opt/backups/games-*`, Mac өдөр бүр татна.
-  Хяналт: 5 минут тутам `/opt/games/healthcheck.sh`, Mac-ийн `~/.kittera/watch.sh` асуудлыг мэдэгдэнэ.
+- Нууц үгс зөвхөн серверт (`/opt/games/.env`, `mkt.env`, `push/*.key|pem`). Caddyfile, docker-compose.yml, `push/` одоохондоо зөвхөн серверт
+  (репод ороогүй, өөрчлөхөд SSH хэрэгтэй хэвээр); Mac-ийн `~/.kittera/games-server/` бол ХУУЧИН хуулбар.
+
+## Серверт хүргэх = PR (2026-12-18, CEO «Mac шаардлагатай ажлыг 0%»). SSH, scp-ээр гараар БҮҮ зас
+- Сервер 5 минут тутам `tools/server_sync.py`-аар 3 нийтийн репогийн (meowfess → twofess → kittera-site) `main`-ыг ӨӨРӨӨ татаж хэрэглэнэ:
+  өөрчлөгдсөн `db/*.sql` (НЭГ транзакц, репо бүрийн үндсэн файл эхэлж), `mkt/*.py|json`, `mkt/Dockerfile` (+ mkt build), `media-inbox/*`, серверийн скрипт ба
+  cron (`HOST_FILES`: `server/*` → `/opt/games/...`, `server/cron` → `/etc/cron.d/kittera`, хүргэгч өөрөө selftest давсны дараа).
+  Mac, SSH, GitHub-ийн нууц түлхүүр хэрэггүй (репо нийтийн, сервер зөвхөн уншина). Гараар зассан серверийн файлыг дараагийн хүргэлт дарна.
+- `*_test.sql`, `*_backfill.sql` автоматаар ажиллахгүй. PR-ын тайлбарт `db-apply: db/<файл>.sql` гэж бичвэл ажиллана
+  (өөрчлөгдөөгүй файлыг дахин ажиллуулахад ч). `*_test.sql` нь `begin … rollback` дотор ажиллаж юу ч үлдээхгүй (tested/failed): тестийг
+  SSH-гүй ингэж ажиллуул. SQL идемпотент байх ёстой (файл засах бүрд дахин ажиллана). Унасан SQL дараагийнхыг хаахгүй.
+- ⛔ Зөвхөн kitterastudio дансны PR (эсвэл push) хэрэглэгдэнэ: PR-ыг `GH_TOKEN=$(gh auth token -h github.com -u kitterastudio)`-оор нээ, нэгтгэ.
+  Өөр дансны PR, эсвэл дата устгах SQL (delete from, truncate, drop table/column/schema) НЭМЭГДСЭН бол ЗӨВШӨӨРӨЛ хүлээнэ: CEO-гоос асуу,
+  «тийм» гэсний дараа kitterastudio-гаар тэр PR дээр `gh pr comment N -R kitterastudio/<репо> --body "kittera-approve <sha7>"`
+  (sha7 = ops_status-ийн held мөр; 15 минутад шалгана). Хүлээж буй файлын дараагийн өөрчлөлт ч хүлээнэ (тойрохгүй).
+- Үр дүн (Claude серверт нэвтрэхгүйгээр): `curl -sX POST https://api.kittera.com/rpc/ops_status -H 'Content-Type: application/json'
+  -H 'Prefer: params=single-object' -d '{}'` = сүүлийн 40 хүргэлт (applied, tested, failed, held, skipped) + хяналтын төлөв. Унасан, хүлээж буйг
+  hello@kittera.com руу имэйлээр хэлнэ. Лог серверийн `/var/log/kittera-sync.log`. Шалгах: `python3 tools/server_sync.py --selftest`.
+- Cron бүгд `server/cron` (root-ийн crontab ХООСОН). server_sync.py-ийн мөрийг БҮҮ хас (хассан файлыг сервер суулгахгүй).
+- Нөөц: өдөр бүр 02:17 (серверийн цаг) `server/backup.sh` → `/opt/backups/games-*` (30 өдөр) → `server/offsite.sh` шифрлээд (GPG AES256)
+  ХААЛТТАЙ репо `kitterastudio/kittera-backups` руу (сервер зөвхөн тэр репод бичих deploy түлхүүртэй; 30 өдөр + сар бүрийн эхнийх 12 сар,
+  ганц commit). Нууц үг серверийн `/root/.kittera-backup.pass` + эзний Mac `~/.kittera/backup.pass`. Сэргээх заавар `server/offsite.sh`-ийн толгойд.
+- Хяналт: 5 минут тутам `server/healthcheck.sh` (зогссон контейнерийг асаана, `ops_health`-д бичнэ) → `server/notify.py` hello@kittera.com руу
+  (Resend, `push/resend.key`): шинэ асуудал, 12 цаг тутам сануулга, засагдвал; серверт хүргэлт унасан/хүлээж буй; бүтцийн шалгалтын шинэ «засах».
+  Сервер бүхэлдээ унавал `.github/workflows/uptime.yml` (GitHub, цаг тутам, secret `RESEND_API_KEY`) имэйлдэнэ.
+  Эзний Mac-ийн хуучин `com.kittera.watch`, `com.kittera.backup-pull` 2026-12-18-нд унтарсан (`~/.kittera/disabled/`).
 - Хуучин демо (demo.kittera.com) ба хуучин helchih.kittera.com хаяг 2026-12-07-нд бүрэн УСТСАН (CEO: «хуучнаа устгаад яв»).
 - `push` контейнер (2026-12-08) = Twofess-ийн утасны мэдэгдэл илгээгч, тасралтгүй ажиллана (healthcheck хардаг). Дэлгэрэнгүй: twofess репогийн CLAUDE.md «Мэдэгдэл».
   VAPID түлхүүр `/opt/games/push/vapid.pem` (backup.sh хадгална). Шинэ тоглоомд мэдэгдэл хэрэгтэй бол ЭНЭ илгээгчийг ашигла, шинээр бүү бич.
@@ -80,7 +104,7 @@ CEO-гийн зорилго: бүх сувагт reels, хандалт ба сэ
   бичвэр засах нь тоглоомд илгээхтэй ижил шалгуур + урт зураасгүй). Шийдвэр `model = 'admin'`: AI шалгагч зөвхөн `status = 'new'`-г
   хөндөх тул дарж бичихгүй. Тест `db/games_admin_meowfess_test.sql` (ROLLBACK). Тоглоомд зөвхөн ok, туршилтынх биш (helchih_community).
 - Код: `mkt/render.py` (видео 1080×1920, 10 сек, Pillow + ffmpeg, кредит хэрэггүй) · `mkt/mkt.py` (ажлууд) · `mkt/Dockerfile`.
-  Серверт `/opt/games/mkt/`, compose-ийн `mkt` үйлчилгээ (зөвхөн `run`-аар). Схем `db/marketing.sql` (гараар). Удирдлага `admin/#mkt`.
+  Серверт `/opt/games/mkt/`, compose-ийн `mkt` үйлчилгээ (зөвхөн `run`-аар). Схем `db/marketing.sql` (нэгтгэмэгц сервер өөрөө). Удирдлага `admin/#mkt`.
 - Cron (`/opt/games/mkt-run.sh <ажил>`, серверийн цаг Europe/Berlin, лог `/var/log/kittera-mkt.log`):
   draft 02:05 · publish 10 минут тутам · pull 6 цаг тутам · analyze 03:45 · refill 10 минут тутам (draft-ын түгжээтэй).
 - refill (2026-12-10, CEO «татгалзмагц дараагийн санал гарах»): татгалзсан постын цаг хоосон болмогц 10 минутын дотор шинэ ноорог.
@@ -106,7 +130,7 @@ CEO-гийн зорилго: бүх сувагт reels, хандалт ба сэ
   `meta.channels` заасан бол зөвхөн тэр сувагт (`post_channels`). CEO «youtube дээр бас» гэсэн тул багц FB + IG + YouTube (Meowfess-д өөрийн
   YouTube алга тул Kittera-гийн @kitterastudio). `meta.lang='en'` → YouTube-д англи хэл, `meta.brand='Twofess'` → гарчиг «… · Twofess #shorts».
 - Утаснаас видео оруулах (2026-12-15, CEO «видеог би хянаад батлаад, батлсныг нь хуваарьт оруулаад нийтлэх»): удирдлагын «Маркетинг» →
-  «Утаснаас видео оруулах». Видео 2 MB хэсгээр `mkt_admin_upload_start/chunk/finish` (`db/marketing_upload.sql`, гараар) → `mkt_upload_chunks`.
+  «Утаснаас видео оруулах». Видео 2 MB хэсгээр `mkt_admin_upload_start/chunk/finish` (`db/marketing_upload.sql`) → `mkt_upload_chunks`.
   finish = ноорог (`card_kind='upload'`, `video = null`, `meta.upload_pending`, `meta.channels`). `mkt.py publish` эхэнд `materialize_uploads`
   H.264 mp4 + нүүр зураг `/media/uploads/<id>.mp4` болгож хэсгүүдийг устгана. ⛔ Автоматаар БАТЛАХГҮЙ (tipvid шиг): зөвхөн «Батлах» дарвал гарна.
   Видеон дээрх бичвэргүй тул polish/rerender алгасна. TikTok гараар (CEO 2026-12-15 «TikTok дээр гараараа оруулъя»).
@@ -148,7 +172,7 @@ CEO-гийн зорилго: бүх сувагт reels, хандалт ба сэ
     зөвшөөрөгддөггүй. Удирдлагаас видео татаж утаснаас оруулна.
   publish ажил холбогдсон сувгийг `mkt_settings.ready`-д бичдэг (удирдлагын хуудас тэндээс уншина). Шинэ суваг = `CHANNELS`,
   `PUBLISHERS`, pull-ийн жагсаалт, `mkt_settings.channels` өгөгдмөл, удирдлагын `CH`.
-- Засвар: энд засаад `scp mkt/*.py` → `/opt/games/mkt/`, `docker compose build mkt`, `~/.kittera/games-server/mkt/`-д хуулбар.
+- Засвар: энд засаад PR нэгтгэмэгц сервер `mkt/*.py`, `mkt/*.json`, `mkt/Dockerfile`-ийг хуулж mkt-г build хийнэ («Серверт хүргэх»).
   Шалгах: `python3 mkt/mkt.py selftest`. Видеог дахин угсрах: `docker compose run --rm -T mkt python mkt.py rerender <id…>`.
 - Хуулбар: `backup.sh` нь `mkt.env`-ийг (600) ба `mkt/`, `mkt-run.sh`-ийг хамт хадгална.
 
@@ -158,7 +182,7 @@ CEO-гийн зорилго: бүх сувагт reels, хандалт ба сэ
 - `tools/registry_check.py` (`.github/workflows/registry-check.yml`, өдөр бүр ба бүртгэл/сайт өөрчлөгдөхөд) бүртгэлийг бодит байдалтай
   тулгаж `admin/registry-status.json` бичнэ: бүртгэлгүй репо/хаяг, репо kitterastudio дор эсэх, CNAME, сайт нээгдэх, kittera.com жагсаалт,
   админ, 5 хэмжүүр, сошиал, брэнд (тоглоомын БОДИТ дүрс студийн логотой ижил эсэх + материал). Шалгаж чадаагүйг «unknown» гэж бичнэ
-  (худал ok/bad БИШ). `--offline` = сүлжээгүй, `--selftest` = дүрмийн тест. «Засах» шинээр гарвал эзний Mac-д мэдэгдэл ирнэ (`~/.kittera/watch.sh`).
+  (худал ok/bad БИШ). `--offline` = сүлжээгүй, `--selftest` = дүрмийн тест. «Засах» шинээр гарвал сервер hello@kittera.com руу имэйлдэнэ (`server/notify.py`).
 - ⛔ Лого, өнгө, хэмжүүр, репо солигдвол бүртгэлийг ТЭР засвартай хамт зас. 2026-12-08-нд бүртгэл бичигдэх мөчид өөр сесс Meowfess,
   Twofess-ийн дүрсийг сольсон тул бүртгэл анхнаасаа хуучирсан байв. Зураглал лого гараар зурдаггүй: `icon` файлыг шууд харуулна.
 - ⛔ Шинэ тоглоом, сошиал хаяг, лого, материал (видео, постер, анимэйшн) нэмэх бүрд ЭХЛЭЭД бүртгэлд нэм. Материал яг НЭГ брэндийнх,
