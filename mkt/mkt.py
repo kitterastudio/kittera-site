@@ -1226,7 +1226,9 @@ def publish_youtube(p, tk):
         'snippet': {'title': yt_title(p['hook'], p['game'], pm.get('brand'), lang),
                     'description': channel_caption(p['game'], p['caption'], 'youtube')[:4900],
                     'categoryId': '24', 'defaultLanguage': lang, 'defaultAudioLanguage': lang},
-        'status': {'privacyStatus': 'public', 'selfDeclaredMadeForKids': False},
+        # AI-аар хийсэн бичлэгт (бэлэн бичлэг, Dreamina) YouTube-ийн «altered or synthetic» тэмдгийг үнэнээр тавина (2026-12-18).
+        'status': {'privacyStatus': 'public', 'selfDeclaredMadeForKids': False,
+                   'containsSyntheticMedia': p.get('card_kind') == 'upload' or bool(pm.get('ai'))},
     }
     data = open(media_path(p['video']), 'rb').read()  # /media/reels/<id>.mp4 (контейнерт ижил замаар)
     start = yt_api('POST', 'upload/youtube/v3/videos?uploadType=resumable&part=snippet,status', tk,
@@ -1429,9 +1431,34 @@ def pull_instagram(con, p, mid, tk):
         pass
 
 
+def yt_status(item):
+    """YouTube видеоны төлөв нэг үгээр: ok, missing (устсан/олдохгүй), private, unlisted, rejected:<шалтгаан>,
+    failed:<шалтгаан>, эсвэл бусад uploadStatus (uploaded = боловсруулж байна)."""
+    if not item or not item.get('id'):
+        return 'missing'
+    s = item.get('status') or {}
+    up = s.get('uploadStatus') or ''
+    if up == 'rejected':
+        return 'rejected:' + (s.get('rejectionReason') or '?')
+    if up == 'failed':
+        return 'failed:' + (s.get('failureReason') or '?')
+    if up and up != 'processed':
+        return up
+    if s.get('privacyStatus') and s['privacyStatus'] != 'public':
+        return s['privacyStatus']
+    return 'ok'
+
+
 def pull_youtube(con, p, vid, tk):
-    js = yt_api('GET', 'youtube/v3/videos', tk, params={'part': 'statistics', 'id': vid}).json()
-    st = ((js.get('items') or [{}])[0]).get('statistics') or {}
+    js = yt_api('GET', 'youtube/v3/videos', tk, params={'part': 'statistics,status', 'id': vid}).json()
+    item = (js.get('items') or [{}])[0]
+    st = item.get('statistics') or {}
+    # 2026-12-18: @twofessapp-ийн Shorts 0 үзэлттэй байсан тул YouTube-ийн төлвийг (устсан, хаагдсан, боловсруулалт, нууц)
+    # постын channels.youtube.status-д хадгална. Нийтийн статистикт гарч, шалтгааныг серверт нэвтрэхгүйгээр харна.
+    yst = yt_status(item)
+    con.execute("update mkt_posts set channels = jsonb_set(channels, '{youtube,status}', to_jsonb(%s::text)) "
+                "where id = %s and channels ? 'youtube' and coalesce(channels->'youtube'->>'status', '') is distinct from %s",
+                (yst, p['id'], yst))
     num = lambda k: int(st[k]) if st.get(k) not in (None, '') else None
     save_metrics(con, p['id'], 'youtube', dict(views=num('viewCount'), reach=None, likes=num('likeCount'),
                                                 comments=num('commentCount'), shares=None, saves=None, avg_watch_s=None))
@@ -1857,6 +1884,9 @@ def cmd_export():
 # ─────────────────────────── selftest, sample ───────────────────────────
 
 def cmd_selftest():
+    assert yt_status({}) == 'missing' and yt_status({'id': 'x', 'status': {'uploadStatus': 'processed', 'privacyStatus': 'public'}}) == 'ok'
+    assert yt_status({'id': 'x', 'status': {'uploadStatus': 'rejected', 'rejectionReason': 'duplicate'}}) == 'rejected:duplicate'
+    assert yt_status({'id': 'x', 'status': {'uploadStatus': 'processed', 'privacyStatus': 'private'}}) == 'private'
     assert slot_hours(1, 20) == [20]
     assert slot_hours(2, 20) == [13, 20]
     assert slot_hours(3, 9) == [7, 9]
