@@ -2654,7 +2654,7 @@
       "day": "2026-12-18",
       "likes": 0,
       "post_id": 56,
-      "views": 57
+      "views": 58
     },
     {
       "channel": "youtube",
@@ -2742,7 +2742,7 @@
       "day": "2026-12-18",
       "likes": 0,
       "post_id": 60,
-      "views": 181
+      "views": 182
     },
     {
       "channel": "instagram",
@@ -2814,7 +2814,7 @@
       "day": "2026-12-18",
       "likes": 4,
       "post_id": 63,
-      "views": 493
+      "views": 526
     },
     {
       "channel": "instagram",
@@ -2822,7 +2822,7 @@
       "day": "2026-12-18",
       "likes": 0,
       "post_id": 63,
-      "views": 52
+      "views": 54
     },
     {
       "channel": "youtube",
@@ -2846,7 +2846,7 @@
       "day": "2026-12-18",
       "likes": 1,
       "post_id": 64,
-      "views": 71
+      "views": 78
     },
     {
       "channel": "youtube",
@@ -2862,7 +2862,7 @@
       "day": "2026-12-18",
       "likes": 0,
       "post_id": 65,
-      "views": 184
+      "views": 192
     },
     {
       "channel": "instagram",
@@ -2878,15 +2878,39 @@
       "day": "2026-12-18",
       "likes": 0,
       "post_id": 65,
-      "views": 29
+      "views": 31
     },
     {
       "channel": "facebook",
       "comments": 0,
       "day": "2026-12-18",
-      "likes": 31,
+      "likes": 0,
+      "post_id": 66,
+      "views": 206
+    },
+    {
+      "channel": "instagram",
+      "comments": 0,
+      "day": "2026-12-18",
+      "likes": 0,
+      "post_id": 66,
+      "views": 31
+    },
+    {
+      "channel": "youtube",
+      "comments": 0,
+      "day": "2026-12-18",
+      "likes": 0,
+      "post_id": 66,
+      "views": 0
+    },
+    {
+      "channel": "facebook",
+      "comments": 0,
+      "day": "2026-12-18",
+      "likes": 32,
       "post_id": 82,
-      "views": 6118
+      "views": 6290
     },
     {
       "channel": "instagram",
@@ -2894,7 +2918,7 @@
       "day": "2026-12-18",
       "likes": 20,
       "post_id": 82,
-      "views": 3133
+      "views": 3135
     },
     {
       "channel": "youtube",
@@ -2902,7 +2926,7 @@
       "day": "2026-12-18",
       "likes": 0,
       "post_id": 82,
-      "views": 1
+      "views": 2
     },
     {
       "channel": "facebook",
@@ -2910,7 +2934,7 @@
       "day": "2026-12-18",
       "likes": 17,
       "post_id": 83,
-      "views": 2746
+      "views": 2747
     },
     {
       "channel": "instagram",
@@ -2918,7 +2942,7 @@
       "day": "2026-12-18",
       "likes": 31,
       "post_id": 83,
-      "views": 1718
+      "views": 1721
     },
     {
       "channel": "youtube",
@@ -2940,9 +2964,9 @@
       "channel": "instagram",
       "comments": 0,
       "day": "2026-12-18",
-      "likes": 20,
+      "likes": 21,
       "post_id": 84,
-      "views": 1395
+      "views": 1403
     },
     {
       "channel": "youtube",
@@ -2950,7 +2974,7 @@
       "day": "2026-12-18",
       "likes": 0,
       "post_id": 84,
-      "views": 2
+      "views": 3
     },
     {
       "channel": "facebook",
@@ -2958,7 +2982,7 @@
       "day": "2026-12-18",
       "likes": 3,
       "post_id": 85,
-      "views": 196
+      "views": 199
     },
     {
       "channel": "instagram",
@@ -2966,7 +2990,7 @@
       "day": "2026-12-18",
       "likes": 4,
       "post_id": 85,
-      "views": 240
+      "views": 248
     },
     {
       "channel": "youtube",
@@ -2980,9 +3004,49 @@
       "channel": "facebook",
       "comments": 0,
       "day": "2026-12-18",
+      "likes": 0,
+      "post_id": 86,
+      "views": 57
+    },
+    {
+      "channel": "instagram",
+      "comments": 0,
+      "day": "2026-12-18",
+      "likes": 4,
+      "post_id": 86,
+      "views": 49
+    },
+    {
+      "channel": "youtube",
+      "comments": 0,
+      "day": "2026-12-18",
+      "likes": 0,
+      "post_id": 86,
+      "views": 1
+    },
+    {
+      "channel": "instagram",
+      "comments": 0,
+      "day": "2026-12-18",
+      "likes": 0,
+      "post_id": 87,
+      "views": 1
+    },
+    {
+      "channel": "youtube",
+      "comments": 0,
+      "day": "2026-12-18",
+      "likes": 0,
+      "post_id": 87,
+      "views": 0
+    },
+    {
+      "channel": "facebook",
+      "comments": 0,
+      "day": "2026-12-18",
       "likes": 8,
       "post_id": 106,
-      "views": 336
+      "views": 337
     },
     {
       "channel": "facebook",
@@ -2990,7 +3054,7 @@
       "day": "2026-12-18",
       "likes": 223,
       "post_id": 107,
-      "views": 44963
+      "views": 45008
     },
     {
       "channel": "facebook",
@@ -2998,7 +3062,7 @@
       "day": "2026-12-18",
       "likes": 2,
       "post_id": 108,
-      "views": 293
+      "views": 294
     },
     {
       "channel": "facebook",
@@ -3022,7 +3086,7 @@
       "day": "2026-12-18",
       "likes": 0,
       "post_id": 111,
-      "views": 183
+      "views": 187
     },
     {
       "channel": "facebook",
@@ -3046,7 +3110,7 @@
       "day": "2026-12-18",
       "likes": 26,
       "post_id": 114,
-      "views": 1723
+      "views": 1725
     },
     {
       "channel": "instagram",
@@ -3563,47 +3627,53 @@
           "comments": 1,
           "day": "2026-12-18",
           "likes": 223,
+          "status": null,
           "url": "https://www.facebook.com/reel/1797847664610006/",
-          "views": 44963
+          "views": 45008
         }
       },
       "external": true,
       "game": "twofess",
       "hook": "When she’s wrong but somehow it’s still your fault. 😭😂",
       "id": 107,
+      "kind": "external",
       "published_at": "2026-12-15T22:25+08",
-      "views": 44963
+      "views": 45008
     },
     {
       "channels": {
         "facebook": {
           "comments": 0,
           "day": "2026-12-18",
-          "likes": 31,
+          "likes": 32,
+          "status": null,
           "url": "https://www.facebook.com/reel/1164242769655130/",
-          "views": 6118
+          "views": 6290
         },
         "instagram": {
           "comments": 0,
           "day": "2026-12-18",
           "likes": 20,
+          "status": null,
           "url": "https://www.instagram.com/reel/DhB14DAB0SG/",
-          "views": 3133
+          "views": 3135
         },
         "youtube": {
           "comments": 0,
           "day": "2026-12-18",
           "likes": 0,
+          "status": "ok",
           "url": "https://youtube.com/shorts/dii22bfXFe4",
-          "views": 1
+          "views": 2
         }
       },
       "external": false,
       "game": "twofess",
       "hook": "He pulled one hair and unraveled everything",
       "id": 82,
+      "kind": "upload",
       "published_at": "2026-12-17T08:01+08",
-      "views": 9252
+      "views": 9427
     },
     {
       "channels": {
@@ -3611,20 +3681,23 @@
           "comments": 0,
           "day": "2026-12-18",
           "likes": 17,
+          "status": null,
           "url": "https://www.facebook.com/reel/1028874399707341/",
-          "views": 2746
+          "views": 2747
         },
         "instagram": {
           "comments": 0,
           "day": "2026-12-18",
           "likes": 31,
+          "status": null,
           "url": "https://www.instagram.com/reel/DhB8uDEt7-2/",
-          "views": 1718
+          "views": 1721
         },
         "youtube": {
           "comments": 0,
           "day": "2026-12-18",
           "likes": 0,
+          "status": "ok",
           "url": "https://youtube.com/shorts/wPFMB6fJZKE",
           "views": 0
         }
@@ -3633,8 +3706,9 @@
       "game": "twofess",
       "hook": "She said she wasn't hungry",
       "id": 83,
+      "kind": "upload",
       "published_at": "2026-12-17T09:01+08",
-      "views": 4464
+      "views": 4468
     },
     {
       "channels": {
@@ -3642,6 +3716,7 @@
           "comments": 0,
           "day": "2026-12-18",
           "likes": 16,
+          "status": "ok",
           "url": "https://youtube.com/shorts/UJDDDMCg7sI",
           "views": 2199
         }
@@ -3650,6 +3725,7 @@
       "game": "twofess",
       "hook": "13 December 2026",
       "id": 127,
+      "kind": "external",
       "published_at": "2026-12-13T00:23+08",
       "views": 2199
     },
@@ -3659,6 +3735,7 @@
           "comments": 0,
           "day": "2026-12-18",
           "likes": 24,
+          "status": null,
           "url": "https://www.instagram.com/reel/Dg9UeBKxMx6/",
           "views": 1770
         }
@@ -3667,6 +3744,7 @@
       "game": "twofess",
       "hook": "When My Girlfriend Asks for Help 🤣",
       "id": 115,
+      "kind": "external",
       "published_at": "2026-12-15T13:52+08",
       "views": 1770
     },
@@ -3676,6 +3754,7 @@
           "comments": 0,
           "day": "2026-12-18",
           "likes": 22,
+          "status": "ok",
           "url": "https://youtube.com/shorts/roplceWbzS4",
           "views": 1725
         }
@@ -3684,6 +3763,7 @@
       "game": "twofess",
       "hook": "They'll never forget that you noticed.",
       "id": 126,
+      "kind": "external",
       "published_at": "2026-12-13T08:12+08",
       "views": 1725
     },
@@ -3693,16 +3773,18 @@
           "comments": 0,
           "day": "2026-12-18",
           "likes": 26,
+          "status": null,
           "url": "https://www.instagram.com/reel/Dg-PGlfvqRE/",
-          "views": 1723
+          "views": 1725
         }
       },
       "external": true,
       "game": "twofess",
       "hook": "When she’s wrong but somehow it’s still your fault. 😭😂",
       "id": 114,
+      "kind": "external",
       "published_at": "2026-12-15T22:25+08",
-      "views": 1723
+      "views": 1725
     },
     {
       "channels": {
@@ -3710,30 +3792,34 @@
           "comments": 0,
           "day": "2026-12-18",
           "likes": 5,
+          "status": null,
           "url": "https://www.facebook.com/reel/1400450042030416/",
           "views": 291
         },
         "instagram": {
           "comments": 0,
           "day": "2026-12-18",
-          "likes": 20,
+          "likes": 21,
+          "status": null,
           "url": "https://www.instagram.com/reel/DhCYLNMO5oF/",
-          "views": 1395
+          "views": 1403
         },
         "youtube": {
           "comments": 0,
           "day": "2026-12-18",
           "likes": 0,
+          "status": "ok",
           "url": "https://youtube.com/shorts/O2NQFccSTn0",
-          "views": 2
+          "views": 3
         }
       },
       "external": false,
       "game": "twofess",
       "hook": "When he's too cute not to bite",
       "id": 84,
+      "kind": "upload",
       "published_at": "2026-12-17T13:01+08",
-      "views": 1688
+      "views": 1697
     },
     {
       "channels": {
@@ -3741,6 +3827,7 @@
           "comments": 0,
           "day": "2026-12-18",
           "likes": 12,
+          "status": null,
           "url": "https://www.instagram.com/reel/Dg2q7W-B_Px/",
           "views": 828
         }
@@ -3749,6 +3836,7 @@
       "game": "twofess",
       "hook": "It was never about the snow. ❄️",
       "id": 120,
+      "kind": "external",
       "published_at": "2026-12-12T23:54+08",
       "views": 828
     },
@@ -3758,6 +3846,7 @@
           "comments": 0,
           "day": "2026-12-13",
           "likes": 0,
+          "status": null,
           "url": "https://www.facebook.com/reel/1497456269237049/",
           "views": 117
         },
@@ -3765,6 +3854,7 @@
           "comments": 0,
           "day": "2026-12-13",
           "likes": 5,
+          "status": null,
           "url": "https://www.instagram.com/reel/Dgua5wnBYd_/",
           "views": 647
         },
@@ -3772,6 +3862,7 @@
           "comments": 0,
           "day": "2026-12-13",
           "likes": 0,
+          "status": "missing",
           "url": "https://youtube.com/shorts/jZkJrzxMfzI",
           "views": 0
         }
@@ -3780,6 +3871,7 @@
       "game": "twofess",
       "hook": "Анхны муудалцаанаа санаж байна уу?",
       "id": 14,
+      "kind": "q",
       "published_at": "2026-12-09T19:00+08",
       "views": 764
     },
@@ -3789,6 +3881,7 @@
           "comments": 0,
           "day": "2026-12-18",
           "likes": 4,
+          "status": null,
           "url": "https://www.instagram.com/reel/Dg_Kl2lzvnG/",
           "views": 659
         }
@@ -3797,6 +3890,7 @@
       "game": "twofess",
       "hook": "I didn’t know I was hurting you this much… 💔#couples",
       "id": 113,
+      "kind": "external",
       "published_at": "2026-12-16T07:04+08",
       "views": 659
     },
@@ -3806,6 +3900,7 @@
           "comments": 1,
           "day": "2026-12-18",
           "likes": 9,
+          "status": null,
           "url": "https://www.instagram.com/reel/Dg8bgY2h0Aq/",
           "views": 625
         }
@@ -3814,6 +3909,7 @@
       "game": "twofess",
       "hook": "my boyfriend in the kitchen 😬",
       "id": 116,
+      "kind": "external",
       "published_at": "2026-12-15T05:35+08",
       "views": 625
     },
@@ -3823,6 +3919,7 @@
           "comments": 0,
           "day": "2026-12-18",
           "likes": 1,
+          "status": null,
           "url": "https://www.facebook.com/reel/1767298771633758/",
           "views": 510
         },
@@ -3830,13 +3927,15 @@
           "comments": 0,
           "day": "2026-12-18",
           "likes": 0,
+          "status": null,
           "url": "https://www.instagram.com/reel/Dg8DCuzNZBb/",
-          "views": 57
+          "views": 58
         },
         "youtube": {
           "comments": 0,
           "day": "2026-12-18",
           "likes": 0,
+          "status": "ok",
           "url": "https://youtube.com/shorts/n7viuUwnzlk",
           "views": 22
         }
@@ -3845,8 +3944,9 @@
       "game": "meowfess",
       "hook": "When your partner says “I’m fine”, do you believe it?",
       "id": 56,
+      "kind": "tipvid",
       "published_at": "2026-12-15T02:00+08",
-      "views": 589
+      "views": 590
     },
     {
       "channels": {
@@ -3854,20 +3954,23 @@
           "comments": 0,
           "day": "2026-12-18",
           "likes": 4,
+          "status": null,
           "url": "https://www.facebook.com/reel/1016185394448882/",
-          "views": 493
+          "views": 526
         },
         "instagram": {
           "comments": 0,
           "day": "2026-12-18",
           "likes": 0,
+          "status": null,
           "url": "https://www.instagram.com/reel/DhB82vZB9Cv/",
-          "views": 52
+          "views": 54
         },
         "youtube": {
           "comments": 0,
           "day": "2026-12-18",
           "likes": 0,
+          "status": "ok",
           "url": "https://youtube.com/shorts/BW3bcTYKNwY",
           "views": 0
         }
@@ -3876,8 +3979,9 @@
       "game": "meowfess",
       "hook": "Your partner isn’t picking up. What do you think?",
       "id": 63,
+      "kind": "tipvid",
       "published_at": "2026-12-17T09:02+08",
-      "views": 545
+      "views": 580
     },
     {
       "channels": {
@@ -3885,6 +3989,7 @@
           "comments": 0,
           "day": "2026-12-18",
           "likes": 1,
+          "status": null,
           "url": "https://www.facebook.com/reel/1136646719130936/",
           "views": 264
         },
@@ -3892,6 +3997,7 @@
           "comments": 0,
           "day": "2026-12-18",
           "likes": 0,
+          "status": null,
           "url": "https://www.instagram.com/reel/Dg6Ob_4CK2w/",
           "views": 118
         },
@@ -3899,6 +4005,7 @@
           "comments": 0,
           "day": "2026-12-18",
           "likes": 0,
+          "status": "ok",
           "url": "https://youtube.com/shorts/8wFLYjk2swM",
           "views": 89
         }
@@ -3907,6 +4014,7 @@
       "game": "meowfess",
       "hook": "Do you notice when your partner gets a haircut?",
       "id": 54,
+      "kind": "tipvid",
       "published_at": "2026-12-14T09:02+08",
       "views": 471
     },
@@ -3916,20 +4024,23 @@
           "comments": 0,
           "day": "2026-12-18",
           "likes": 3,
+          "status": null,
           "url": "https://www.facebook.com/reel/1845910693399606/",
-          "views": 196
+          "views": 199
         },
         "instagram": {
           "comments": 0,
           "day": "2026-12-18",
           "likes": 4,
+          "status": null,
           "url": "https://www.instagram.com/reel/DhDIUfhwFB3/",
-          "views": 240
+          "views": 248
         },
         "youtube": {
           "comments": 0,
           "day": "2026-12-18",
           "likes": 0,
+          "status": "ok",
           "url": "https://youtube.com/shorts/PcvCpnerlX4",
           "views": 0
         }
@@ -3938,8 +4049,9 @@
       "game": "twofess",
       "hook": "When your man cooks for you",
       "id": 85,
+      "kind": "upload",
       "published_at": "2026-12-17T20:01+08",
-      "views": 436
+      "views": 447
     },
     {
       "channels": {
@@ -3947,6 +4059,7 @@
           "comments": 0,
           "day": "2026-12-18",
           "likes": 3,
+          "status": null,
           "url": "https://www.instagram.com/reel/Dg3jbhLhhzj/",
           "views": 416
         }
@@ -3955,6 +4068,7 @@
       "game": "twofess",
       "hook": "They'll never forget that you noticed. ✂️",
       "id": 119,
+      "kind": "external",
       "published_at": "2026-12-13T08:07+08",
       "views": 416
     },
@@ -3964,6 +4078,7 @@
           "comments": 0,
           "day": "2026-12-13",
           "likes": 0,
+          "status": null,
           "url": "https://www.facebook.com/reel/1776040474377722/",
           "views": 199
         },
@@ -3971,6 +4086,7 @@
           "comments": 0,
           "day": "2026-12-13",
           "likes": 0,
+          "status": null,
           "url": "https://www.instagram.com/reel/DgwW2ZChQZE/",
           "views": 161
         },
@@ -3978,6 +4094,7 @@
           "comments": 0,
           "day": "2026-12-13",
           "likes": 0,
+          "status": "missing",
           "url": "https://youtube.com/shorts/BjKnrPJlOHM",
           "views": 49
         }
@@ -3986,6 +4103,7 @@
       "game": "twofess",
       "hook": "Хоёулаа ижил мөчийг сонгох болов уу?",
       "id": 24,
+      "kind": "q",
       "published_at": "2026-12-10T13:03+08",
       "views": 409
     },
@@ -3995,6 +4113,7 @@
           "comments": 0,
           "day": "2026-12-13",
           "likes": 0,
+          "status": null,
           "url": "https://www.facebook.com/reel/2785042475245353/",
           "views": 301
         },
@@ -4002,6 +4121,7 @@
           "comments": 0,
           "day": "2026-12-14",
           "likes": 1,
+          "status": null,
           "url": "https://www.instagram.com/reel/DgwWuASRT6L/",
           "views": 107
         },
@@ -4009,6 +4129,7 @@
           "comments": 0,
           "day": "2026-12-13",
           "likes": 0,
+          "status": "missing",
           "url": "https://youtube.com/shorts/J6bCTMq6rvA",
           "views": 0
         }
@@ -4017,6 +4138,7 @@
       "game": "meowfess",
       "hook": "Чи гараа өргөх үү, үнэнээ хэл",
       "id": 6,
+      "kind": "n",
       "published_at": "2026-12-10T13:02+08",
       "views": 408
     },
@@ -4026,6 +4148,7 @@
           "comments": 0,
           "day": "2026-12-18",
           "likes": 0,
+          "status": null,
           "url": "https://www.facebook.com/reel/3822529431237520/",
           "views": 94
         },
@@ -4033,13 +4156,15 @@
           "comments": 0,
           "day": "2026-12-18",
           "likes": 1,
+          "status": null,
           "url": "https://www.instagram.com/reel/DhDV9p0hgmi/",
-          "views": 71
+          "views": 78
         },
         "youtube": {
           "comments": 0,
           "day": "2026-12-18",
           "likes": 0,
+          "status": "ok",
           "url": "https://youtube.com/shorts/rZUezOiSU7E",
           "views": 236
         }
@@ -4048,8 +4173,9 @@
       "game": "meowfess",
       "hook": "Where’s your phone during dinner together?",
       "id": 64,
+      "kind": "tipvid",
       "published_at": "2026-12-17T22:00+08",
-      "views": 401
+      "views": 408
     },
     {
       "channels": {
@@ -4057,6 +4183,7 @@
           "comments": 0,
           "day": "2026-12-18",
           "likes": 0,
+          "status": null,
           "url": "https://www.facebook.com/reel/1207051781993217/",
           "views": 207
         },
@@ -4064,6 +4191,7 @@
           "comments": 0,
           "day": "2026-12-18",
           "likes": 0,
+          "status": null,
           "url": "https://www.instagram.com/reel/Dg5C2UANlEg/",
           "views": 128
         },
@@ -4071,6 +4199,7 @@
           "comments": 0,
           "day": "2026-12-18",
           "likes": 0,
+          "status": "ok",
           "url": "https://youtube.com/shorts/6xC_sf8gKGw",
           "views": 61
         }
@@ -4079,6 +4208,7 @@
       "game": "meowfess",
       "hook": "When your partner says “Look!”, what do you do?",
       "id": 52,
+      "kind": "tipvid",
       "published_at": "2026-12-13T22:10+08",
       "views": 396
     },
@@ -4088,6 +4218,7 @@
           "comments": 0,
           "day": "2026-12-18",
           "likes": 0,
+          "status": null,
           "url": "https://www.facebook.com/reel/1712459636981615/",
           "views": 212
         },
@@ -4095,6 +4226,7 @@
           "comments": 0,
           "day": "2026-12-18",
           "likes": 0,
+          "status": null,
           "url": "https://www.instagram.com/reel/Dg-n8rpBGqQ/",
           "views": 124
         },
@@ -4102,6 +4234,7 @@
           "comments": 0,
           "day": "2026-12-18",
           "likes": 0,
+          "status": "ok",
           "url": "https://youtube.com/shorts/vsX9xpTlh5E",
           "views": 10
         }
@@ -4110,6 +4243,7 @@
       "game": "meowfess",
       "hook": "Have you ever compared your partner to someone else?",
       "id": 59,
+      "kind": "tipvid",
       "published_at": "2026-12-16T02:01+08",
       "views": 346
     },
@@ -4118,7 +4252,43 @@
         "facebook": {
           "comments": 0,
           "day": "2026-12-18",
+          "likes": 0,
+          "status": null,
+          "url": "https://www.facebook.com/reel/2044269693644270/",
+          "views": 192
+        },
+        "instagram": {
+          "comments": 0,
+          "day": "2026-12-18",
+          "likes": 0,
+          "status": null,
+          "url": "https://www.instagram.com/reel/DhDxc9ABpj8/",
+          "views": 119
+        },
+        "youtube": {
+          "comments": 0,
+          "day": "2026-12-18",
+          "likes": 0,
+          "status": "ok",
+          "url": "https://youtube.com/shorts/k4EV9JBEyKM",
+          "views": 31
+        }
+      },
+      "external": false,
+      "game": "meowfess",
+      "hook": "When your mom criticizes your partner, what do you do?",
+      "id": 65,
+      "kind": "tipvid",
+      "published_at": "2026-12-18T02:01+08",
+      "views": 342
+    },
+    {
+      "channels": {
+        "facebook": {
+          "comments": 0,
+          "day": "2026-12-18",
           "likes": 1,
+          "status": null,
           "url": "https://www.facebook.com/reel/1067357886371824/",
           "views": 199
         },
@@ -4126,6 +4296,7 @@
           "comments": 0,
           "day": "2026-12-18",
           "likes": 1,
+          "status": null,
           "url": "https://www.instagram.com/reel/DhAxLIrKTg_/",
           "views": 58
         },
@@ -4133,6 +4304,7 @@
           "comments": 0,
           "day": "2026-12-18",
           "likes": 0,
+          "status": "ok",
           "url": "https://youtube.com/shorts/NSiW5-yb5Y4",
           "views": 81
         }
@@ -4141,6 +4313,7 @@
       "game": "meowfess",
       "hook": "Do you say “Sorry, but...”?",
       "id": 61,
+      "kind": "tipvid",
       "published_at": "2026-12-16T22:01+08",
       "views": 338
     },
@@ -4150,16 +4323,18 @@
           "comments": 0,
           "day": "2026-12-18",
           "likes": 8,
+          "status": null,
           "url": "https://www.facebook.com/reel/4073933559410851/",
-          "views": 336
+          "views": 337
         }
       },
       "external": true,
       "game": "twofess",
       "hook": "I didn’t know I was hurting you this much… 💔#couples",
       "id": 106,
+      "kind": "external",
       "published_at": "2026-12-16T07:05+08",
-      "views": 336
+      "views": 337
     },
     {
       "channels": {
@@ -4167,6 +4342,7 @@
           "comments": 0,
           "day": "2026-12-13",
           "likes": 0,
+          "status": null,
           "url": "https://www.facebook.com/reel/4741502342783756/",
           "views": 201
         },
@@ -4174,6 +4350,7 @@
           "comments": 0,
           "day": "2026-12-13",
           "likes": 0,
+          "status": null,
           "url": "https://www.instagram.com/reel/DgxG13Uvbm0/",
           "views": 53
         },
@@ -4181,6 +4358,7 @@
           "comments": 0,
           "day": "2026-12-13",
           "likes": 1,
+          "status": "missing",
           "url": "https://youtube.com/shorts/82LH0rbFRps",
           "views": 81
         }
@@ -4189,6 +4367,7 @@
       "game": "twofess",
       "hook": "Чи юуг уучилж чаддаггүй вэ?",
       "id": 34,
+      "kind": "q",
       "published_at": "2026-12-10T20:02+08",
       "views": 335
     },
@@ -4198,6 +4377,7 @@
           "comments": 0,
           "day": "2026-12-18",
           "likes": 0,
+          "status": null,
           "url": "https://www.facebook.com/reel/1840307938100450/",
           "views": 197
         },
@@ -4205,6 +4385,7 @@
           "comments": 0,
           "day": "2026-12-18",
           "likes": 0,
+          "status": null,
           "url": "https://www.instagram.com/reel/Dg5eQIpq9ra/",
           "views": 119
         },
@@ -4212,6 +4393,7 @@
           "comments": 0,
           "day": "2026-12-18",
           "likes": 0,
+          "status": "ok",
           "url": "https://youtube.com/shorts/BajuzKDMPzo",
           "views": 17
         }
@@ -4220,6 +4402,7 @@
       "game": "meowfess",
       "hook": "When your partner vents, what do you do?",
       "id": 53,
+      "kind": "tipvid",
       "published_at": "2026-12-14T02:01+08",
       "views": 333
     },
@@ -4227,39 +4410,9 @@
       "channels": {
         "facebook": {
           "comments": 0,
-          "day": "2026-12-18",
-          "likes": 0,
-          "url": "https://www.facebook.com/reel/2044269693644270/",
-          "views": 184
-        },
-        "instagram": {
-          "comments": 0,
-          "day": "2026-12-18",
-          "likes": 0,
-          "url": "https://www.instagram.com/reel/DhDxc9ABpj8/",
-          "views": 119
-        },
-        "youtube": {
-          "comments": 0,
-          "day": "2026-12-18",
-          "likes": 0,
-          "url": "https://youtube.com/shorts/k4EV9JBEyKM",
-          "views": 29
-        }
-      },
-      "external": false,
-      "game": "meowfess",
-      "hook": "When your mom criticizes your partner, what do you do?",
-      "id": 65,
-      "published_at": "2026-12-18T02:01+08",
-      "views": 332
-    },
-    {
-      "channels": {
-        "facebook": {
-          "comments": 0,
           "day": "2026-12-13",
           "likes": 1,
+          "status": null,
           "url": "https://www.facebook.com/reel/1726570352164244/",
           "views": 213
         },
@@ -4267,6 +4420,7 @@
           "comments": 0,
           "day": "2026-12-14",
           "likes": 1,
+          "status": null,
           "url": "https://www.instagram.com/reel/Dg1gM2MR5w5/",
           "views": 114
         },
@@ -4274,6 +4428,7 @@
           "comments": 0,
           "day": "2026-12-13",
           "likes": 0,
+          "status": "missing",
           "url": "https://youtube.com/shorts/lTIebKVCxfA",
           "views": 0
         }
@@ -4282,6 +4437,7 @@
       "game": "meowfess",
       "hook": "Танайд юмаа байнга хайдаг хүн хэн?",
       "id": 19,
+      "kind": "w",
       "published_at": "2026-12-12T13:01+08",
       "views": 327
     },
@@ -4291,6 +4447,7 @@
           "comments": 0,
           "day": "2026-12-13",
           "likes": 2,
+          "status": null,
           "url": "https://www.facebook.com/reel/1490513313034725/",
           "views": 259
         },
@@ -4298,6 +4455,7 @@
           "comments": 0,
           "day": "2026-12-13",
           "likes": 0,
+          "status": null,
           "url": "https://www.instagram.com/reel/DgrnbhVRndL/",
           "views": 15
         },
@@ -4305,6 +4463,7 @@
           "comments": 0,
           "day": "2026-12-13",
           "likes": 0,
+          "status": "missing",
           "url": "https://youtube.com/shorts/EIVCjWDBcqo",
           "views": 49
         }
@@ -4313,6 +4472,7 @@
       "game": "twofess",
       "hook": "Хайртайгаа өдөр бүр нэг асуулт",
       "id": 9,
+      "kind": "launch",
       "published_at": "2026-12-08T16:51+08",
       "views": 323
     },
@@ -4322,6 +4482,7 @@
           "comments": 0,
           "day": "2026-12-13",
           "likes": 1,
+          "status": null,
           "url": "https://www.facebook.com/reel/1784953729243240/",
           "views": 210
         },
@@ -4329,6 +4490,7 @@
           "comments": 0,
           "day": "2026-12-14",
           "likes": 0,
+          "status": null,
           "url": "https://www.instagram.com/reel/Dgt67nQhIhI/",
           "views": 3
         },
@@ -4336,6 +4498,7 @@
           "comments": 0,
           "day": "2026-12-13",
           "likes": 1,
+          "status": "missing",
           "url": "https://youtube.com/shorts/VB96L77AJ5g",
           "views": 99
         }
@@ -4344,6 +4507,7 @@
       "game": "meowfess",
       "hook": "Манай багт хэн нь вэ?",
       "id": 5,
+      "kind": "w",
       "published_at": "2026-12-09T14:20+08",
       "views": 312
     },
@@ -4353,6 +4517,7 @@
           "comments": 0,
           "day": "2026-12-13",
           "likes": 1,
+          "status": null,
           "url": "https://www.facebook.com/reel/1828311791734961/",
           "views": 196
         },
@@ -4360,6 +4525,7 @@
           "comments": 0,
           "day": "2026-12-13",
           "likes": 1,
+          "status": null,
           "url": "https://www.instagram.com/reel/Dg1gVyUBNDb/",
           "views": 109
         },
@@ -4367,6 +4533,7 @@
           "comments": 0,
           "day": "2026-12-13",
           "likes": 0,
+          "status": "missing",
           "url": "https://youtube.com/shorts/QZxhTrs5r3U",
           "views": 3
         }
@@ -4375,6 +4542,7 @@
       "game": "twofess",
       "hook": "Хайрт чинь хэрэгцээг чинь таах уу?",
       "id": 28,
+      "kind": "q",
       "published_at": "2026-12-12T13:02+08",
       "views": 308
     },
@@ -4384,6 +4552,7 @@
           "comments": 0,
           "day": "2026-12-18",
           "likes": 0,
+          "status": null,
           "url": "https://www.facebook.com/reel/1110322198679566/",
           "views": 206
         },
@@ -4391,6 +4560,7 @@
           "comments": 0,
           "day": "2026-12-18",
           "likes": 0,
+          "status": null,
           "url": "https://www.instagram.com/reel/Dg8zJ3XstI3/",
           "views": 87
         },
@@ -4398,6 +4568,7 @@
           "comments": 0,
           "day": "2026-12-18",
           "likes": 0,
+          "status": "ok",
           "url": "https://youtube.com/shorts/fLWOs_t5tWw",
           "views": 4
         }
@@ -4406,6 +4577,7 @@
       "game": "meowfess",
       "hook": "Do you hide your partner on social media?",
       "id": 57,
+      "kind": "tipvid",
       "published_at": "2026-12-15T09:01+08",
       "views": 297
     },
@@ -4415,16 +4587,18 @@
           "comments": 0,
           "day": "2026-12-18",
           "likes": 2,
+          "status": null,
           "url": "https://www.facebook.com/reel/1788078168919242/",
-          "views": 293
+          "views": 294
         }
       },
       "external": true,
       "game": "twofess",
       "hook": "When My Girlfriend Asks for Help 🤣",
       "id": 108,
+      "kind": "external",
       "published_at": "2026-12-15T13:52+08",
-      "views": 293
+      "views": 294
     },
     {
       "channels": {
@@ -4432,6 +4606,7 @@
           "comments": 0,
           "day": "2026-12-18",
           "likes": 0,
+          "status": null,
           "url": "https://www.facebook.com/reel/3383040021903445/",
           "views": 191
         },
@@ -4439,6 +4614,7 @@
           "comments": 0,
           "day": "2026-12-18",
           "likes": 0,
+          "status": null,
           "url": "https://www.instagram.com/reel/DhBMoKNgDQx/",
           "views": 87
         },
@@ -4446,6 +4622,7 @@
           "comments": 0,
           "day": "2026-12-18",
           "likes": 0,
+          "status": "ok",
           "url": "https://youtube.com/shorts/NqvLWOBy6Tk",
           "views": 3
         }
@@ -4454,6 +4631,7 @@
       "game": "meowfess",
       "hook": "One complaint. How many kind words to balance it?",
       "id": 62,
+      "kind": "tipvid",
       "published_at": "2026-12-17T02:00+08",
       "views": 281
     },
@@ -4463,6 +4641,7 @@
           "comments": 0,
           "day": "2026-12-13",
           "likes": 0,
+          "status": null,
           "url": "https://www.facebook.com/reel/2010442970341726/",
           "views": 233
         },
@@ -4470,6 +4649,7 @@
           "comments": 0,
           "day": "2026-12-14",
           "likes": 0,
+          "status": null,
           "url": "https://www.instagram.com/reel/Dgy7Z59hnPD/",
           "views": 13
         },
@@ -4477,6 +4657,7 @@
           "comments": 0,
           "day": "2026-12-13",
           "likes": 0,
+          "status": "missing",
           "url": "https://youtube.com/shorts/NZ4QONfwsiI",
           "views": 23
         }
@@ -4485,6 +4666,7 @@
       "game": "meowfess",
       "hook": "Чи мессеж бичих үү, залгах уу?",
       "id": 10,
+      "kind": "a",
       "published_at": "2026-12-11T13:01+08",
       "views": 269
     },
@@ -4494,6 +4676,7 @@
           "comments": 0,
           "day": "2026-12-13",
           "likes": 0,
+          "status": null,
           "url": "https://www.facebook.com/reel/29437155775977965/",
           "views": 252
         },
@@ -4501,6 +4684,7 @@
           "comments": 0,
           "day": "2026-12-14",
           "likes": 0,
+          "status": null,
           "url": "https://www.instagram.com/reel/Dgzrdv4hs0i/",
           "views": 10
         },
@@ -4508,6 +4692,7 @@
           "comments": 0,
           "day": "2026-12-13",
           "likes": 0,
+          "status": "missing",
           "url": "https://youtube.com/shorts/HqvK23Gptzc",
           "views": 0
         }
@@ -4516,6 +4701,7 @@
       "game": "meowfess",
       "hook": "Чиний нүд эхлээд хаашаа очдог вэ?",
       "id": 27,
+      "kind": "q",
       "published_at": "2026-12-11T20:01+08",
       "views": 262
     },
@@ -4525,13 +4711,15 @@
           "comments": 0,
           "day": "2026-12-18",
           "likes": 0,
+          "status": null,
           "url": "https://www.facebook.com/reel/1712612413981213/",
-          "views": 181
+          "views": 182
         },
         "instagram": {
           "comments": 0,
           "day": "2026-12-18",
           "likes": 0,
+          "status": null,
           "url": "https://www.instagram.com/reel/Dg_X6l_odkI/",
           "views": 68
         },
@@ -4539,6 +4727,7 @@
           "comments": 0,
           "day": "2026-12-18",
           "likes": 0,
+          "status": "ok",
           "url": "https://youtube.com/shorts/uJUTDrQ2vMU",
           "views": 8
         }
@@ -4547,8 +4736,44 @@
       "game": "meowfess",
       "hook": "When your partner is sick, what do you do?",
       "id": 60,
+      "kind": "tipvid",
       "published_at": "2026-12-16T09:01+08",
-      "views": 257
+      "views": 258
+    },
+    {
+      "channels": {
+        "facebook": {
+          "comments": 0,
+          "day": "2026-12-18",
+          "likes": 0,
+          "status": null,
+          "url": "https://www.facebook.com/reel/29979031015060726/",
+          "views": 206
+        },
+        "instagram": {
+          "comments": 0,
+          "day": "2026-12-18",
+          "likes": 0,
+          "status": null,
+          "url": "https://www.instagram.com/reel/DhEhfnDObJ1/",
+          "views": 31
+        },
+        "youtube": {
+          "comments": 0,
+          "day": "2026-12-18",
+          "likes": 0,
+          "status": "ok",
+          "url": "https://youtube.com/shorts/WAako2liNU0",
+          "views": 0
+        }
+      },
+      "external": false,
+      "game": "meowfess",
+      "hook": "Do you know how your partner feels loved?",
+      "id": 66,
+      "kind": "tipvid",
+      "published_at": "2026-12-18T09:01+08",
+      "views": 237
     },
     {
       "channels": {
@@ -4556,6 +4781,7 @@
           "comments": 0,
           "day": "2026-12-13",
           "likes": 2,
+          "status": null,
           "url": "https://www.facebook.com/reel/4261664970637661/",
           "views": 210
         },
@@ -4563,6 +4789,7 @@
           "comments": 0,
           "day": "2026-12-14",
           "likes": 1,
+          "status": null,
           "url": "https://www.instagram.com/reel/DgxGt2BPMJt/",
           "views": 17
         },
@@ -4570,6 +4797,7 @@
           "comments": 0,
           "day": "2026-12-13",
           "likes": 0,
+          "status": "missing",
           "url": "https://youtube.com/shorts/fRLpkCdcKkU",
           "views": 9
         }
@@ -4578,6 +4806,7 @@
       "game": "meowfess",
       "hook": "Ажил дээрээ хэдэн удаа унтсан бэ?",
       "id": 25,
+      "kind": "n",
       "published_at": "2026-12-10T20:01+08",
       "views": 236
     },
@@ -4587,6 +4816,7 @@
           "comments": 0,
           "day": "2026-12-13",
           "likes": 0,
+          "status": null,
           "url": "https://www.facebook.com/reel/997229219737182/",
           "views": 225
         },
@@ -4594,6 +4824,7 @@
           "comments": 0,
           "day": "2026-12-14",
           "likes": 0,
+          "status": null,
           "url": "https://www.instagram.com/reel/DguazIShxJp/",
           "views": 0
         },
@@ -4601,6 +4832,7 @@
           "comments": 0,
           "day": "2026-12-13",
           "likes": 0,
+          "status": "missing",
           "url": "https://youtube.com/shorts/4DiNBQNzu6g",
           "views": 2
         }
@@ -4609,6 +4841,7 @@
       "game": "meowfess",
       "hook": "Чи чихрээ нууж байсан уу?",
       "id": 13,
+      "kind": "n",
       "published_at": "2026-12-09T18:59+08",
       "views": 227
     },
@@ -4618,6 +4851,7 @@
           "comments": 0,
           "day": "2026-12-13",
           "likes": 0,
+          "status": null,
           "url": "https://www.facebook.com/reel/1241960684821370/",
           "views": 198
         },
@@ -4625,6 +4859,7 @@
           "comments": 0,
           "day": "2026-12-13",
           "likes": 0,
+          "status": null,
           "url": "https://www.instagram.com/reel/Dgy7h64BZwL/",
           "views": 1
         },
@@ -4632,6 +4867,7 @@
           "comments": 1,
           "day": "2026-12-13",
           "likes": 0,
+          "status": "missing",
           "url": "https://youtube.com/shorts/uF5oRcjom-s",
           "views": 24
         }
@@ -4640,6 +4876,7 @@
       "game": "twofess",
       "hook": "Чамайг юу хамгийн их өөрчилсөн бэ?",
       "id": 26,
+      "kind": "q",
       "published_at": "2026-12-11T13:02+08",
       "views": 223
     },
@@ -4649,6 +4886,7 @@
           "comments": 0,
           "day": "2026-12-13",
           "likes": 0,
+          "status": null,
           "url": "https://www.facebook.com/reel/1503519632846798/",
           "views": 195
         },
@@ -4656,6 +4894,7 @@
           "comments": 0,
           "day": "2026-12-14",
           "likes": 0,
+          "status": null,
           "url": "https://www.instagram.com/reel/Dg2QbMYBXHb/",
           "views": 10
         },
@@ -4663,6 +4902,7 @@
           "comments": 0,
           "day": "2026-12-13",
           "likes": 0,
+          "status": "missing",
           "url": "https://youtube.com/shorts/Booseg8JEtM",
           "views": 15
         }
@@ -4671,6 +4911,7 @@
       "game": "meowfess",
       "hook": "Хүүхэд чинь юу гэж хариулах бол?",
       "id": 29,
+      "kind": "q",
       "published_at": "2026-12-12T20:02+08",
       "views": 220
     },
@@ -4680,6 +4921,7 @@
           "comments": 0,
           "day": "2026-12-18",
           "likes": 1,
+          "status": null,
           "url": "https://www.facebook.com/reel/1516069197099202/",
           "views": 216
         }
@@ -4688,6 +4930,7 @@
       "game": "twofess",
       "hook": "my boyfriend in the kitchen 😬",
       "id": 109,
+      "kind": "external",
       "published_at": "2026-12-15T05:35+08",
       "views": 216
     },
@@ -4697,6 +4940,7 @@
           "comments": 0,
           "day": "2026-12-18",
           "likes": 2,
+          "status": null,
           "url": "https://www.facebook.com/reel/1466970828423322/",
           "views": 204
         }
@@ -4705,6 +4949,7 @@
       "game": "twofess",
       "hook": "My favorite charger. 🧡🔋",
       "id": 110,
+      "kind": "external",
       "published_at": "2026-12-14T23:13+08",
       "views": 204
     },
@@ -4714,6 +4959,7 @@
           "comments": 0,
           "day": "2026-12-13",
           "likes": 1,
+          "status": null,
           "url": "https://www.facebook.com/reel/1090899723965664/",
           "views": 202
         },
@@ -4721,6 +4967,7 @@
           "comments": 0,
           "day": "2026-12-13",
           "likes": 0,
+          "status": null,
           "url": "https://www.instagram.com/reel/DgzrluRBxED/",
           "views": 1
         },
@@ -4728,6 +4975,7 @@
           "comments": 0,
           "day": "2026-12-13",
           "likes": 0,
+          "status": "missing",
           "url": "https://youtube.com/shorts/C_XXh77vvjc",
           "views": 0
         }
@@ -4736,6 +4984,7 @@
       "game": "twofess",
       "hook": "Чи хэнд баярлалаа гэж хэлээгүй вэ?",
       "id": 18,
+      "kind": "q",
       "published_at": "2026-12-11T20:02+08",
       "views": 203
     },
@@ -4745,16 +4994,18 @@
           "comments": 0,
           "day": "2026-12-18",
           "likes": 0,
+          "status": null,
           "url": "https://www.facebook.com/reel/1070594952717066/",
-          "views": 183
+          "views": 187
         }
       },
       "external": true,
       "game": "twofess",
       "hook": "Going through their phone won’t give you peace of mind. 📱",
       "id": 111,
+      "kind": "external",
       "published_at": "2026-12-13T22:59+08",
-      "views": 183
+      "views": 187
     },
     {
       "channels": {
@@ -4762,6 +5013,7 @@
           "comments": 0,
           "day": "2026-12-18",
           "likes": 0,
+          "status": null,
           "url": "https://www.facebook.com/reel/1167671322470032/",
           "views": 120
         },
@@ -4769,6 +5021,7 @@
           "comments": 0,
           "day": "2026-12-18",
           "likes": 1,
+          "status": null,
           "url": "https://www.instagram.com/reel/Dg7nlibgukT/",
           "views": 52
         },
@@ -4776,6 +5029,7 @@
           "comments": 0,
           "day": "2026-12-18",
           "likes": 0,
+          "status": "ok",
           "url": "https://youtube.com/shorts/y6Aw4bG5-K8",
           "views": 5
         }
@@ -4784,6 +5038,7 @@
       "game": "meowfess",
       "hook": "Have you ever secretly checked your partner’s phone?",
       "id": 55,
+      "kind": "tipvid",
       "published_at": "2026-12-14T22:01+08",
       "views": 177
     },
@@ -4793,6 +5048,7 @@
           "comments": 0,
           "day": "2026-12-18",
           "likes": 1,
+          "status": null,
           "url": "https://www.instagram.com/reel/Dg5JJrohaBi/",
           "views": 173
         }
@@ -4801,6 +5057,7 @@
       "game": "twofess",
       "hook": "Going through their phone won’t give you peace of mind. 📱",
       "id": 118,
+      "kind": "external",
       "published_at": "2026-12-13T22:59+08",
       "views": 173
     },
@@ -4810,6 +5067,7 @@
           "comments": 0,
           "day": "2026-12-18",
           "likes": 2,
+          "status": null,
           "url": "https://www.instagram.com/reel/Dg7v107ATPZ/",
           "views": 143
         }
@@ -4818,6 +5076,7 @@
       "game": "twofess",
       "hook": "My favorite charger. 🧡🔋",
       "id": 117,
+      "kind": "external",
       "published_at": "2026-12-14T23:13+08",
       "views": 143
     },
@@ -4827,6 +5086,7 @@
           "comments": 0,
           "day": "2026-12-13",
           "likes": 0,
+          "status": null,
           "url": "https://www.facebook.com/reel/1492592653050831/",
           "views": 13
         },
@@ -4834,6 +5094,7 @@
           "comments": 0,
           "day": "2026-12-13",
           "likes": 2,
+          "status": null,
           "url": "https://www.instagram.com/reel/Dg2QUCAJvuq/",
           "views": 116
         },
@@ -4841,6 +5102,7 @@
           "comments": 0,
           "day": "2026-12-13",
           "likes": 0,
+          "status": "missing",
           "url": "https://youtube.com/shorts/EJPS-GbuCEI",
           "views": 10
         }
@@ -4849,6 +5111,7 @@
       "game": "twofess",
       "hook": "Хамтдаа юу сурснаа санаж байна уу?",
       "id": 20,
+      "kind": "q",
       "published_at": "2026-12-12T20:01+08",
       "views": 139
     },
@@ -4858,6 +5121,7 @@
           "comments": 0,
           "day": "2026-12-18",
           "likes": 0,
+          "status": null,
           "url": "https://www.facebook.com/reel/3156397561380784/",
           "views": 137
         }
@@ -4866,6 +5130,7 @@
       "game": "twofess",
       "hook": "It was never about the snow. ❄️",
       "id": 112,
+      "kind": "external",
       "published_at": "2026-12-12T23:54+08",
       "views": 137
     },
@@ -4875,6 +5140,42 @@
           "comments": 0,
           "day": "2026-12-18",
           "likes": 0,
+          "status": null,
+          "url": "https://www.facebook.com/reel/2617183958795938/",
+          "views": 57
+        },
+        "instagram": {
+          "comments": 0,
+          "day": "2026-12-18",
+          "likes": 4,
+          "status": null,
+          "url": "https://www.instagram.com/reel/DhEaobMuO0t/",
+          "views": 49
+        },
+        "youtube": {
+          "comments": 0,
+          "day": "2026-12-18",
+          "likes": 0,
+          "status": "ok",
+          "url": "https://youtube.com/shorts/tA5do8LE1oU",
+          "views": 1
+        }
+      },
+      "external": false,
+      "game": "twofess",
+      "hook": "The daily kiss check-in",
+      "id": 86,
+      "kind": "upload",
+      "published_at": "2026-12-18T08:01+08",
+      "views": 107
+    },
+    {
+      "channels": {
+        "facebook": {
+          "comments": 0,
+          "day": "2026-12-18",
+          "likes": 0,
+          "status": null,
           "url": "https://www.facebook.com/reel/1519201706986484/",
           "views": 29
         },
@@ -4882,6 +5183,7 @@
           "comments": 0,
           "day": "2026-12-18",
           "likes": 0,
+          "status": null,
           "url": "https://www.instagram.com/reel/Dg-MeRFgg2w/",
           "views": 46
         },
@@ -4889,6 +5191,7 @@
           "comments": 0,
           "day": "2026-12-18",
           "likes": 0,
+          "status": "ok",
           "url": "https://youtube.com/shorts/AZJXYm_7AoM",
           "views": 8
         }
@@ -4897,6 +5200,7 @@
       "game": "meowfess",
       "hook": "When your partner comes home exhausted, what do you do?",
       "id": 58,
+      "kind": "tipvid",
       "published_at": "2026-12-15T22:01+08",
       "views": 83
     },
@@ -4906,6 +5210,7 @@
           "comments": 0,
           "day": "2026-12-18",
           "likes": 0,
+          "status": "ok",
           "url": "https://youtube.com/shorts/11iWe-nXrVQ",
           "views": 36
         }
@@ -4914,6 +5219,7 @@
       "game": "twofess",
       "hook": "13 December 2026",
       "id": 125,
+      "kind": "external",
       "published_at": "2026-12-13T23:44+08",
       "views": 36
     },
@@ -4923,6 +5229,7 @@
           "comments": 0,
           "day": "2026-12-13",
           "likes": 0,
+          "status": null,
           "url": "https://www.facebook.com/reel/1139627265339012/",
           "views": 12
         },
@@ -4930,6 +5237,7 @@
           "comments": 0,
           "day": "2026-12-13",
           "likes": 0,
+          "status": null,
           "url": "https://www.instagram.com/reel/DgrNRgyhMGD/",
           "views": 1
         },
@@ -4937,6 +5245,7 @@
           "comments": 0,
           "day": "2026-12-13",
           "likes": 0,
+          "status": "missing",
           "url": "https://youtube.com/shorts/VXn_MlP2X4s",
           "views": 6
         }
@@ -4945,6 +5254,7 @@
       "game": "meowfess",
       "hook": "Хүүхэдтэйгээ үлгэр зохиоё",
       "id": 4,
+      "kind": "d",
       "published_at": "2026-12-08T13:03+08",
       "views": 19
     },
@@ -4954,6 +5264,7 @@
           "comments": 0,
           "day": "2026-12-18",
           "likes": 0,
+          "status": "ok",
           "url": "https://youtube.com/shorts/56QN8QngCSA",
           "views": 6
         }
@@ -4962,6 +5273,7 @@
       "game": "twofess",
       "hook": "14 December 2026",
       "id": 124,
+      "kind": "external",
       "published_at": "2026-12-14T23:15+08",
       "views": 6
     },
@@ -4971,6 +5283,7 @@
           "comments": 0,
           "day": "2026-12-13",
           "likes": 0,
+          "status": null,
           "url": "https://www.facebook.com/122094490401585439/posts/122094490317585439",
           "views": null
         },
@@ -4978,6 +5291,7 @@
           "comments": 0,
           "day": "2026-12-13",
           "likes": 0,
+          "status": null,
           "url": "https://www.instagram.com/p/DgwB_0qiqY0/",
           "views": 3
         }
@@ -4986,6 +5300,7 @@
       "game": "twofess",
       "hook": "Хайрт чинь хол байна уу?",
       "id": 21,
+      "kind": "image",
       "published_at": "2026-12-10T10:00+08",
       "views": 3
     },
@@ -4995,6 +5310,7 @@
           "comments": 0,
           "day": "2026-12-18",
           "likes": 0,
+          "status": "ok",
           "url": "https://youtube.com/shorts/4VrpBDzViYw",
           "views": 3
         }
@@ -5003,6 +5319,7 @@
       "game": "twofess",
       "hook": "my boyfriend in the kitchen 😬",
       "id": 123,
+      "kind": "external",
       "published_at": "2026-12-15T05:43+08",
       "views": 3
     },
@@ -5012,6 +5329,7 @@
           "comments": 0,
           "day": "2026-12-18",
           "likes": 0,
+          "status": "ok",
           "url": "https://youtube.com/shorts/nvHLEw_2AgE",
           "views": 2
         }
@@ -5020,8 +5338,44 @@
       "game": "twofess",
       "hook": "When My Girlfriend Asks for Help 😅",
       "id": 122,
+      "kind": "external",
       "published_at": "2026-12-15T13:54+08",
       "views": 2
+    },
+    {
+      "channels": {
+        "facebook": {
+          "comments": null,
+          "day": null,
+          "likes": null,
+          "status": null,
+          "url": "https://www.facebook.com/reel/1534435115245144/",
+          "views": null
+        },
+        "instagram": {
+          "comments": 0,
+          "day": "2026-12-18",
+          "likes": 0,
+          "status": null,
+          "url": "https://www.instagram.com/reel/DhE892qJ2rQ/",
+          "views": 1
+        },
+        "youtube": {
+          "comments": 0,
+          "day": "2026-12-18",
+          "likes": 0,
+          "status": "ok",
+          "url": "https://youtube.com/shorts/AfRk8ZivuCE",
+          "views": 0
+        }
+      },
+      "external": false,
+      "game": "twofess",
+      "hook": "First snow with you",
+      "id": 87,
+      "kind": "upload",
+      "published_at": "2026-12-18T13:01+08",
+      "views": 1
     },
     {
       "channels": {
@@ -5029,6 +5383,7 @@
           "comments": 0,
           "day": "2026-12-13",
           "likes": 0,
+          "status": null,
           "url": "https://www.facebook.com/122100457443575655/posts/122100457317575655",
           "views": null
         },
@@ -5036,6 +5391,7 @@
           "comments": 0,
           "day": "2026-12-14",
           "likes": 0,
+          "status": null,
           "url": "https://www.instagram.com/p/DguTwsBG5mT/",
           "views": 0
         }
@@ -5044,6 +5400,7 @@
       "game": "meowfess",
       "hook": "Хамгийн сүүлд хэзээ ингэж инээсэн бэ?",
       "id": 11,
+      "kind": "image",
       "published_at": "2026-12-09T17:57+08",
       "views": 0
     },
@@ -5053,6 +5410,7 @@
           "comments": 0,
           "day": "2026-12-13",
           "likes": 0,
+          "status": null,
           "url": "https://www.facebook.com/122100457443575655/posts/122101134759575655",
           "views": null
         },
@@ -5060,6 +5418,7 @@
           "comments": 0,
           "day": "2026-12-14",
           "likes": 0,
+          "status": null,
           "url": "https://www.instagram.com/p/DgwCCzfiv1J/",
           "views": 0
         }
@@ -5068,6 +5427,7 @@
       "game": "meowfess",
       "hook": "Ажлын нөхдөө хэр сайн мэдэх вэ?",
       "id": 15,
+      "kind": "image",
       "published_at": "2026-12-10T10:00+08",
       "views": 0
     },
@@ -5077,6 +5437,7 @@
           "comments": 0,
           "day": "2026-12-13",
           "likes": 0,
+          "status": null,
           "url": "https://www.facebook.com/122100457443575655/posts/122102289321575655",
           "views": null
         },
@@ -5084,6 +5445,7 @@
           "comments": 0,
           "day": "2026-12-14",
           "likes": 0,
+          "status": null,
           "url": "https://www.instagram.com/p/DgymygiCN00/",
           "views": 0
         }
@@ -5092,6 +5454,7 @@
       "game": "meowfess",
       "hook": "Найзуудаас чинь хэн хамгийн сэжигтэй вэ?",
       "id": 22,
+      "kind": "image",
       "published_at": "2026-12-11T10:00+08",
       "views": 0
     },
@@ -5101,6 +5464,7 @@
           "comments": 0,
           "day": "2026-12-13",
           "likes": 0,
+          "status": null,
           "url": "https://www.facebook.com/122100457443575655/posts/122103178971575655",
           "views": null
         },
@@ -5108,6 +5472,7 @@
           "comments": 0,
           "day": "2026-12-14",
           "likes": 0,
+          "status": null,
           "url": "https://www.instagram.com/p/Dg1LlpfiC3s/",
           "views": 0
         }
@@ -5116,6 +5481,7 @@
       "game": "meowfess",
       "hook": "Чи эхний асуултад зориглох уу?",
       "id": 16,
+      "kind": "image",
       "published_at": "2026-12-12T10:00+08",
       "views": 0
     },
@@ -5125,6 +5491,7 @@
           "comments": 0,
           "day": "2026-12-18",
           "likes": 0,
+          "status": "ok",
           "url": "https://youtube.com/shorts/a518BM_o6kA",
           "views": 0
         }
@@ -5133,69 +5500,8 @@
       "game": "twofess",
       "hook": "15 December 2026",
       "id": 121,
+      "kind": "external",
       "published_at": "2026-12-15T22:33+08",
-      "views": 0
-    },
-    {
-      "channels": {
-        "facebook": {
-          "comments": null,
-          "day": null,
-          "likes": null,
-          "url": "https://www.facebook.com/reel/2617183958795938/",
-          "views": null
-        },
-        "instagram": {
-          "comments": null,
-          "day": null,
-          "likes": null,
-          "url": "https://www.instagram.com/reel/DhEaobMuO0t/",
-          "views": null
-        },
-        "youtube": {
-          "comments": null,
-          "day": null,
-          "likes": null,
-          "url": "https://youtube.com/shorts/tA5do8LE1oU",
-          "views": null
-        }
-      },
-      "external": false,
-      "game": "twofess",
-      "hook": "The daily kiss check-in",
-      "id": 86,
-      "published_at": "2026-12-18T08:01+08",
-      "views": 0
-    },
-    {
-      "channels": {
-        "facebook": {
-          "comments": null,
-          "day": null,
-          "likes": null,
-          "url": "https://www.facebook.com/reel/29979031015060726/",
-          "views": null
-        },
-        "instagram": {
-          "comments": null,
-          "day": null,
-          "likes": null,
-          "url": "https://www.instagram.com/reel/DhEhfnDObJ1/",
-          "views": null
-        },
-        "youtube": {
-          "comments": null,
-          "day": null,
-          "likes": null,
-          "url": "https://youtube.com/shorts/WAako2liNU0",
-          "views": null
-        }
-      },
-      "external": false,
-      "game": "meowfess",
-      "hook": "Do you know how your partner feels loved?",
-      "id": 66,
-      "published_at": "2026-12-18T09:01+08",
       "views": 0
     }
   ]
