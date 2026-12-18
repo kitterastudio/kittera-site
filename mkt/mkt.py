@@ -1218,13 +1218,14 @@ def yt_title(hook, game, brand=None, lang='mn'):
 
 
 def publish_youtube(p, tk):
-    """YouTube Shorts: босоо, 3 минутаас богино видео өөрөө Shorts болно. Нийтэд нээлттэй, хүүхдэд зориулаагүй."""
+    """YouTube Shorts: босоо, 3 минутаас богино видео өөрөө Shorts болно. Нийтэд нээлттэй, хүүхдэд зориулаагүй.
+    Категори 24 = Entertainment (өмнө 20 = Gaming байсан нь хосын бичлэгийг буруу үзэгчид рүү чиглүүлж байв, 2026-12-18)."""
     pm = p.get('meta') or {}
     lang = pm.get('lang') or 'mn'  # англи бичлэг (meta.lang = 'en') монгол гэж бүртгэгдэхгүй
     meta = {
         'snippet': {'title': yt_title(p['hook'], p['game'], pm.get('brand'), lang),
                     'description': channel_caption(p['game'], p['caption'], 'youtube')[:4900],
-                    'categoryId': '20', 'defaultLanguage': lang, 'defaultAudioLanguage': lang},
+                    'categoryId': '24', 'defaultLanguage': lang, 'defaultAudioLanguage': lang},
         'status': {'privacyStatus': 'public', 'selfDeclaredMadeForKids': False},
     }
     data = open(media_path(p['video']), 'rb').read()  # /media/reels/<id>.mp4 (контейнерт ижил замаар)
