@@ -35,6 +35,9 @@ create table if not exists public.ops_health (
 );
 revoke all on public.ops_health from public, anon, authenticated;
 
+comment on table public.ops_deploy_log is 'tools/server_sync.py: GitHub-аас серверт юу хэрэглэснийг бичнэ (kittera-site/db/ops.sql)';
+comment on table public.ops_health is 'server/healthcheck.sh: 5 минут тутмын хяналтын сүүлийн төлөв (нэг мөр)';
+
 create or replace function public.ops_status(payload json default '{}'::json)
 returns jsonb
 language sql
