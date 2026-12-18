@@ -1,0 +1,92 @@
+# Серверийг ГАДНААС хянах (2026-12-18). Сервер бүхэлдээ унавал (Contabo, сүлжээ, диск) өөрөө имэйл явуулж чадахгүй тул
+# GitHub цаг тутам шалгана. Бусад бүх асуудлыг сервер өөрөө мэдэгдэнэ (server/notify.py).
+# Шалгалт: POST api.kittera.com/rpc/ops_status хариу өгч, серверийн 5 минутын хяналт (ops_health) 30 минутаас хуучраагүй.
+# Имэйл ЗӨВХӨН төлөв солигдоход (хэвийн → унасан, унасан → хэвийн): hello@kittera.com, Resend (secret RESEND_API_KEY).
+# Сүүлийн төлөв `uptime` салбарын state файлд (main-д юу ч бичихгүй, сайт хөндөгдөхгүй).
+# Турших: Actions → uptime → Run workflow → simulate_down (имэйл явна, төлөв хадгалахгүй).
+name: uptime
+on:
+  schedule:
+    - cron: '7 * * * *'
+  workflow_dispatch:
+    inputs:
+      simulate_down:
+        description: 'Унасан мэт турших (имэйл явна, төлөв хадгалахгүй)'
+        type: boolean
+        default: false
+permissions:
+  contents: write
+concurrency: uptime
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Шалгах
+        id: c
+        env:
+          SIM: ${{ inputs.simulate_down }}
+        run: |
+          state=up; why=""
+          if [ "$SIM" = "true" ]; then
+            state=down; why="туршилт: үнэндээ сервер хэвийн байж магадгүй"
+          else
+            for i in 1 2 3; do
+              body=$(curl -sS --max-time 20 -X POST https://api.kittera.com/rpc/ops_status \
+                -H 'Content-Type: application/json' -H 'Prefer: params=single-object' -d '{}' 2>&1 || true)
+              age=$(printf '%s' "$body" | jq -r '.health.age_min // empty' 2>/dev/null || true)
+              [ -n "$age" ] && [ "$age" -le 30 ] && break
+              sleep 20
+            done
+            if [ -z "$age" ]; then state=down; why="api.kittera.com хариу өгсөнгүй: $(printf '%s' "$body" | head -c 120)"
+            elif [ "$age" -gt 30 ]; then state=down; why="серверийн 5 минутын хяналт ${age} минут ажиллаагүй"; fi
+          fi
+          echo "state=$state" >> "$GITHUB_OUTPUT"
+          { echo "why<<EOF"; echo "$why"; echo "EOF"; } >> "$GITHUB_OUTPUT"
+          echo "$state $why"
+      - name: Өмнөх төлөв
+        id: p
+        env:
+          REPO: ${{ github.repository }}
+          TOKEN: ${{ github.token }}
+        run: |
+          git init -q s && cd s
+          git remote add origin "https://x-access-token:${TOKEN}@github.com/${REPO}.git"
+          if git fetch -q --depth 1 origin uptime 2>/dev/null; then git checkout -q -b uptime FETCH_HEAD; else git checkout -q --orphan uptime; fi
+          prev=$(cut -d' ' -f1 state 2>/dev/null || echo up)
+          echo "prev=$prev" >> "$GITHUB_OUTPUT"
+          echo "өмнө: $prev"
+      - name: Имэйл (төлөв солигдсон бол)
+        if: steps.c.outputs.state != steps.p.outputs.prev || inputs.simulate_down
+        env:
+          KEY: ${{ secrets.RESEND_API_KEY }}
+          STATE: ${{ steps.c.outputs.state }}
+          WHY: ${{ steps.c.outputs.why }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          [ -n "$KEY" ] || { echo "::error::RESEND_API_KEY secret алга"; exit 1; }
+          if [ "$STATE" = down ]; then
+            subj="Kittera сервер: хариу өгөхгүй байна"
+            text="GitHub-ээс шалгахад api.kittera.com ажиллахгүй байна. Шалтгаан: $WHY
+
+          Сервер бүхэлдээ унасан бол өөрөө мэдэгдэж чадахгүй тул энэ имэйлийг GitHub явуулав. Цаг тутам дахин шалгаж, сэргэмэгц дахин бичнэ.
+          Contabo: my.contabo.com. Шалгалт: $RUN"
+          else
+            subj="Kittera сервер: дахин ажиллаж байна"
+            text="GitHub-ээс шалгахад api.kittera.com дахин хэвийн ажиллаж байна.
+
+          Шалгалт: $RUN"
+          fi
+          jq -n --arg s "$subj" --arg t "$text" '{from: "Kittera сервер <noreply@kittera.com>", to: ["hello@kittera.com"], subject: $s, text: $t}' > mail.json
+          curl -sfS -X POST https://api.resend.com/emails -H "Authorization: Bearer $KEY" -H 'Content-Type: application/json' -d @mail.json
+          echo
+      - name: Төлөв хадгалах
+        if: steps.c.outputs.state != steps.p.outputs.prev && !inputs.simulate_down
+        env:
+          STATE: ${{ steps.c.outputs.state }}
+        run: |
+          cd s
+          echo "$STATE $(date -u '+%F %H:%M')" > state
+          git add state
+          git -c user.name=Kittera -c user.email=noreply@kittera.com commit -qm "uptime: $STATE"
+          git push -q origin uptime

@@ -1,0 +1,22 @@
+# Kittera тоглоомын сервер (api.kittera.com): БҮХ товлосон ажил энд (2026-12-18-нөөс). root-ийн crontab ХООСОН.
+# Эх нь kittera-site/server/cron. Сервер tools/server_sync.py-аар /etc/cron.d/kittera болгон өөрөө суулгана (PR → 5 минут).
+# server_sync.py-ийн мөрийг БҮҮ хас: хассан файлыг сервер суулгахгүй (өөрийгөө шинэчлэх зам тасарна).
+# Серверийн цаг = Europe/Berlin (өвөл УБ = +7).
+SHELL=/bin/sh
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+
+# GitHub-аас хүргэх: SQL, маркетингийн код, серверийн скрипт, энэ файл (tools/server_sync.py)
+*/5 * * * * root /usr/bin/python3 /opt/games/bin/server_sync.py >> /var/log/kittera-sync.log 2>&1
+
+# Өдрийн нөөц (/opt/backups) + шифрлээд гадна (kitterastudio/kittera-backups)
+17 2 * * * root /opt/games/backup.sh >> /var/log/kittera-backup.log 2>&1
+
+# Хяналт: зогссон контейнерийг асаана, асуудлыг hello@kittera.com руу имэйлээр (server/notify.py)
+*/5 * * * * root /opt/games/healthcheck.sh > /dev/null 2>&1
+
+# Автомат маркетинг (/opt/games/mkt-run.sh, лог /var/log/kittera-mkt.log)
+5 2 * * * root /opt/games/mkt-run.sh draft
+*/10 * * * * root /opt/games/mkt-run.sh publish
+20 */6 * * * root /opt/games/mkt-run.sh pull
+45 3 * * * root /opt/games/mkt-run.sh analyze
+*/10 * * * * root flock -n /tmp/kittera-mkt-draft.lock /opt/games/mkt-run.sh refill

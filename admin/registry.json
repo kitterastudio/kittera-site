@@ -285,7 +285,7 @@
     {
       "key": "server",
       "name": "Тоглоомын сервер",
-      "about": "api.kittera.com · /opt/games · Postgres, PostgREST, Caddy, мэдэгдэл илгээгч (push)",
+      "about": "api.kittera.com · /opt/games · Postgres, PostgREST, Caddy, мэдэгдэл илгээгч (push) · төлөв: POST /rpc/ops_status",
       "uses": "Бүх тоглоом, админ, Twofess-ийн мэдэгдэл"
     },
     {
@@ -302,9 +302,15 @@
     },
     {
       "key": "backup",
-      "name": "Хуулбар ба хяналт",
-      "about": "Өдөр бүр хуулбар, 5 минут тутам шалгалт",
+      "name": "Нөөц ба хяналт",
+      "about": "Өдөр бүр нөөц (server/backup.sh) → шифрлээд хаалттай репо kitterastudio/kittera-backups (server/offsite.sh; 30 өдөр + сар бүр 12 сар). 5 минут тутам хяналт (server/healthcheck.sh), асуудлыг hello@kittera.com руу имэйл (server/notify.py, Resend). Сервер бүхэлдээ унавал GitHub цаг тутам (uptime.yml). Mac хэрэггүй (2026-12-18).",
       "uses": "Сервер"
+    },
+    {
+      "key": "deploy",
+      "name": "Серверт хүргэх",
+      "about": "tools/server_sync.py: сервер 5 минут тутам meowfess, twofess, kittera-site-ийн main-ыг өөрөө татаж SQL, маркетингийн код, media-inbox, серверийн скрипт, cron-ийг хэрэглэнэ. Зөвхөн kitterastudio-гийн PR; өөр данс эсвэл дата устгах SQL бол `kittera-approve <sha7>` зөвшөөрөл хүлээнэ. Үр дүн /rpc/ops_status.",
+      "uses": "Бүх тоглоом, сервер"
     },
     {
       "key": "marketing",
