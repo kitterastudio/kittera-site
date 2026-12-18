@@ -6,6 +6,7 @@
 -- ЗӨВХӨН сошиалд аль хэдийн нийтэд харагддаг тоо: үзэлт, лайк, сэтгэгдлийн тоо, дагагч, постын дэгээ бичвэр, холбоос.
 -- Хувийн insight (reach, хадгалалт, үзсэн хугацаа), сэтгэгдлийн бичвэр, токен, хүний мэдээлэл ОРОХГҮЙ.
 -- `kind` = mkt_posts.card_kind (2026-12-18): гараар / бэлэн бичлэг / асуултын бичлэг / зураг гэж ялгаж харьцуулна.
+-- channels.<ch>.status (2026-12-18): YouTube-ийн төлөв (ok, missing, private, rejected:<шалтгаан>), pull_youtube бөглөнө.
 -- Идемпотент. Сервер kittera-sync.sh-аар өөрөө ажиллуулна.
 -- ═════════════════════════════════════════════════════════════════════════
 begin;
@@ -35,7 +36,7 @@ as $$
           'published_at', to_char(pp.published_at at time zone 'Asia/Ulaanbaatar', 'YYYY-MM-DD"T"HH24:MI"+08"'),
           'views', coalesce((select sum(coalesce(l.views, 0)) from last_m l where l.post_id = pp.id), 0),
           'channels', coalesce((select jsonb_object_agg(c.key, jsonb_build_object(
-              'url', c.value->>'url', 'day', l.day, 'views', l.views, 'likes', l.likes, 'comments', l.comments))
+              'url', c.value->>'url', 'status', c.value->>'status', 'day', l.day, 'views', l.views, 'likes', l.likes, 'comments', l.comments))
             from jsonb_each(pp.channels) c left join last_m l on l.post_id = pp.id and l.channel = c.key
            where c.value ? 'id'), '{}'::jsonb)) as x
           from pp) q), '[]'::jsonb),
