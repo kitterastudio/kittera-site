@@ -12,7 +12,7 @@ healthcheck.sh 5 минут тутам дуудна (эзний Mac-ийн ~/.ki
 Сервер бүхэлдээ унавал энэ скрипт ч ажиллахгүй: тэрийг GitHub-ийн .github/workflows/uptime.yml гаднаас барина.
 
   notify.py --test        туршилтын имэйл, Resend-ийн id-г хэвлэнэ
-  notify.py --check <id>  тэр имэйл хүрсэн эсэх (Resend-ийн last_event)
+  (Resend-ийн түлхүүр ЗӨВХӨН илгээх эрхтэй: хүргэлтийг API-аар шалгах боломжгүй, resend.com/emails самбараас харна.)
   notify.py --selftest    дүрмийн тест
 """
 import calendar
@@ -139,15 +139,6 @@ def send(subject, text):
         return json.load(r).get('id')
 
 
-def check(mid):
-    key = (read(KEY) or '').strip()
-    req = urllib.request.Request('https://api.resend.com/emails/' + mid, headers={'Authorization': 'Bearer ' + key,
-                                                                                  'User-Agent': 'kittera-notify'})
-    with urllib.request.urlopen(req, timeout=30) as r:
-        d = json.load(r)
-    return {k: d.get(k) for k in ('to', 'subject', 'last_event', 'created_at')}
-
-
 def save(st):
     os.makedirs(os.path.dirname(STATE), exist_ok=True)
     tmp = STATE + '.tmp'
@@ -241,9 +232,6 @@ def main(argv):
                    'Энэ бол туршилт. Kittera-гийн сервер (api.kittera.com) асуудал гармагц энэ хаяг руу өөрөө имэйл явуулна; '
                    'эзний Mac асаалттай байх шаардлагагүй.\n\n' + MORE)
         print(mid)
-        return 0
-    if '--check' in argv:
-        print(json.dumps(check(argv[argv.index('--check') + 1]), ensure_ascii=False))
         return 0
     run()
     return 0
