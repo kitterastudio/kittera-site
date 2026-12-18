@@ -1259,6 +1259,7 @@ def materialize_uploads(con):
     Хэсгүүд DB-д (mkt_upload_chunks) ирнэ → /media/uploads/<id>.mp4 болгон H.264 руу хөрвүүлж, нүүр зураг гаргана.
     Дуустал пост video = null тул нийтлэгдэхгүй. Хэсгүүдийг дараа нь устгана.
     2026-12-18: эсвэл source_url-аас (Dreamina холбоос) татна; meta.trim байвал тэр секундээр таслана."""
+    import requests
     rows = con.execute("select p.id, (p.meta->>'upload_id')::bigint uid, p.meta->>'trim' trim, u.source_url from mkt_posts p "
                        "left join mkt_uploads u on u.id = (p.meta->>'upload_id')::bigint "
                        "where p.meta->>'upload_pending' = 'true' order by p.id limit 6").fetchall()
