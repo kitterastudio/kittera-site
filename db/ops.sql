@@ -60,6 +60,7 @@ $$;
 
 revoke all on function public.ops_status(json) from public;
 grant execute on function public.ops_status(json) to anon, authenticated;
+comment on function public.ops_status(json) is 'Нийтийн: сүүлийн 40 хүргэлт + серверийн хяналт (tools/server_sync.py, server/healthcheck.sh)';
 
 commit;
 
