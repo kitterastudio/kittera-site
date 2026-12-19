@@ -15,6 +15,8 @@
 #   gpg -d --batch --pinentry-mode loopback --passphrase-file ~/.kittera/backup.pass games-<огноо>.tar.gpg | tar x
 #   pg_restore -U games -d games --clean games-<огноо>.dump
 #   (games-env = /opt/games/.env, games-mktenv = mkt.env, games-vapid = push/vapid.pem, games-conf.tar = бусад тохиргоо)
+#   malchin-latest.sql.gz = энэ серверийн ТУСДАА апп «Мастер малчин»-ы (/opt/malchin, 2026-12-19) сүүлийн сан:
+#   gunzip -c malchin-latest.sql.gz | docker exec -i malchin-db psql -U malchin -d malchin (тэр аппын backup.sh тавьдаг)
 
 set -euo pipefail
 
@@ -44,7 +46,7 @@ for dump in "$SRC"/games-20??-??-??-????.dump; do
 	OUT="games-$STAMP.tar.gpg"
 	[ -s "$OUT" ] && continue
 	FILES=("games-$STAMP.dump")
-	for f in "games-env-$STAMP" "games-mktenv-$STAMP" "games-vapid-$STAMP" "games-conf-$STAMP.tar"; do
+	for f in "games-env-$STAMP" "games-mktenv-$STAMP" "games-vapid-$STAMP" "games-conf-$STAMP.tar" malchin-latest.sql.gz; do
 		[ -e "$SRC/$f" ] && FILES+=("$f")
 	done
 	tar -C "$SRC" -cf - "${FILES[@]}" | gpg --batch --yes --quiet --pinentry-mode loopback --passphrase-file "$PASS" \
