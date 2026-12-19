@@ -1,0 +1,34 @@
+# Kittera-гийн commit бүрийн зохиогч = «Kittera <noreply@kittera.com>» (2026-12-19). Өөр нэр, имэйл түүхэнд орохгүй.
+# Үүлэн Claude GitHub-т эзний өөр дансаар холбогддог тул commit-ийг ЗААВАЛ ингэж хий:
+#   git -c user.name=Kittera -c user.email=noreply@kittera.com commit ...
+# PR-ыг зөвхөн rebase-ээр нэгтгэнэ (репогийн тохиргоо): зохиогч хэвээр үлдэнэ. Squash, merge commit унтраалттай.
+# main-ийн дүрэм (ruleset) энэ шалгалтыг заавал шаардана: унавал нэгтгэж болохгүй.
+name: author
+on:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  author:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: Commit-ийн зохиогч Kittera эсэх
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          # Зохиогч заавал Kittera. Хийсэн хүн (committer) Kittera эсвэл GitHub (вэбээр шинэчлэхэд).
+          bad=$(git log --format='%h|%an <%ae>|%cn <%ce>' "$BASE..$HEAD" | awk -F'|' '
+            $2 != "Kittera <noreply@kittera.com>" || ($3 != "Kittera <noreply@kittera.com>" && $3 != "GitHub <noreply@github.com>") { print $1 }')
+          if [ -n "$bad" ]; then
+            echo "::error::Kittera-гийн commit-ийн зохиогч «Kittera <noreply@kittera.com>» байх ёстой. Буруу commit: $(echo $bad)"
+            echo "Засах: git -c user.name=Kittera -c user.email=noreply@kittera.com rebase $BASE --exec 'git -c user.name=Kittera -c user.email=noreply@kittera.com commit --amend --no-edit --reset-author'"
+            echo "дараа нь: git push --force-with-lease"
+            exit 1
+          fi
+          echo "ok: $(git rev-list --count "$BASE..$HEAD") commit, бүгд Kittera"

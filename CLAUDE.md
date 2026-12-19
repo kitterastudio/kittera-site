@@ -28,9 +28,10 @@ Kittera бол монгол тоглоомуудын бие даасан брэ�
 - `*_test.sql`, `*_backfill.sql` автоматаар ажиллахгүй. PR-ын тайлбарт `db-apply: db/<файл>.sql` гэж бичвэл ажиллана
   (өөрчлөгдөөгүй файлыг дахин ажиллуулахад ч). `*_test.sql` нь `begin … rollback` дотор ажиллаж юу ч үлдээхгүй (tested/failed): тестийг
   SSH-гүй ингэж ажиллуул. SQL идемпотент байх ёстой (файл засах бүрд дахин ажиллана). Унасан SQL дараагийнхыг хаахгүй.
-- ⛔ Зөвхөн kitterastudio дансны PR (эсвэл push) хэрэглэгдэнэ: PR-ыг `GH_TOKEN=$(gh auth token -h github.com -u kitterastudio)`-оор нээ, нэгтгэ.
+- ⛔ Зөвхөн kitterastudio ба Chimunllc (эзний үүлэн Claude-ийн GitHub холболт, 2026-12-19) дансны PR (эсвэл push) хэрэглэгдэнэ (`TRUSTED`).
+  Mac дээр: `GH_TOKEN=$(gh auth token -h github.com -u kitterastudio)`. Үүлэнд: холбогдсон данс. Нэгтгэх = ЗӨВХӨН rebase (`gh pr merge N --rebase`).
   Өөр дансны PR, эсвэл дата устгах SQL (delete from, truncate, drop table/column/schema) НЭМЭГДСЭН бол ЗӨВШӨӨРӨЛ хүлээнэ: CEO-гоос асуу,
-  «тийм» гэсний дараа kitterastudio-гаар тэр PR дээр `gh pr comment N -R kitterastudio/<репо> --body "kittera-approve <sha7>"`
+  «тийм» гэсний дараа ЗӨВХӨН kitterastudio-гаар (`APPROVERS`; үүлэнд бол CEO өөрөө GitHub-аас) тэр PR дээр `gh pr comment N -R kitterastudio/<репо> --body "kittera-approve <sha7>"`
   (sha7 = ops_status-ийн held мөр; 15 минутад шалгана). Хүлээж буй файлын дараагийн өөрчлөлт ч хүлээнэ (тойрохгүй).
 - Үр дүн (Claude серверт нэвтрэхгүйгээр): `curl -sX POST https://api.kittera.com/rpc/ops_status -H 'Content-Type: application/json'
   -H 'Prefer: params=single-object' -d '{}'` = сүүлийн 40 хүргэлт (applied, tested, failed, held, skipped) + хяналтын төлөв. Унасан, хүлээж буйг
@@ -207,7 +208,11 @@ CEO-гийн зорилго: бүх сувагт reels, хандалт ба сэ
 - Монгол бичвэрт урт зураас (—, –) хэрэглэхгүй.
 - «AI хийсэн» шиг харагдуулахгүй: том serif гарчиг, өнгөт бүдэг толбо, дугуй шошго, бүх картанд сүүдэр байхгүй.
 - Өөр компани, системийн нэр сайт, репод (код, тайлбар, commit) гарахгүй.
-- Commit-ийн зохиогч = `Kittera <noreply@kittera.com>` (хувийн, компанийн имэйл оруулахгүй).
+- Commit-ийн зохиогч = `Kittera <noreply@kittera.com>` (хувийн, компанийн имэйл оруулахгүй). Commit бүрийг
+  `git -c user.name=Kittera -c user.email=noreply@kittera.com commit ...` (үүлэнд git тохиргоо эзний өөр дансных байдаг). PR-ыг ЗӨВХӨН
+  rebase-ээр нэгтгэнэ (squash, merge commit 3 репод унтраалттай: squash хийвэл зохиогч нь PR нээсэн данс болдог). Шалгалт
+  `.github/workflows/author.yml` (3 репод) + main-ийн ruleset «Kittera зохиогч»: буруу зохиогчтой PR нэгтгэгдэхгүй, main руу PR-гүй push хаалттай
+  (kitterastudio ба GitHub Actions-оос бусад). Унавал логт засах команд бий.
 - ⛔ Kittera-гийн бүх репо ЗӨВХӨН `kitterastudio` GitHub данс дор. Энэ Mac-ийн git нь Kittera репог (CNAME-д kittera.com, CLAUDE.md/README-ийн эхэнд Kittera,
   эсвэл зохиогч noreply@kittera.com) өөр данс руу push хийхийг ХААДАГ (`~/.config/git/hooks/pre-push`, 2026-12-08). Хаагдвал тойрохгүй: репог kitterastudio дор үүсгэ.
 - Засвар бүрийн дараа утасны өргөнөөр (375, 320 px) нээж шалгана.
