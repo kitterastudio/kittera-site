@@ -309,7 +309,7 @@
     {
       "key": "deploy",
       "name": "Серверт хүргэх",
-      "about": "tools/server_sync.py: сервер 5 минут тутам meowfess, twofess, kittera-site-ийн main-ыг өөрөө татаж SQL, маркетингийн код, media-inbox, серверийн скрипт, cron-ийг хэрэглэнэ. kitterastudio ба эзний үүлэн Claude-ийн (Chimunllc) PR; commit-ийн зохиогч заавал Kittera (author.yml + ruleset; Mac rebase, үүлэн fast-forward push); өөр данс эсвэл дата устгах SQL бол kitterastudio-гийн `kittera-approve <sha7>` хүлээнэ. Үр дүн /rpc/ops_status.",
+      "about": "tools/server_sync.py: сервер 5 минут тутам meowfess, twofess, kittera-site-ийн main-ыг өөрөө татаж SQL, маркетингийн код, media-inbox, серверийн скрипт, cron-ийг хэрэглэнэ. зөвхөн kitterastudio дансны PR (үүлэн Claude = «Kittera» орчны тусдаа түлхүүр); commit-ийн зохиогч заавал Kittera (author.yml + ruleset; rebase-ээр нэгтгэнэ); өөр данс эсвэл дата устгах SQL бол kitterastudio-гийн `kittera-approve <sha7>` хүлээнэ. Үр дүн /rpc/ops_status.",
       "uses": "Бүх тоглоом, сервер"
     },
     {

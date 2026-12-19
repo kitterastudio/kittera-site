@@ -28,10 +28,10 @@ Kittera бол монгол тоглоомуудын бие даасан брэ�
 - `*_test.sql`, `*_backfill.sql` автоматаар ажиллахгүй. PR-ын тайлбарт `db-apply: db/<файл>.sql` гэж бичвэл ажиллана
   (өөрчлөгдөөгүй файлыг дахин ажиллуулахад ч). `*_test.sql` нь `begin … rollback` дотор ажиллаж юу ч үлдээхгүй (tested/failed): тестийг
   SSH-гүй ингэж ажиллуул. SQL идемпотент байх ёстой (файл засах бүрд дахин ажиллана). Унасан SQL дараагийнхыг хаахгүй.
-- ⛔ Зөвхөн kitterastudio ба Chimunllc (эзний үүлэн Claude-ийн GitHub холболт, 2026-12-19) дансны PR (эсвэл push) хэрэглэгдэнэ (`TRUSTED`).
-  Mac дээр: `GH_TOKEN=$(gh auth token -h github.com -u kitterastudio)`. Нэгтгэх: Mac = `gh pr merge N --rebase`, үүлэн = `git push origin HEAD:main` (доорх «Commit-ийн зохиогч»).
+- ⛔ Зөвхөн kitterastudio дансны PR эсвэл push хэрэглэгдэнэ (`TRUSTED`). Mac дээр: `GH_TOKEN=$(gh auth token -h github.com -u kitterastudio)`,
+  нэгтгэх = `gh pr merge N --rebase`. Үүлэн сесс PR нээхгүй, түлхүүрээр шууд push хийнэ (доорх «Commit-ийн зохиогч»).
   Өөр дансны PR, эсвэл дата устгах SQL (delete from, truncate, drop table/column/schema) НЭМЭГДСЭН бол ЗӨВШӨӨРӨЛ хүлээнэ: CEO-гоос асуу,
-  «тийм» гэсний дараа ЗӨВХӨН kitterastudio-гаар (`APPROVERS`; үүлэнд бол CEO өөрөө GitHub-аас) тэр PR дээр `gh pr comment N -R kitterastudio/<репо> --body "kittera-approve <sha7>"`
+  «тийм» гэсний дараа ЗӨВХӨН kitterastudio-гаар (`APPROVERS`; үүлэн сесс чадахгүй, CEO Mac эсвэл GitHub-аас) тэр PR (PR-гүй бол дурын issue) дээр `gh pr comment N -R kitterastudio/<репо> --body "kittera-approve <sha7>"`
   (sha7 = ops_status-ийн held мөр; 15 минутад шалгана). Хүлээж буй файлын дараагийн өөрчлөлт ч хүлээнэ (тойрохгүй).
 - Үр дүн (Claude серверт нэвтрэхгүйгээр): `curl -sX POST https://api.kittera.com/rpc/ops_status -H 'Content-Type: application/json'
   -H 'Prefer: params=single-object' -d '{}'` = сүүлийн 40 хүргэлт (applied, tested, failed, held, skipped) + хяналтын төлөв. Унасан, хүлээж буйг
@@ -209,14 +209,16 @@ CEO-гийн зорилго: бүх сувагт reels, хандалт ба сэ
 - «AI хийсэн» шиг харагдуулахгүй: том serif гарчиг, өнгөт бүдэг толбо, дугуй шошго, бүх картанд сүүдэр байхгүй.
 - Өөр компани, системийн нэр сайт, репод (код, тайлбар, commit) гарахгүй.
 - Commit-ийн зохиогч = `Kittera <noreply@kittera.com>` (хувийн, компанийн имэйл оруулахгүй). Commit бүрийг
-  `git -c user.name=Kittera -c user.email=noreply@kittera.com commit ...` (үүлэнд git тохиргоо эзний өөр дансных байдаг). PR-ыг ЗӨВХӨН
+  `git -c user.name=Kittera -c user.email=noreply@kittera.com commit ...` (үүлэнд орчны хувьсагч үүнийг өөрөө тохируулна). PR-ыг ЗӨВХӨН
   rebase-ээр нэгтгэнэ (squash, merge commit 3 репод унтраалттай: squash хийвэл зохиогч нь PR нээсэн данс болдог). Шалгалт
-  `.github/workflows/author.yml` (3 репод) + main-ийн ruleset «Kittera зохиогч»: буруу зохиогчтой PR нэгтгэгдэхгүй, main руу PR-гүй push хаалттай
+  `.github/workflows/author.yml` (3 репод) + main-ийн ruleset «Kittera зохиогч»: буруу зохиогчтой PR нэгтгэгдэхгүй, main-д шалгалт заавал
   (twofess, meowfess-д; kittera-site-д бүтцийн шалгалтын бот main руу бичдэг тул шалгалт заавал биш). Унавал логт засах команд бий.
-  ⛔ Үүлэнд (Chimunllc) PR-ыг GitHub-аар (`gh pr merge`, товч) БҮҮ нэгтгэ: нэгтгэсэн данс commit-ийн «хийсэн хүн» болж Chimun нэр орно
-  (2026-12-19-нд нэг удаа болсон). `author` ногоон болсны дараа main-ыг шууд урагшлуул: main хөдөлсөн бол
-  `git -c user.name=Kittera -c user.email=noreply@kittera.com rebase origin/main` → push → шалгалт ногоон → `git push origin HEAD:main`.
-  GitHub PR-ыг өөрөө «merged» болгоно. Mac (kitterastudio): `gh pr merge N --rebase` болно.
+  Үүлэн сесс (claude.ai, «Kittera» орчин, 2026-12-19): GitHub-т бичих ЦОР ГАНЦ зам = орчны `GH_TOKEN` (kitterastudio-гийн тусдаа түлхүүр,
+  зөвхөн kittera-site, twofess, meowfess; 2027-12-19-нд дуусна, CEO kitterastudio-гаар шинээр үүсгэнэ). Түлхүүрийг ХЭЗЭЭ Ч хэвлэхгүй.
+  Push = `kittera-push <салбар>` эсвэл `kittera-push HEAD:main` (орчны setup скрипт = `tools/cloud-env-setup.sh`, өөрчилбөл орчинд дахин тавь: зохиогчийг шалгаад түлхүүрээр push хийнэ).
+  ⛔ Үүлэнд GitHub API-аар БИЧИХГҮЙ (`gh pr create/merge/comment`, «Create PR» товч, `gh api -X POST`): орчны сүлжээ API хүсэлтийг эзний
+  өөр дансаар (түлхүүрээр биш) явуулдаг тул тэр нэр Kittera дээр гарна. Унших нь болно. Тиймээс үүлэнд PR нээхгүй: салбарт push → шалгаад
+  `kittera-push HEAD:main` (fast-forward; main хөдөлсөн бол `git rebase origin/main` хийгээд дахин). `db-apply: db/<файл>.sql`-г commit-ийн тайлбарт бич.
 - ⛔ Kittera-гийн бүх репо ЗӨВХӨН `kitterastudio` GitHub данс дор. Энэ Mac-ийн git нь Kittera репог (CNAME-д kittera.com, CLAUDE.md/README-ийн эхэнд Kittera,
   эсвэл зохиогч noreply@kittera.com) өөр данс руу push хийхийг ХААДАГ (`~/.config/git/hooks/pre-push`, 2026-12-08). Хаагдвал тойрохгүй: репог kitterastudio дор үүсгэ.
 - Засвар бүрийн дараа утасны өргөнөөр (375, 320 px) нээж шалгана.
