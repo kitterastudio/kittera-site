@@ -13,9 +13,9 @@ Kittera-гийн серверт GitHub-аас хүргэх (2026-12-18). Mac ш�
   HOST_FILES    (kittera-site) серверийн скрипт, cron, энэ файл өөрөө.
 
 Хамгаалалт:
-  - Зөвхөн эзэн дансны (OWNERS) PR эсвэл push. Өөр дансных бол зөвшөөрөл хүлээнэ.
+  - Зөвхөн итгэлтэй дансны (TRUSTED) PR эсвэл push. Өөр дансных бол зөвшөөрөл хүлээнэ.
   - Дата устгах SQL нэмэгдсэн бол (delete from, truncate, drop table/column/schema) зөвшөөрөл хүлээнэ.
-  - Зөвшөөрөл = эзэн данс тэр PR (PR-гүй бол commit) дээр `kittera-approve <sha7>` сэтгэгдэл бичнэ.
+  - Зөвшөөрөл = APPROVERS (зөвхөн kitterastudio) тэр PR (PR-гүй бол commit) дээр `kittera-approve <sha7>` сэтгэгдэл бичнэ.
     sha7 = ops_status-ийн held мөрийн sha. Хүлээж буй файлыг дараагийн өөрчлөлт ч бас хүлээнэ (тойрохгүй).
 Үр дүн: DB-ийн ops_deploy_log, нийтэд `POST https://api.kittera.com/rpc/ops_status` (лог + серверийн хяналт).
 SQL унасан ч дараагийн өөрчлөлтийг хаахгүй: бүртгээд цааш явна, server/notify.py имэйлээр хэлнэ.
@@ -37,7 +37,10 @@ import urllib.error
 import urllib.request
 
 ORG = 'kitterastudio'
-OWNERS = {'kitterastudio'}
+# Chimunllc = эзний үүлэн Claude-ийн GitHub холболт (2026-12-19, CEO «Тийм, буцааж өг»). Commit-ийн зохиогч Kittera байхыг
+# репо бүрийн .github/workflows/author.yml + main-ийн ruleset шаардана.
+TRUSTED = {'kitterastudio', 'Chimunllc'}      # PR-ыг нь шууд хэрэглэнэ
+APPROVERS = {'kitterastudio'}                 # дата устгах SQL-ийг зөвшөөрнө (үүлэн Claude өөрөө зөвшөөрч чадахгүй)
 # Дараалал чухал: тоглоомын хүснэгт эхэлж, удирдлага (бусдын хүснэгтийг уншдаг) сүүлд.
 REPOS = [
     ('meowfess', ['db/helchih_plays.sql']),
@@ -118,9 +121,9 @@ def parse_db_apply(body):
 
 
 def approved_by(comments, sha):
-    """Эзэн дансны `kittera-approve <sha7+>` сэтгэгдэл энэ sha-д таарах уу."""
+    """APPROVERS дансны `kittera-approve <sha7+>` сэтгэгдэл энэ sha-д таарах уу."""
     for c in comments:
-        if (c.get('user') or {}).get('login') not in OWNERS:
+        if (c.get('user') or {}).get('login') not in APPROVERS:
             continue
         for m in APPROVE_RE.finditer(c.get('body') or ''):
             if sha.lower().startswith(m.group(1).lower()):
@@ -372,14 +375,14 @@ def process(repo, first, old, new, st):
         p = prs.get(c)
         if p:
             who = p['user']['login']
-            info[c] = {'prs': [p['number']], 'who': [who], 'trusted': who in OWNERS, 'bodies': [p.get('body') or '']}
+            info[c] = {'prs': [p['number']], 'who': [who], 'trusted': who in TRUSTED, 'bodies': [p.get('body') or '']}
             continue
-        # PR-гүй push: зөвхөн репод бичих эрхтэй данс хийж чадна (OWNERS-ээс өөр бичих эрхтэн байх ёсгүй).
+        # PR-гүй push: зөвхөн репод бичих эрхтэй данс хийж чадна (TRUSTED-ээс өөр бичих эрхтэн байх ёсгүй).
         # Events API хоцордог, дутуу тул зөвхөн «өөр данс push хийсэн» гэж ХАРАГДВАЛ л хүлээлгэнэ.
         if events is None:
             events = push_events(repo)
         actor = push_actor(repo, c, events)
-        info[c] = {'prs': [], 'who': [actor or '?'], 'trusted': actor is None or actor in OWNERS, 'bodies': []}
+        info[c] = {'prs': [], 'who': [actor or '?'], 'trusted': actor is None or actor in TRUSTED, 'bodies': []}
 
     plan = {}   # path -> {'kind','commits','prs','forced','untrusted'}
     for c in commits:
@@ -573,7 +576,8 @@ def selftest():
     sha = 'abcdef1234567890'
     ok = [{'user': {'login': 'kitterastudio'}, 'body': 'шалгасан\nkittera-approve abcdef1'}]
     assert approved_by(ok, sha) == 'kitterastudio'
-    assert approved_by([{'user': {'login': 'Chimunllc'}, 'body': 'kittera-approve abcdef1'}], sha) is None
+    assert approved_by([{'user': {'login': 'Chimunllc'}, 'body': 'kittera-approve abcdef1'}], sha) is None   # итгэлтэй ч зөвшөөрөгч биш
+    assert 'Chimunllc' in TRUSTED and APPROVERS == {'kitterastudio'}
     assert approved_by([{'user': {'login': 'kitterastudio'}, 'body': 'kittera-approve abcdef2'}], sha) is None
     assert approved_by([{'user': {'login': 'kitterastudio'}, 'body': 'kittera-approve abc'}], sha) is None
     assert approved_by([{'user': None, 'body': 'kittera-approve abcdef1'}], sha) is None
