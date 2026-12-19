@@ -61,6 +61,7 @@ HOST_FILES = {
     'server/offsite.sh': ('/opt/games/bin/offsite.sh', 0o755),
     'server/backup.sh': ('/opt/games/backup.sh', 0o755),
     'server/healthcheck.sh': ('/opt/games/healthcheck.sh', 0o755),
+    'tools/kittera-stats-push.sh': ('/opt/games/bin/kittera-stats-push.sh', 0o755),
     'server/cron': ('/etc/cron.d/kittera', 0o644),   # ХАМГИЙН СҮҮЛД (HOST_ORDER)
 }
 HOST_ORDER = list(HOST_FILES)
