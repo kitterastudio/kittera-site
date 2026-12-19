@@ -37,10 +37,10 @@ import urllib.error
 import urllib.request
 
 ORG = 'kitterastudio'
-# Chimunllc = эзний үүлэн Claude-ийн GitHub холболт (2026-12-19, CEO «Тийм, буцааж өг»). Commit-ийн зохиогч Kittera байхыг
+# Үүлэн Claude = «Kittera» орчны тусдаа түлхүүр (kitterastudio, зөвхөн 3 репо, 2026-12-19). Commit-ийн зохиогч Kittera байхыг
 # репо бүрийн .github/workflows/author.yml + main-ийн ruleset шаардана.
-TRUSTED = {'kitterastudio', 'Chimunllc'}      # PR-ыг нь шууд хэрэглэнэ
-APPROVERS = {'kitterastudio'}                 # дата устгах SQL-ийг зөвшөөрнө (үүлэн Claude өөрөө зөвшөөрч чадахгүй)
+TRUSTED = {'kitterastudio'}                   # PR-ыг нь шууд хэрэглэнэ
+APPROVERS = {'kitterastudio'}                 # дата устгах SQL-ийг зөвшөөрнө (үүлэн сессийн GitHub API нь өөр данс тул өөрөө зөвшөөрч чадахгүй)
 # Дараалал чухал: тоглоомын хүснэгт эхэлж, удирдлага (бусдын хүснэгтийг уншдаг) сүүлд.
 REPOS = [
     ('meowfess', ['db/helchih_plays.sql']),
@@ -382,7 +382,10 @@ def process(repo, first, old, new, st):
         if events is None:
             events = push_events(repo)
         actor = push_actor(repo, c, events)
-        info[c] = {'prs': [], 'who': [actor or '?'], 'trusted': actor is None or actor in TRUSTED, 'bodies': []}
+        trusted = actor is None or actor in TRUSTED
+        # Үүлэн сесс PR нээдэггүй (түлхүүрээр шууд main): `db-apply:`-г итгэлтэй commit-ийн тайлбараас уншина.
+        info[c] = {'prs': [], 'who': [actor or '?'], 'trusted': trusted,
+                   'bodies': [git(repo, 'log', '-1', '--format=%B', c)] if trusted else []}
 
     plan = {}   # path -> {'kind','commits','prs','forced','untrusted'}
     for c in commits:
@@ -576,8 +579,8 @@ def selftest():
     sha = 'abcdef1234567890'
     ok = [{'user': {'login': 'kitterastudio'}, 'body': 'шалгасан\nkittera-approve abcdef1'}]
     assert approved_by(ok, sha) == 'kitterastudio'
-    assert approved_by([{'user': {'login': 'Chimunllc'}, 'body': 'kittera-approve abcdef1'}], sha) is None   # итгэлтэй ч зөвшөөрөгч биш
-    assert 'Chimunllc' in TRUSTED and APPROVERS == {'kitterastudio'}
+    assert approved_by([{'user': {'login': 'someone-else'}, 'body': 'kittera-approve abcdef1'}], sha) is None   # зөвшөөрөгч биш
+    assert TRUSTED == {'kitterastudio'} and APPROVERS == {'kitterastudio'}
     assert approved_by([{'user': {'login': 'kitterastudio'}, 'body': 'kittera-approve abcdef2'}], sha) is None
     assert approved_by([{'user': {'login': 'kitterastudio'}, 'body': 'kittera-approve abc'}], sha) is None
     assert approved_by([{'user': None, 'body': 'kittera-approve abcdef1'}], sha) is None

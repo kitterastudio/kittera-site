@@ -1,8 +1,8 @@
 # Kittera-гийн commit бүрийн зохиогч = «Kittera <noreply@kittera.com>» (2026-12-19). Өөр нэр, имэйл түүхэнд орохгүй.
-# Үүлэн Claude GitHub-т эзний өөр дансаар холбогддог тул commit-ийг ЗААВАЛ ингэж хий:
+# Commit-ийг ЗААВАЛ ингэж хий (үүлэнд «Kittera» орчны хувьсагч үүнийг өөрөө тохируулна):
 #   git -c user.name=Kittera -c user.email=noreply@kittera.com commit ...
 # PR-ыг зөвхөн rebase-ээр нэгтгэнэ (репогийн тохиргоо): зохиогч хэвээр үлдэнэ. Squash, merge commit унтраалттай.
-# Үүлэнд (Chimunllc) GitHub-ийн нэгтгэлт commit хийгчийг Chimun болгодог тул: шалгалт ногоон → `git push origin HEAD:main`.
+# Үүлэн сесс PR нээхгүй: `kittera-push` (тусдаа түлхүүр) салбар → main (kittera-site CLAUDE.md «Commit-ийн зохиогч»).
 # main-ийн дүрэм (ruleset) энэ шалгалтыг заавал шаардана: унавал нэгтгэж болохгүй.
 name: author
 on:
