@@ -1414,6 +1414,7 @@ def cmd_publish():
     auto = not paused and st['auto_from'] is not None and now >= st['auto_from']
     due = con.execute("select * from mkt_posts where status in ('draft','approved') and (video is not null or meta->>'kind' = 'image') "
                       "and scheduled_at <= now() and scheduled_at > now() - interval '3 hours' "
+                      "and coalesce(meta->>'hold', '') = '' "  # 2026-12-18: зөвхөн Twofess, бусдыг hold-оор зогсоосон
                       "and (not %s or (status = 'approved' and meta->>'while_paused' = 'true')) order by scheduled_at",
                       (paused,)).fetchall()
     for p in due:

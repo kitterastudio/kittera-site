@@ -7,6 +7,7 @@
 -- Хувийн insight (reach, хадгалалт, үзсэн хугацаа), сэтгэгдлийн бичвэр, токен, хүний мэдээлэл ОРОХГҮЙ.
 -- `kind` = mkt_posts.card_kind (2026-12-18): гараар / бэлэн бичлэг / асуултын бичлэг / зураг гэж ялгаж харьцуулна.
 -- channels.<ch>.status (2026-12-18): YouTube-ийн төлөв (ok, missing, private, rejected:<шалтгаан>), pull_youtube бөглөнө.
+-- held (2026-12-18): meta.hold-оор зогсоосон, нийтлэгдээгүй постын тоо (тоглоомоор).
 -- Идемпотент. Сервер kittera-sync.sh-аар өөрөө ажиллуулна.
 -- ═════════════════════════════════════════════════════════════════════════
 begin;
@@ -45,6 +46,9 @@ as $$
                                           'views', m.views, 'likes', m.likes, 'comments', m.comments)
                        order by m.day, m.post_id, m.channel)
         from mkt_metrics m join pp on pp.id = m.post_id where m.day > current_date - 90), '[]'::jsonb),
+    'held', (select count(*) from mkt_posts where meta->>'hold' is not null and status in ('draft', 'approved')),
+    'held_by_game', coalesce((select jsonb_object_agg(game, n) from (select game, count(*) n from mkt_posts
+        where meta->>'hold' is not null and status in ('draft', 'approved') group by game) h), '{}'::jsonb),
     'followers', coalesce((
       select jsonb_agg(jsonb_build_object('day', f.day, 'channel', f.channel, 'n', f.n) order by f.day, f.channel)
         from mkt_followers f where f.day > current_date - 90), '[]'::jsonb));
