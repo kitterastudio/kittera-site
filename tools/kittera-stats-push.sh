@@ -4,6 +4,7 @@
 # Өгөгдөл өөрчлөгдөөгүй бол commit хийхгүй (гаралт тогтмол). Git түүх = өдөр бүрийн агшин зураг.
 # Түлхүүр /root/.ssh/kittera-stats (зөвхөн тэр репод бичих эрхтэй deploy key). Нууц үг, токен файлд ОРОХГҮЙ.
 # Серверт server_sync.py хүргэнэ (/opt/games/bin/), cron нь server/cron. Түлхүүрийг нэг удаа tools/stats_setup.sh-ээр.
+# ⚠ HOST_FILES-д шинэ файл нэмэхэд серверийн ХУУЧИН server_sync тэр файлыг танихгүй: дараагийн commit-оор файлыг дахин хөндөж хүргэнэ.
 # Үүлэн Claude: ~/kittera/kittera-stats/stats/latest.json (`kittera-sync` татна; posts, daily, followers, monthly).
 set -euo pipefail
 exec 9>/tmp/kittera-stats.lock; flock -n 9 || exit 0
