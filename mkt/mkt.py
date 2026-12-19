@@ -1927,6 +1927,9 @@ def weekly_report(con, rows, sc):
 # tools/kittera-stats-push.sh цаг тутам `mkt.py export`-ийг ажиллуулж, гаралтыг хаалттай kitterastudio/kittera-stats
 # репод stats/latest.json болгон push хийнэ. Нийтэд ил: /media-д БИЧИХГҮЙ (api.kittera.com/media нээлттэй).
 # Зөвхөн нийтэд аль хэдийн харагддаг тоо, постын дэгээ бичвэр, холбоос. Токен, сэтгэгдэл, хувийн мэдээлэл ОРОХГҮЙ.
+# `monthly` (2026-12-19): сарын маркетингийн төлөвлөгөөг үүлэн Claude серверт нэвтрэхгүй бичихэд. Зөвхөн ТОО (сар, эх сурвалж,
+# ангиллаар), сэдвийн оноо, 7 хоногийн тайлангийн дүгнэлт. Сэтгэгдлийн бичвэр, нэр, төхөөрөмж ОРОХГҮЙ. Асуулга бүр тусдаа:
+# нэг нь унавал `{'error': …}` болж бусад нь хэвээр гарна.
 # Гаралт тогтмол (цаг тамгагүй, эрэмбэлсэн) тул өгөгдөл өөрчлөгдөөгүй бол commit гарахгүй.
 
 def export_doc(posts, metrics, followers):
@@ -1961,6 +1964,46 @@ def export_doc(posts, metrics, followers):
     return {'last_day': last, 'posts': out_posts, 'daily': daily, 'followers': fol}
 
 
+UB_MONTH = "to_char({} at time zone 'Asia/Ulaanbaatar', 'YYYY-MM')"
+MONTHLY_SQL = {
+    'twofess_signups': f"select {UB_MONTH.format('m.created_at')} as month, coalesce(nullif(m.src, ''), 'unknown') as src, "
+                       "count(*)::int as n from tf_members m join tf_couples c on c.id = m.couple_id "
+                       "where not c.is_test and m.created_at > now() - interval '120 days' group by 1, 2",
+    'twofess_couples': f"select {UB_MONTH.format('c.created_at')} as month, count(*)::int as created, "
+                       "count(*) filter (where (select count(*) from tf_members m where m.couple_id = c.id) >= 2)::int as paired "
+                       "from tf_couples c where not c.is_test and c.created_at > now() - interval '120 days' group by 1",
+    'twofess_active': f"select {UB_MONTH.format('a.created_at')} as month, count(distinct a.couple_id)::int as couples, "
+                      "count(*)::int as answers from tf_answers a join tf_couples c on c.id = a.couple_id "
+                      "where not c.is_test and a.created_at > now() - interval '120 days' group by 1",
+    'meowfess_plays': f"select {UB_MONTH.format('created_at')} as month, coalesce(nullif(src, ''), 'unknown') as src, "
+                      "count(*)::int as n from helchih_plays where kind = 'start' and not is_test "
+                      "and created_at > now() - interval '120 days' group by 1, 2",
+    'comments': f"select {UB_MONTH.format('created_at')} as month, channel, coalesce(category, 'unsorted') as category, "
+                "count(*)::int as n from mkt_comments where created_at > now() - interval '120 days' group by 1, 2, 3",
+    'themes': 'select key, game, label, posts, score, weight, active from mkt_themes',
+    'reports': 'select period_from, period_to, summary from mkt_reports order by id desc limit 8',
+}
+
+
+def export_monthly(res):
+    """Цэвэр функц (selftest). res: {нэр: мөрийн жагсаалт эсвэл Exception}. Гаралт тогтмол эрэмбэтэй (commit давхардахгүй)."""
+    def val(v):
+        if v is None or isinstance(v, (bool, int, str)):
+            return v
+        if isinstance(v, float) or hasattr(v, 'as_tuple'):
+            return round(float(v), 4)
+        return str(v)
+    out = {}
+    for k in sorted(res):
+        rows = res[k]
+        if isinstance(rows, Exception):
+            out[k] = {'error': str(rows).strip().splitlines()[0][:200] if str(rows).strip() else type(rows).__name__}
+            continue
+        clean = [{c: val(r[c]) for c in sorted(r)} for r in rows]
+        out[k] = sorted(clean, key=lambda r: json.dumps(r, ensure_ascii=False, sort_keys=True))
+    return out
+
+
 def cmd_export():
     con = db()
     posts = con.execute("select id, game, hook, card_kind, published_at, channels, meta from mkt_posts "
@@ -1969,13 +2012,31 @@ def cmd_export():
     metrics = con.execute("select post_id, channel, day, views, reach, likes, comments, shares, saves, avg_watch_s "
                           "from mkt_metrics where post_id = any(%s) and day > current_date - 90", (ids,)).fetchall()
     followers = con.execute('select day, channel, n from mkt_followers where day > current_date - 90').fetchall()
-    sys.stdout.write(json.dumps(export_doc(posts, metrics, followers), ensure_ascii=False, indent=1, sort_keys=True) + '\n')
+    res = {}
+    for k, q in MONTHLY_SQL.items():
+        try:
+            res[k] = con.execute(q).fetchall()
+        except Exception as e:          # autocommit: нэг асуулга унахад холболт хэвээр
+            res[k] = e
+    doc = export_doc(posts, metrics, followers)
+    doc['monthly'] = export_monthly(res)
+    sys.stdout.write(json.dumps(doc, ensure_ascii=False, indent=1, sort_keys=True) + '\n')
 
 
 # ─────────────────────────── selftest, sample ───────────────────────────
 
 def cmd_selftest():
     t0 = dt.datetime(2026, 12, 18, 5, 0, tzinfo=dt.timezone.utc)
+    from decimal import Decimal
+    em = export_monthly({'b': [{'month': '2026-12', 'src': 'tiktok', 'n': 2}, {'month': '2026-11', 'src': 'direct', 'n': 5}],
+                         'a': [{'key': 'k', 'score': Decimal('1.23456'), 'period_from': dt.date(2026, 12, 1), 'active': True}],
+                         'c': RuntimeError('relation "x" does not exist\nLINE 1')})
+    assert list(em) == ['a', 'b', 'c']
+    assert em['a'] == [{'active': True, 'key': 'k', 'period_from': '2026-12-01', 'score': 1.2346}]
+    assert [r['month'] for r in em['b']] == ['2026-11', '2026-12']
+    assert em['c'] == {'error': 'relation "x" does not exist'}
+    assert json.dumps(em) and set(MONTHLY_SQL) >= {'twofess_signups', 'meowfess_plays', 'comments'}
+    assert not any('text' in q.split(' from ')[0] for q in MONTHLY_SQL.values()), 'сэтгэгдлийн бичвэр гаргахгүй'
     reels = [{'id': '1', 'description': 'First snow ❄️ #Twofess', 'created_time': '2026-12-18T05:01:05+0000'},
              {'id': '2', 'description': 'Other', 'created_time': '2026-12-18T05:02:00+0000'}]
     assert fb_reel_match(reels, ' First snow ❄️ #Twofess ', t0)['id'] == '1'

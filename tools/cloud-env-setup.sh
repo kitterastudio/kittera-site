@@ -19,6 +19,18 @@ for r in kittera-site twofess meowfess; do
   [ "$(git -C "$d" rev-parse --abbrev-ref HEAD)" = main ] && git -C "$d" merge -q --ff-only origin/main
   echo "$r: $(git -C "$d" status -sb | head -1)"
 done
+# Хаалттай статистик (сервер цаг тутам түлхэнэ): орчны түлхүүрээр, зөвхөн уншина. Setup үед түлхүүр алга тул энд татна.
+s="$HOME/kittera/kittera-stats"
+if [ -n "${GH_TOKEN:-}" ]; then
+  B=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')
+  if ( export GIT_CONFIG_COUNT=2 GIT_CONFIG_KEY_0=credential.helper GIT_CONFIG_VALUE_0= \
+         GIT_CONFIG_KEY_1=http.https://github.com/.extraheader GIT_CONFIG_VALUE_1="Authorization: Basic $B"
+       { [ -d "$s/.git" ] || git clone -q https://github.com/kitterastudio/kittera-stats.git "$s"; } && git -C "$s" pull -q --ff-only ); then
+    echo "kittera-stats: $(git -C "$s" log -1 --format=%cd --date=iso) (stats/latest.json)"
+  else
+    echo "kittera-stats: татаж чадсангүй (түлхүүрт энэ репо нэмэгдсэн эсэхийг шалга)" >&2
+  fi
+fi
 SCRIPT
 chmod 755 /usr/local/bin/kittera-sync
 mkdir -p "$HOME/.claude"
@@ -27,6 +39,7 @@ cat >> "$HOME/.claude/CLAUDE.md" <<'MD'
 # Kittera үүлэн орчин
 - Kittera-гийн репо: ~/kittera/kittera-site, ~/kittera/twofess, ~/kittera/meowfess. Ажил эхлэхдээ `kittera-sync` ажиллуулж,
   тухайн репогийн CLAUDE.md-г унш (kittera-site CLAUDE.md «Commit-ийн зохиогч» = үүлэн сессийн дүрэм).
+- Маркетингийн тоо (цаг тутам, зөвхөн унш): ~/kittera/kittera-stats/stats/latest.json (`kittera-sync` татна). Серверт SSH-гүй.
 - GitHub-т бичих ганц зам: `kittera-push` (орчны тусдаа түлхүүр). GitHub API-аар бичихгүй (PR, сэтгэгдэл). Түлхүүрийг хэвлэхгүй.
 MD
 cat > /usr/local/bin/kittera-push <<'SCRIPT'

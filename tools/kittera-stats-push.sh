@@ -3,7 +3,8 @@
 # хаалттай kitterastudio/kittera-stats репод stats/latest.json болгон push хийнэ, ингэснээр Claude серверт нэвтрэхгүйгээр уншина.
 # Өгөгдөл өөрчлөгдөөгүй бол commit хийхгүй (гаралт тогтмол). Git түүх = өдөр бүрийн агшин зураг.
 # Түлхүүр /root/.ssh/kittera-stats (зөвхөн тэр репод бичих эрхтэй deploy key). Нууц үг, токен файлд ОРОХГҮЙ.
-# Суулгах: tools/stats_setup.sh.
+# Серверт server_sync.py хүргэнэ (/opt/games/bin/), cron нь server/cron. Түлхүүрийг нэг удаа tools/stats_setup.sh-ээр.
+# Үүлэн Claude: ~/kittera/kittera-stats/stats/latest.json (`kittera-sync` татна; posts, daily, followers, monthly).
 set -euo pipefail
 exec 9>/tmp/kittera-stats.lock; flock -n 9 || exit 0
 G=/opt/games; D=$G/kittera-stats; K=/root/.ssh/kittera-stats

@@ -14,6 +14,9 @@ PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 # Хяналт: зогссон контейнерийг асаана, асуудлыг hello@kittera.com руу имэйлээр (server/notify.py)
 */5 * * * * root /opt/games/healthcheck.sh > /dev/null 2>&1
 
+# Статистикийг хаалттай kitterastudio/kittera-stats репод (үүлэн Claude серверт нэвтрэхгүй уншина; түлхүүр tools/stats_setup.sh)
+50 * * * * root /opt/games/bin/kittera-stats-push.sh >> /var/log/kittera-stats.log 2>&1
+
 # Автомат маркетинг (/opt/games/mkt-run.sh, лог /var/log/kittera-mkt.log)
 5 2 * * * root /opt/games/mkt-run.sh draft
 */10 * * * * root /opt/games/mkt-run.sh publish
