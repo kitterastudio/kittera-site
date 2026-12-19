@@ -2,6 +2,7 @@
 # Үүлэн Claude GitHub-т эзний өөр дансаар холбогддог тул commit-ийг ЗААВАЛ ингэж хий:
 #   git -c user.name=Kittera -c user.email=noreply@kittera.com commit ...
 # PR-ыг зөвхөн rebase-ээр нэгтгэнэ (репогийн тохиргоо): зохиогч хэвээр үлдэнэ. Squash, merge commit унтраалттай.
+# Үүлэнд (Chimunllc) GitHub-ийн нэгтгэлт commit хийгчийг Chimun болгодог тул: шалгалт ногоон → `git push origin HEAD:main`.
 # main-ийн дүрэм (ruleset) энэ шалгалтыг заавал шаардана: унавал нэгтгэж болохгүй.
 name: author
 on:

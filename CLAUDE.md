@@ -29,7 +29,7 @@ Kittera бол монгол тоглоомуудын бие даасан брэ�
   (өөрчлөгдөөгүй файлыг дахин ажиллуулахад ч). `*_test.sql` нь `begin … rollback` дотор ажиллаж юу ч үлдээхгүй (tested/failed): тестийг
   SSH-гүй ингэж ажиллуул. SQL идемпотент байх ёстой (файл засах бүрд дахин ажиллана). Унасан SQL дараагийнхыг хаахгүй.
 - ⛔ Зөвхөн kitterastudio ба Chimunllc (эзний үүлэн Claude-ийн GitHub холболт, 2026-12-19) дансны PR (эсвэл push) хэрэглэгдэнэ (`TRUSTED`).
-  Mac дээр: `GH_TOKEN=$(gh auth token -h github.com -u kitterastudio)`. Үүлэнд: холбогдсон данс. Нэгтгэх = ЗӨВХӨН rebase (`gh pr merge N --rebase`).
+  Mac дээр: `GH_TOKEN=$(gh auth token -h github.com -u kitterastudio)`. Нэгтгэх: Mac = `gh pr merge N --rebase`, үүлэн = `git push origin HEAD:main` (доорх «Commit-ийн зохиогч»).
   Өөр дансны PR, эсвэл дата устгах SQL (delete from, truncate, drop table/column/schema) НЭМЭГДСЭН бол ЗӨВШӨӨРӨЛ хүлээнэ: CEO-гоос асуу,
   «тийм» гэсний дараа ЗӨВХӨН kitterastudio-гаар (`APPROVERS`; үүлэнд бол CEO өөрөө GitHub-аас) тэр PR дээр `gh pr comment N -R kitterastudio/<репо> --body "kittera-approve <sha7>"`
   (sha7 = ops_status-ийн held мөр; 15 минутад шалгана). Хүлээж буй файлын дараагийн өөрчлөлт ч хүлээнэ (тойрохгүй).
@@ -212,7 +212,11 @@ CEO-гийн зорилго: бүх сувагт reels, хандалт ба сэ
   `git -c user.name=Kittera -c user.email=noreply@kittera.com commit ...` (үүлэнд git тохиргоо эзний өөр дансных байдаг). PR-ыг ЗӨВХӨН
   rebase-ээр нэгтгэнэ (squash, merge commit 3 репод унтраалттай: squash хийвэл зохиогч нь PR нээсэн данс болдог). Шалгалт
   `.github/workflows/author.yml` (3 репод) + main-ийн ruleset «Kittera зохиогч»: буруу зохиогчтой PR нэгтгэгдэхгүй, main руу PR-гүй push хаалттай
-  (kitterastudio ба GitHub Actions-оос бусад). Унавал логт засах команд бий.
+  (twofess, meowfess-д; kittera-site-д бүтцийн шалгалтын бот main руу бичдэг тул шалгалт заавал биш). Унавал логт засах команд бий.
+  ⛔ Үүлэнд (Chimunllc) PR-ыг GitHub-аар (`gh pr merge`, товч) БҮҮ нэгтгэ: нэгтгэсэн данс commit-ийн «хийсэн хүн» болж Chimun нэр орно
+  (2026-12-19-нд нэг удаа болсон). `author` ногоон болсны дараа main-ыг шууд урагшлуул: main хөдөлсөн бол
+  `git -c user.name=Kittera -c user.email=noreply@kittera.com rebase origin/main` → push → шалгалт ногоон → `git push origin HEAD:main`.
+  GitHub PR-ыг өөрөө «merged» болгоно. Mac (kitterastudio): `gh pr merge N --rebase` болно.
 - ⛔ Kittera-гийн бүх репо ЗӨВХӨН `kitterastudio` GitHub данс дор. Энэ Mac-ийн git нь Kittera репог (CNAME-д kittera.com, CLAUDE.md/README-ийн эхэнд Kittera,
   эсвэл зохиогч noreply@kittera.com) өөр данс руу push хийхийг ХААДАГ (`~/.config/git/hooks/pre-push`, 2026-12-08). Хаагдвал тойрохгүй: репог kitterastudio дор үүсгэ.
 - Засвар бүрийн дараа утасны өргөнөөр (375, 320 px) нээж шалгана.
