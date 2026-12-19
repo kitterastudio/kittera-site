@@ -40,6 +40,9 @@ Kittera бол монгол тоглоомуудын бие даасан брэ�
 - Нөөц: өдөр бүр 02:17 (серверийн цаг) `server/backup.sh` → `/opt/backups/games-*` (30 өдөр) → `server/offsite.sh` шифрлээд (GPG AES256)
   ХААЛТТАЙ репо `kitterastudio/kittera-backups` руу (сервер зөвхөн тэр репод бичих deploy түлхүүртэй; 30 өдөр + сар бүрийн эхнийх 12 сар,
   ганц commit). Нууц үг серверийн `/root/.kittera-backup.pass` + эзний Mac `~/.kittera/backup.pass`. Сэргээх заавар `server/offsite.sh`-ийн толгойд.
+- Энэ серверт тоглоомоос ТУСДАА апп «Мастер малчин» бий (2026-12-19, эзний шийдвэр): `/opt/malchin` (өөрийн docker compose, Postgres,
+  `malchin-*` контейнер), `/opt/games/Caddyfile`-ийн малчны блок, caddy-д залгасан `malchin_edge` сүлжээ (тоглоомын сан тэнд байхгүй).
+  Тэр апп өөрийн репоноос байршина; сүүлийн сан нь `/opt/backups/malchin-latest.sql.gz` → `offsite.sh` хамт шифрлэнэ. ⛔ Бүү устга, бүү хөнд.
 - Хяналт: 5 минут тутам `server/healthcheck.sh` (зогссон контейнерийг асаана, `ops_health`-д бичнэ) → `server/notify.py` hello@kittera.com руу
   (Resend, `push/resend.key`): шинэ асуудал, 12 цаг тутам сануулга, засагдвал; серверт хүргэлт унасан/хүлээж буй; бүтцийн шалгалтын шинэ «засах».
   Сервер бүхэлдээ унавал `.github/workflows/uptime.yml` (GitHub, цаг тутам, secret `RESEND_API_KEY`) имэйлдэнэ.
