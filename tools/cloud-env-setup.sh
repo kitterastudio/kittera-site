@@ -3,6 +3,32 @@
 # Нууц агуулахгүй: түлхүүр нь орчны GH_TOKEN хувьсагчид, ажиллах үед л уншигдана.
 git config --system user.name Kittera || true
 git config --system user.email noreply@kittera.com || true
+# Репог орчинд ХОЛБОХГҮЙ: холбосон репогийн push-ийг үүлний сүлжээ эзний GitHub холболтоор солидог тул түлхүүр ажиллахгүй.
+# Оронд нь энд өөрөө татна (нийтийн репо). Энэ скриптийн үр дүн кэшлэгддэг тул сесс бүр `kittera-sync`-ээр шинэчилнэ.
+K="$HOME/kittera"; mkdir -p "$K"
+for r in kittera-site twofess meowfess; do
+  [ -d "$K/$r/.git" ] || git clone -q "https://github.com/kitterastudio/$r.git" "$K/$r" || true
+done
+cat > /usr/local/bin/kittera-sync <<'SCRIPT'
+#!/bin/bash
+# Kittera-гийн 3 репог (~/kittera/) GitHub-ийн сүүлийн хувьтай болгоно. Сесс бүрийн эхэнд ажиллуул.
+for r in kittera-site twofess meowfess; do
+  d="$HOME/kittera/$r"
+  [ -d "$d/.git" ] || git clone -q "https://github.com/kitterastudio/$r.git" "$d"
+  git -C "$d" fetch -q origin
+  [ "$(git -C "$d" rev-parse --abbrev-ref HEAD)" = main ] && git -C "$d" merge -q --ff-only origin/main
+  echo "$r: $(git -C "$d" status -sb | head -1)"
+done
+SCRIPT
+chmod 755 /usr/local/bin/kittera-sync
+mkdir -p "$HOME/.claude"
+cat >> "$HOME/.claude/CLAUDE.md" <<'MD'
+
+# Kittera үүлэн орчин
+- Kittera-гийн репо: ~/kittera/kittera-site, ~/kittera/twofess, ~/kittera/meowfess. Ажил эхлэхдээ `kittera-sync` ажиллуулж,
+  тухайн репогийн CLAUDE.md-г унш (kittera-site CLAUDE.md «Commit-ийн зохиогч» = үүлэн сессийн дүрэм).
+- GitHub-т бичих ганц зам: `kittera-push` (орчны тусдаа түлхүүр). GitHub API-аар бичихгүй (PR, сэтгэгдэл). Түлхүүрийг хэвлэхгүй.
+MD
 cat > /usr/local/bin/kittera-push <<'SCRIPT'
 #!/bin/bash
 # Kittera-гийн 3 репод ЗӨВХӨН орчны тусдаа түлхүүрээр (GH_TOKEN, kitterastudio) push хийнэ. Түлхүүрийг хэвлэхгүй.
