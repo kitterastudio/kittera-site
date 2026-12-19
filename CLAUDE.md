@@ -215,7 +215,9 @@ CEO-гийн зорилго: бүх сувагт reels, хандалт ба сэ
   (twofess, meowfess-д; kittera-site-д бүтцийн шалгалтын бот main руу бичдэг тул шалгалт заавал биш). Унавал логт засах команд бий.
   Үүлэн сесс (claude.ai, «Kittera» орчин, 2026-12-19): GitHub-т бичих ЦОР ГАНЦ зам = орчны `GH_TOKEN` (kitterastudio-гийн тусдаа түлхүүр,
   зөвхөн kittera-site, twofess, meowfess; 2027-12-19-нд дуусна, CEO kitterastudio-гаар шинээр үүсгэнэ). Түлхүүрийг ХЭЗЭЭ Ч хэвлэхгүй.
-  Push = `kittera-push <салбар>` эсвэл `kittera-push HEAD:main` (орчны setup скрипт = `tools/cloud-env-setup.sh`, өөрчилбөл орчинд дахин тавь: зохиогчийг шалгаад түлхүүрээр push хийнэ).
+  Орчинд репо ХОЛБОХГҮЙ (холбосон репогийн push-ийг сүлжээ эзний GitHub холболтоор солидог): setup скрипт (`tools/cloud-env-setup.sh`,
+  өөрчилбөл орчинд дахин тавь) 3 репог `~/kittera/`-д татаж, `kittera-sync` (сесс бүрийн эхэнд шинэчлэх), `kittera-push` суулгана.
+  Push = `kittera-push <салбар>` эсвэл `kittera-push HEAD:main` (зохиогчийг шалгаад түлхүүрээр push хийнэ).
   ⛔ Үүлэнд GitHub API-аар БИЧИХГҮЙ (`gh pr create/merge/comment`, «Create PR» товч, `gh api -X POST`): орчны сүлжээ API хүсэлтийг эзний
   өөр дансаар (түлхүүрээр биш) явуулдаг тул тэр нэр Kittera дээр гарна. Унших нь болно. Тиймээс үүлэнд PR нээхгүй: салбарт push → шалгаад
   `kittera-push HEAD:main` (fast-forward; main хөдөлсөн бол `git rebase origin/main` хийгээд дахин). `db-apply: db/<файл>.sql`-г commit-ийн тайлбарт бич.
