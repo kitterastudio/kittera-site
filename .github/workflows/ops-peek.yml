@@ -1,0 +1,14 @@
+# Серверийн хүргэлтийн төлвийг (ops_status) Actions-ийн логт хэвлэнэ. Үүлэн Claude серверт нэвтрэхгүйгээр шалгана (2026-12-20).
+name: ops-peek
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  peek:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - run: |
+          curl -sS --max-time 30 -X POST https://api.kittera.com/rpc/ops_status \
+            -H 'Content-Type: application/json' -H 'Prefer: params=single-object' -d '{}' | jq '.' | head -200
