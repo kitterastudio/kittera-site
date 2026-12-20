@@ -21,5 +21,7 @@ PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 5 2 * * * root /opt/games/mkt-run.sh draft
 */10 * * * * root /opt/games/mkt-run.sh publish
 20 */6 * * * root /opt/games/mkt-run.sh pull
+# Нэг удаагийн татлага (2026-12-20, CEO «хариуг одоо шууд гарга»: YouTube-ийн шинэ шалгалт). Дараа нь хасна.
+40 3 20 12 * root /opt/games/mkt-run.sh pull
 45 3 * * * root /opt/games/mkt-run.sh analyze
 */10 * * * * root flock -n /tmp/kittera-mkt-draft.lock /opt/games/mkt-run.sh refill
