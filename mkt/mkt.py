@@ -1524,7 +1524,7 @@ def pull_instagram(con, p, mid, tk):
 
 
 def yt_status(item):
-    """YouTube видеоны төлөв нэг үгээр: ok, missing (устсан/олдохгүй), private, unlisted, rejected:<шалтгаан>,
+    """YouTube видеоны төлөв нэг үгээр: ok, missing (устсан/олдохгүй), private, unlisted, rejected:<шалтгаан>, kids, age, region:<улс>,
     failed:<шалтгаан>, эсвэл бусад uploadStatus (uploaded = боловсруулж байна)."""
     if not item or not item.get('id'):
         return 'missing'
@@ -1538,11 +1538,19 @@ def yt_status(item):
         return up
     if s.get('privacyStatus') and s['privacyStatus'] != 'public':
         return s['privacyStatus']
+    # 2026-12-20: хүүхдийн, насны хязгаартай, бүс нутгаар хаагдсан бичлэг Shorts-ийн урсгалд бараг гардаггүй.
+    cd = item.get('contentDetails') or {}
+    if s.get('madeForKids'):
+        return 'kids'
+    if (cd.get('contentRating') or {}).get('ytRating') == 'ytAgeRestricted':
+        return 'age'
+    if (cd.get('regionRestriction') or {}).get('blocked'):
+        return 'region:' + ','.join(cd['regionRestriction']['blocked'][:5])
     return 'ok'
 
 
 def pull_youtube(con, p, vid, tk):
-    js = yt_api('GET', 'youtube/v3/videos', tk, params={'part': 'statistics,status', 'id': vid}).json()
+    js = yt_api('GET', 'youtube/v3/videos', tk, params={'part': 'statistics,status,contentDetails', 'id': vid}).json()
     item = (js.get('items') or [{}])[0]
     st = item.get('statistics') or {}
     # 2026-12-18: @twofessapp-ийн Shorts 0 үзэлттэй байсан тул YouTube-ийн төлвийг (устсан, хаагдсан, боловсруулалт, нууц)
@@ -2048,6 +2056,8 @@ def cmd_selftest():
     assert yt_status({}) == 'missing' and yt_status({'id': 'x', 'status': {'uploadStatus': 'processed', 'privacyStatus': 'public'}}) == 'ok'
     assert yt_status({'id': 'x', 'status': {'uploadStatus': 'rejected', 'rejectionReason': 'duplicate'}}) == 'rejected:duplicate'
     assert yt_status({'id': 'x', 'status': {'uploadStatus': 'processed', 'privacyStatus': 'private'}}) == 'private'
+    assert yt_status({'id': 'x', 'status': {'uploadStatus': 'processed', 'privacyStatus': 'public', 'madeForKids': True}}) == 'kids'
+    assert yt_status({'id': 'x', 'status': {'privacyStatus': 'public'}, 'contentDetails': {'regionRestriction': {'blocked': ['US']}}}) == 'region:US'
     assert slot_hours(1, 20) == [20]
     assert slot_hours(2, 20) == [13, 20]
     assert slot_hours(3, 9) == [7, 9]

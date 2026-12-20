@@ -164,7 +164,7 @@ CEO-гийн зорилго: бүх сувагт reels, хандалт ба сэ
   7 хоногийн тайланд мөр + `data.compare`. 12-18-ны дүгнэлт: ялгаа нь оруулах аргад БИШ, контентын хэлбэрт: жүжигчинтэй бэлэн бичлэг
   (FB медиан 2.7K, IG 1.7K) гараарынхаас (FB 216, IG 659) дээгүүр, сул нь асуултын карт ба Meowfess-ийн англи зөвлөмж (IG 50–90).
   YouTube @twofessapp-д 12-15-аас хойш гараар ч, автомат ч ~0 үзэлт = сувгийн асуудал, API-ийнх биш.
-- YouTube-ийн төлөв (2026-12-18): pull_youtube 6 цаг тутам видео бүрийн төлвийг `channels.youtube.status`-д бичнэ (ok, missing, private, rejected:<шалтгаан>). stats/latest.json-д харагдана. 0 үзэлттэй Shorts-ийг эндээс эхэлж шалга. AI бичлэг (card_kind upload, эсвэл meta.ai) YouTube-д containsSyntheticMedia = true-гээр гарна.
+- YouTube-ийн төлөв (2026-12-18): pull_youtube 6 цаг тутам видео бүрийн төлвийг `channels.youtube.status`-д бичнэ (ok, missing, private, rejected:<шалтгаан>, kids = хүүхдийнх гэж тэмдэглэгдсэн, age, region:<улс>). stats/latest.json-д харагдана. 0 үзэлттэй Shorts-ийг эндээс эхэлж шалга. AI бичлэг (card_kind upload, эсвэл meta.ai) YouTube-д containsSyntheticMedia = true-гээр гарна.
 - Статистикийн хуулбар (2026-12-19): сервер цаг тутам (`server/cron` :50, `tools/kittera-stats-push.sh`) `mkt.py export`-ийг хаалттай
   `kitterastudio/kittera-stats` репод `stats/latest.json` болгон түлхэнэ: posts, daily, followers, `monthly` (Twofess бүртгэл эх сурвалжаар,
   хос, идэвхтэй хос; Meowfess тоглолт эх сурвалжаар; сэтгэгдлийн ТОО ангиллаар; сэдвийн оноо; 7 хоногийн тайлан). Сэтгэгдлийн бичвэр, нэр ОРОХГҮЙ.
