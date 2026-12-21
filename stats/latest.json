@@ -5398,7 +5398,7 @@
       "day": "2026-12-21",
       "likes": 0,
       "post_id": 67,
-      "views": 12
+      "views": 13
     },
     {
       "channel": "facebook",
@@ -5454,7 +5454,7 @@
       "day": "2026-12-21",
       "likes": 0,
       "post_id": 70,
-      "views": 199
+      "views": 200
     },
     {
       "channel": "instagram",
@@ -5470,7 +5470,7 @@
       "day": "2026-12-21",
       "likes": 0,
       "post_id": 70,
-      "views": 38
+      "views": 45
     },
     {
       "channel": "facebook",
@@ -5526,7 +5526,7 @@
       "day": "2026-12-21",
       "likes": 0,
       "post_id": 73,
-      "views": 108
+      "views": 109
     },
     {
       "channel": "instagram",
@@ -5542,7 +5542,7 @@
       "day": "2026-12-21",
       "likes": 0,
       "post_id": 73,
-      "views": 10
+      "views": 16
     },
     {
       "channel": "facebook",
@@ -5550,7 +5550,7 @@
       "day": "2026-12-21",
       "likes": 0,
       "post_id": 74,
-      "views": 196
+      "views": 199
     },
     {
       "channel": "instagram",
@@ -5567,6 +5567,30 @@
       "likes": 0,
       "post_id": 74,
       "views": 7
+    },
+    {
+      "channel": "facebook",
+      "comments": 0,
+      "day": "2026-12-21",
+      "likes": 0,
+      "post_id": 75,
+      "views": 250
+    },
+    {
+      "channel": "instagram",
+      "comments": 0,
+      "day": "2026-12-21",
+      "likes": 0,
+      "post_id": 75,
+      "views": 82
+    },
+    {
+      "channel": "youtube",
+      "comments": 0,
+      "day": "2026-12-21",
+      "likes": 0,
+      "post_id": 75,
+      "views": 0
     },
     {
       "channel": "facebook",
@@ -5606,7 +5630,7 @@
       "day": "2026-12-21",
       "likes": 31,
       "post_id": 83,
-      "views": 1729
+      "views": 1731
     },
     {
       "channel": "youtube",
@@ -5718,7 +5742,7 @@
       "day": "2026-12-21",
       "likes": 24,
       "post_id": 88,
-      "views": 3197
+      "views": 3198
     },
     {
       "channel": "instagram",
@@ -5742,7 +5766,7 @@
       "day": "2026-12-21",
       "likes": 5,
       "post_id": 89,
-      "views": 275
+      "views": 276
     },
     {
       "channel": "instagram",
@@ -5830,7 +5854,7 @@
       "day": "2026-12-21",
       "likes": 0,
       "post_id": 92,
-      "views": 0
+      "views": 1
     },
     {
       "channel": "facebook",
@@ -5838,7 +5862,7 @@
       "day": "2026-12-21",
       "likes": 11,
       "post_id": 93,
-      "views": 922
+      "views": 930
     },
     {
       "channel": "instagram",
@@ -5862,7 +5886,7 @@
       "day": "2026-12-21",
       "likes": 1,
       "post_id": 94,
-      "views": 218
+      "views": 232
     },
     {
       "channel": "instagram",
@@ -5870,7 +5894,7 @@
       "day": "2026-12-21",
       "likes": 2,
       "post_id": 94,
-      "views": 552
+      "views": 659
     },
     {
       "channel": "youtube",
@@ -5878,6 +5902,54 @@
       "day": "2026-12-21",
       "likes": 0,
       "post_id": 94,
+      "views": 0
+    },
+    {
+      "channel": "facebook",
+      "comments": 0,
+      "day": "2026-12-21",
+      "likes": 3,
+      "post_id": 95,
+      "views": 201
+    },
+    {
+      "channel": "instagram",
+      "comments": 0,
+      "day": "2026-12-21",
+      "likes": 3,
+      "post_id": 95,
+      "views": 164
+    },
+    {
+      "channel": "youtube",
+      "comments": 0,
+      "day": "2026-12-21",
+      "likes": 0,
+      "post_id": 95,
+      "views": 0
+    },
+    {
+      "channel": "facebook",
+      "comments": 0,
+      "day": "2026-12-21",
+      "likes": 0,
+      "post_id": 96,
+      "views": 10
+    },
+    {
+      "channel": "instagram",
+      "comments": 0,
+      "day": "2026-12-21",
+      "likes": 0,
+      "post_id": 96,
+      "views": 0
+    },
+    {
+      "channel": "youtube",
+      "comments": 0,
+      "day": "2026-12-21",
+      "likes": 0,
+      "post_id": 96,
       "views": 0
     },
     {
@@ -5894,7 +5966,7 @@
       "day": "2026-12-21",
       "likes": 226,
       "post_id": 107,
-      "views": 45167
+      "views": 45170
     },
     {
       "channel": "facebook",
@@ -5926,7 +5998,7 @@
       "day": "2026-12-21",
       "likes": 1,
       "post_id": 111,
-      "views": 200
+      "views": 202
     },
     {
       "channel": "facebook",
@@ -5950,7 +6022,7 @@
       "day": "2026-12-21",
       "likes": 26,
       "post_id": 114,
-      "views": 1781
+      "views": 1785
     },
     {
       "channel": "instagram",
@@ -6561,7 +6633,7 @@
     {
       "channel": "twofess:facebook",
       "day": "2026-12-21",
-      "n": 37
+      "n": 38
     },
     {
       "channel": "twofess:instagram",
@@ -6591,7 +6663,7 @@
           "likes": 226,
           "status": null,
           "url": "https://www.facebook.com/reel/1797847664610006/",
-          "views": 45167
+          "views": 45170
         }
       },
       "external": true,
@@ -6600,7 +6672,7 @@
       "id": 107,
       "kind": "external",
       "published_at": "2026-12-15T22:25+08",
-      "views": 45167
+      "views": 45170
     },
     {
       "channels": {
@@ -6645,7 +6717,7 @@
           "likes": 24,
           "status": null,
           "url": "https://www.facebook.com/reel/1161851953119371/",
-          "views": 3197
+          "views": 3198
         },
         "instagram": {
           "comments": 0,
@@ -6670,7 +6742,7 @@
       "id": 88,
       "kind": "upload",
       "published_at": "2026-12-18T20:01+08",
-      "views": 5010
+      "views": 5011
     },
     {
       "channels": {
@@ -6688,7 +6760,7 @@
           "likes": 31,
           "status": null,
           "url": "https://www.instagram.com/reel/DhB8uDEt7-2/",
-          "views": 1729
+          "views": 1731
         },
         "youtube": {
           "comments": 0,
@@ -6705,7 +6777,7 @@
       "id": 83,
       "kind": "upload",
       "published_at": "2026-12-17T09:01+08",
-      "views": 4488
+      "views": 4490
     },
     {
       "channels": {
@@ -6715,7 +6787,7 @@
           "likes": 11,
           "status": null,
           "url": "https://www.facebook.com/reel/1914731742855169/",
-          "views": 922
+          "views": 930
         },
         "instagram": {
           "comments": 0,
@@ -6740,7 +6812,7 @@
       "id": 93,
       "kind": "upload",
       "published_at": "2026-12-20T13:01+08",
-      "views": 2609
+      "views": 2617
     },
     {
       "channels": {
@@ -6769,7 +6841,7 @@
           "likes": 26,
           "status": null,
           "url": "https://www.instagram.com/reel/Dg-PGlfvqRE/",
-          "views": 1781
+          "views": 1785
         }
       },
       "external": true,
@@ -6778,7 +6850,7 @@
       "id": 114,
       "kind": "external",
       "published_at": "2026-12-15T22:25+08",
-      "views": 1781
+      "views": 1785
     },
     {
       "channels": {
@@ -6893,6 +6965,41 @@
         "facebook": {
           "comments": 0,
           "day": "2026-12-21",
+          "likes": 1,
+          "status": null,
+          "url": "https://www.facebook.com/reel/1182690207824610/",
+          "views": 232
+        },
+        "instagram": {
+          "comments": 0,
+          "day": "2026-12-21",
+          "likes": 2,
+          "status": null,
+          "url": "https://www.instagram.com/reel/DhK2n7Mu6kb/",
+          "views": 659
+        },
+        "youtube": {
+          "comments": 0,
+          "day": "2026-12-21",
+          "likes": 0,
+          "status": "ok",
+          "url": "https://youtube.com/shorts/gZ4S29hCfKA",
+          "views": 0
+        }
+      },
+      "external": false,
+      "game": "twofess",
+      "hook": "Who carries the bags in your relationship?",
+      "id": 94,
+      "kind": "upload",
+      "published_at": "2026-12-20T20:00+08",
+      "views": 891
+    },
+    {
+      "channels": {
+        "facebook": {
+          "comments": 0,
+          "day": "2026-12-21",
           "likes": 4,
           "status": null,
           "url": "https://www.facebook.com/reel/1534435115245144/",
@@ -6941,41 +7048,6 @@
       "kind": "external",
       "published_at": "2026-12-12T23:54+08",
       "views": 828
-    },
-    {
-      "channels": {
-        "facebook": {
-          "comments": 0,
-          "day": "2026-12-21",
-          "likes": 1,
-          "status": null,
-          "url": "https://www.facebook.com/reel/1182690207824610/",
-          "views": 218
-        },
-        "instagram": {
-          "comments": 0,
-          "day": "2026-12-21",
-          "likes": 2,
-          "status": null,
-          "url": "https://www.instagram.com/reel/DhK2n7Mu6kb/",
-          "views": 552
-        },
-        "youtube": {
-          "comments": 0,
-          "day": "2026-12-21",
-          "likes": 0,
-          "status": "ok",
-          "url": "https://youtube.com/shorts/gZ4S29hCfKA",
-          "views": 0
-        }
-      },
-      "external": false,
-      "game": "twofess",
-      "hook": "Who carries the bags in your relationship?",
-      "id": 94,
-      "kind": "upload",
-      "published_at": "2026-12-20T20:00+08",
-      "views": 770
     },
     {
       "channels": {
@@ -7039,7 +7111,7 @@
           "likes": 5,
           "status": null,
           "url": "https://www.facebook.com/reel/1743151214187529/",
-          "views": 275
+          "views": 276
         },
         "instagram": {
           "comments": 0,
@@ -7064,7 +7136,7 @@
       "id": 89,
       "kind": "upload",
       "published_at": "2026-12-19T09:01+08",
-      "views": 629
+      "views": 630
     },
     {
       "channels": {
@@ -7179,7 +7251,7 @@
           "likes": 0,
           "status": "ok",
           "url": "https://youtube.com/shorts/hXv0djLXPBY",
-          "views": 0
+          "views": 1
         }
       },
       "external": false,
@@ -7188,7 +7260,7 @@
       "id": 92,
       "kind": "upload",
       "published_at": "2026-12-20T09:02+08",
-      "views": 501
+      "views": 502
     },
     {
       "channels": {
@@ -7462,7 +7534,7 @@
           "likes": 0,
           "status": null,
           "url": "https://www.facebook.com/reel/1016884827727551/",
-          "views": 199
+          "views": 200
         },
         "instagram": {
           "comments": 0,
@@ -7478,7 +7550,7 @@
           "likes": 0,
           "status": "ok",
           "url": "https://youtube.com/shorts/g0b9EEopvbQ",
-          "views": 38
+          "views": 45
         }
       },
       "external": false,
@@ -7487,7 +7559,7 @@
       "id": 70,
       "kind": "tipvid",
       "published_at": "2026-12-19T22:01+08",
-      "views": 378
+      "views": 386
     },
     {
       "channels": {
@@ -7523,6 +7595,41 @@
       "kind": "upload",
       "published_at": "2026-12-18T08:01+08",
       "views": 373
+    },
+    {
+      "channels": {
+        "facebook": {
+          "comments": 0,
+          "day": "2026-12-21",
+          "likes": 3,
+          "status": null,
+          "url": "https://www.facebook.com/reel/1957713138939115/",
+          "views": 201
+        },
+        "instagram": {
+          "comments": 0,
+          "day": "2026-12-21",
+          "likes": 3,
+          "status": null,
+          "url": "https://www.instagram.com/reel/DhMP89QCLKp/",
+          "views": 164
+        },
+        "youtube": {
+          "comments": 0,
+          "day": "2026-12-21",
+          "likes": 0,
+          "status": "ok",
+          "url": "https://youtube.com/shorts/_AqUCkItF_o",
+          "views": 0
+        }
+      },
+      "external": false,
+      "game": "twofess",
+      "hook": "We were having a moment. Then the red dot.",
+      "id": 95,
+      "kind": "upload",
+      "published_at": "2026-12-21T09:01+08",
+      "views": 365
     },
     {
       "channels": {
@@ -7688,7 +7795,7 @@
           "likes": 0,
           "status": "ok",
           "url": "https://youtube.com/shorts/E9ftah5hmAc",
-          "views": 12
+          "views": 13
         }
       },
       "external": false,
@@ -7697,7 +7804,7 @@
       "id": 67,
       "kind": "tipvid",
       "published_at": "2026-12-18T22:01+08",
-      "views": 344
+      "views": 345
     },
     {
       "channels": {
@@ -7822,6 +7929,41 @@
       "kind": "tipvid",
       "published_at": "2026-12-14T02:01+08",
       "views": 333
+    },
+    {
+      "channels": {
+        "facebook": {
+          "comments": 0,
+          "day": "2026-12-21",
+          "likes": 0,
+          "status": null,
+          "url": "https://www.facebook.com/reel/1923698508812126/",
+          "views": 250
+        },
+        "instagram": {
+          "comments": 0,
+          "day": "2026-12-21",
+          "likes": 0,
+          "status": null,
+          "url": "https://www.instagram.com/reel/DhMQLLQhy3j/",
+          "views": 82
+        },
+        "youtube": {
+          "comments": 0,
+          "day": "2026-12-21",
+          "likes": 0,
+          "status": "ok",
+          "url": "https://youtube.com/shorts/ChzPRUqJuaQ",
+          "views": 0
+        }
+      },
+      "external": false,
+      "game": "meowfess",
+      "hook": "Ever fought over an uncapped toothpaste?",
+      "id": 75,
+      "kind": "tipvid",
+      "published_at": "2026-12-21T09:03+08",
+      "views": 332
     },
     {
       "channels": {
@@ -8002,6 +8144,41 @@
       "channels": {
         "facebook": {
           "comments": 0,
+          "day": "2026-12-21",
+          "likes": 0,
+          "status": null,
+          "url": "https://www.facebook.com/reel/1645777564257726/",
+          "views": 199
+        },
+        "instagram": {
+          "comments": 0,
+          "day": "2026-12-21",
+          "likes": 0,
+          "status": null,
+          "url": "https://www.instagram.com/reel/DhLf0LbAWLk/",
+          "views": 103
+        },
+        "youtube": {
+          "comments": 0,
+          "day": "2026-12-21",
+          "likes": 0,
+          "status": "ok",
+          "url": "https://youtube.com/shorts/pQBszPUqxdc",
+          "views": 7
+        }
+      },
+      "external": false,
+      "game": "meowfess",
+      "hook": "When your partner gets home, what do you do?",
+      "id": 74,
+      "kind": "tipvid",
+      "published_at": "2026-12-21T02:01+08",
+      "views": 309
+    },
+    {
+      "channels": {
+        "facebook": {
+          "comments": 0,
           "day": "2026-12-13",
           "likes": 1,
           "status": null,
@@ -8032,41 +8209,6 @@
       "kind": "q",
       "published_at": "2026-12-12T13:02+08",
       "views": 308
-    },
-    {
-      "channels": {
-        "facebook": {
-          "comments": 0,
-          "day": "2026-12-21",
-          "likes": 0,
-          "status": null,
-          "url": "https://www.facebook.com/reel/1645777564257726/",
-          "views": 196
-        },
-        "instagram": {
-          "comments": 0,
-          "day": "2026-12-21",
-          "likes": 0,
-          "status": null,
-          "url": "https://www.instagram.com/reel/DhLf0LbAWLk/",
-          "views": 103
-        },
-        "youtube": {
-          "comments": 0,
-          "day": "2026-12-21",
-          "likes": 0,
-          "status": "ok",
-          "url": "https://youtube.com/shorts/pQBszPUqxdc",
-          "views": 7
-        }
-      },
-      "external": false,
-      "game": "meowfess",
-      "hook": "When your partner gets home, what do you do?",
-      "id": 74,
-      "kind": "tipvid",
-      "published_at": "2026-12-21T02:01+08",
-      "views": 306
     },
     {
       "channels": {
@@ -8336,6 +8478,41 @@
       "channels": {
         "facebook": {
           "comments": 0,
+          "day": "2026-12-21",
+          "likes": 0,
+          "status": null,
+          "url": "https://www.facebook.com/reel/1515006190543086/",
+          "views": 109
+        },
+        "instagram": {
+          "comments": 0,
+          "day": "2026-12-21",
+          "likes": 0,
+          "status": null,
+          "url": "https://www.instagram.com/reel/DhLEWVTBLIL/",
+          "views": 109
+        },
+        "youtube": {
+          "comments": 0,
+          "day": "2026-12-21",
+          "likes": 0,
+          "status": "ok",
+          "url": "https://youtube.com/shorts/VxQhsRktQew",
+          "views": 16
+        }
+      },
+      "external": false,
+      "game": "meowfess",
+      "hook": "When your partner cries, what do you do?",
+      "id": 73,
+      "kind": "tipvid",
+      "published_at": "2026-12-20T22:00+08",
+      "views": 234
+    },
+    {
+      "channels": {
+        "facebook": {
+          "comments": 0,
           "day": "2026-12-13",
           "likes": 0,
           "status": null,
@@ -8365,41 +8542,6 @@
       "id": 13,
       "kind": "n",
       "published_at": "2026-12-09T18:59+08",
-      "views": 227
-    },
-    {
-      "channels": {
-        "facebook": {
-          "comments": 0,
-          "day": "2026-12-21",
-          "likes": 0,
-          "status": null,
-          "url": "https://www.facebook.com/reel/1515006190543086/",
-          "views": 108
-        },
-        "instagram": {
-          "comments": 0,
-          "day": "2026-12-21",
-          "likes": 0,
-          "status": null,
-          "url": "https://www.instagram.com/reel/DhLEWVTBLIL/",
-          "views": 109
-        },
-        "youtube": {
-          "comments": 0,
-          "day": "2026-12-21",
-          "likes": 0,
-          "status": "ok",
-          "url": "https://youtube.com/shorts/VxQhsRktQew",
-          "views": 10
-        }
-      },
-      "external": false,
-      "game": "meowfess",
-      "hook": "When your partner cries, what do you do?",
-      "id": 73,
-      "kind": "tipvid",
-      "published_at": "2026-12-20T22:00+08",
       "views": 227
     },
     {
@@ -8553,7 +8695,7 @@
           "likes": 1,
           "status": null,
           "url": "https://www.facebook.com/reel/1070594952717066/",
-          "views": 200
+          "views": 202
         }
       },
       "external": true,
@@ -8562,7 +8704,7 @@
       "id": 111,
       "kind": "external",
       "published_at": "2026-12-13T22:59+08",
-      "views": 200
+      "views": 202
     },
     {
       "channels": {
@@ -8782,6 +8924,41 @@
     },
     {
       "channels": {
+        "facebook": {
+          "comments": 0,
+          "day": "2026-12-21",
+          "likes": 0,
+          "status": null,
+          "url": "https://www.facebook.com/reel/1988038388843116/",
+          "views": 10
+        },
+        "instagram": {
+          "comments": 0,
+          "day": "2026-12-21",
+          "likes": 0,
+          "status": null,
+          "url": "https://www.instagram.com/reel/DhMrWiFhlsd/",
+          "views": 0
+        },
+        "youtube": {
+          "comments": 0,
+          "day": "2026-12-21",
+          "likes": 0,
+          "status": "ok",
+          "url": "https://youtube.com/shorts/ViHYlkUl5Z0",
+          "views": 0
+        }
+      },
+      "external": false,
+      "game": "twofess",
+      "hook": "Every girl needs a boyfriend photographer",
+      "id": 96,
+      "kind": "upload",
+      "published_at": "2026-12-21T13:01+08",
+      "views": 10
+    },
+    {
+      "channels": {
         "youtube": {
           "comments": 0,
           "day": "2026-12-21",
@@ -8989,76 +9166,6 @@
       "id": 121,
       "kind": "external",
       "published_at": "2026-12-15T22:33+08",
-      "views": 0
-    },
-    {
-      "channels": {
-        "facebook": {
-          "comments": null,
-          "day": null,
-          "likes": null,
-          "status": null,
-          "url": "https://www.facebook.com/reel/1957713138939115/",
-          "views": null
-        },
-        "instagram": {
-          "comments": null,
-          "day": null,
-          "likes": null,
-          "status": null,
-          "url": "https://www.instagram.com/reel/DhMP89QCLKp/",
-          "views": null
-        },
-        "youtube": {
-          "comments": null,
-          "day": null,
-          "likes": null,
-          "status": null,
-          "url": "https://youtube.com/shorts/_AqUCkItF_o",
-          "views": null
-        }
-      },
-      "external": false,
-      "game": "twofess",
-      "hook": "We were having a moment. Then the red dot.",
-      "id": 95,
-      "kind": "upload",
-      "published_at": "2026-12-21T09:01+08",
-      "views": 0
-    },
-    {
-      "channels": {
-        "facebook": {
-          "comments": null,
-          "day": null,
-          "likes": null,
-          "status": null,
-          "url": "https://www.facebook.com/reel/1923698508812126/",
-          "views": null
-        },
-        "instagram": {
-          "comments": null,
-          "day": null,
-          "likes": null,
-          "status": null,
-          "url": "https://www.instagram.com/reel/DhMQLLQhy3j/",
-          "views": null
-        },
-        "youtube": {
-          "comments": null,
-          "day": null,
-          "likes": null,
-          "status": null,
-          "url": "https://youtube.com/shorts/ChzPRUqJuaQ",
-          "views": null
-        }
-      },
-      "external": false,
-      "game": "meowfess",
-      "hook": "Ever fought over an uncapped toothpaste?",
-      "id": 75,
-      "kind": "tipvid",
-      "published_at": "2026-12-21T09:03+08",
       "views": 0
     }
   ]
