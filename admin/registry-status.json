@@ -1,5 +1,5 @@
 {
- "changed_at": "2026-12-10 14:47",
+ "changed_at": "2026-12-26 07:44",
  "games": {
   "kittera": {
    "unreg": {
@@ -47,8 +47,8 @@
     "why": "kitterastudio/twofess"
    },
    "cname": {
-    "state": "ok",
-    "why": "CNAME: twofess.kittera.com"
+    "state": "unknown",
+    "why": "Репо олдохгүй тул CNAME шалгаж чадсангүй."
    },
    "site": {
     "state": "ok",
