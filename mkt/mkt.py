@@ -21,6 +21,7 @@
 """
 import datetime as dt
 import json
+import math
 import os
 import random
 import re
@@ -1266,6 +1267,128 @@ def post_channels(enabled, p, ready):
 
 UPLOADS = MEDIA + '/uploads'
 
+# Кадрын хугацаа (2026-12-25, CEO «дундаасаа гацаатай юм шиг»): Dreamina-гийн mp4 = 24 кадр/с, гэхдээ кадрууд 50, 33 мс-ээр ээлжилдэг
+# (60 Гц-ийн тор). Кадр давхардаагүй ч Facebook, Instagram хөрвүүлэхдээ дунд хэсэгт нь кадр давхардуулж байв. Тиймээс жигд болгож явуулна.
+FPS_STD = (24, 25, 30, 50, 60, 24000 / 1001, 30000 / 1001, 60000 / 1001)
+FPS_ARG = {24000 / 1001: '24000/1001', 30000 / 1001: '30000/1001', 60000 / 1001: '60000/1001'}
+FRAME_TOL = 0.003  # секунд; үүнээс бага зөрүү = цагийн нэгжийн бутархай (жишээ 1/1000), жигд гэж үзнэ
+
+
+def frame_times(path):
+    """Дүрсний кадр бүрийн цаг (секунд, эрэмбэлсэн). Кадрыг задлахгүй тул хурдан."""
+    out = subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries', 'packet=pts_time', '-of', 'csv=p=0', path],
+                         check=True, capture_output=True, text=True, timeout=120).stdout
+    ts = []
+    for x in out.split():
+        try:
+            ts.append(float(x.strip(',')))
+        except ValueError:  # N/A
+            pass
+    return sorted(ts)
+
+
+def even_plan(ts):
+    """Кадрын цагуудаас: None = аль хэдийн жигд | ('retime', fps) = кадр бүрийг үлдээж тэгш зайтай тавина |
+    ('fps', fps) = жинхэнэ хувьсах хурдтай (утасны бичлэг, алгассан кадр): тогтмол хурд руу хөрвүүлнэ, дуутай зөрөхгүй."""
+    if len(ts) < 3:
+        return None
+    gaps = [b - a for a, b in zip(ts, ts[1:])]
+    if max(gaps) - min(gaps) <= FRAME_TOL:
+        return None
+
+    def off(f):  # тэгш зайтай тавихад кадр анхны цагаасаа хамгийн ихдээ хэдэн секунд хөдлөх вэ
+        return max(abs(t - ts[0] - i / f) for i, t in enumerate(ts))
+
+    fps = min(FPS_STD, key=lambda f: round(off(f), 2))  # ойролцоо бол бүхэл тоо (жагсаалтын эхнийх)
+    if off(fps) <= 0.06 and max(gaps) < 1.6 / fps:
+        return 'retime', fps
+    mid = sorted(gaps)[len(gaps) // 2]
+    norm = [g for g in gaps if 0 < g <= 1.6 * mid] or [1 / 30]
+    rate = len(norm) / sum(norm)
+    while rate < 23:  # 12, 15 кадр/с: үржүүлбэл кадр жигд давтагдана
+        rate *= 2
+    return 'fps', min(FPS_STD, key=lambda f: round(abs(f - rate), 1))
+
+
+def media_secs(path):
+    """(дүрсний урт, дууны урт эсвэл None) секундээр."""
+    out = subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'stream=codec_type,duration', '-of', 'json', path],
+                         check=True, capture_output=True, text=True, timeout=120).stdout
+    d = {}
+    for x in json.loads(out).get('streams') or []:
+        d.setdefault(x.get('codec_type'), float(x.get('duration') or 0))
+    return d.get('video', 0), d.get('audio')
+
+
+def encode_video(src, out, plan=None, trim=None, crf=21, timeout=900):
+    """H.264 + AAC mp4, өргөн 1080 хүртэл. plan = even_plan-ы хариу, trim = секунд."""
+    vf, rate = "scale='min(1080,iw)':-2", []
+    if plan:
+        how, fps = plan
+        arg = FPS_ARG.get(fps, str(fps))
+        # STARTPTS: дүрс дуунаас хожуу эхэлдэг файлд зөрүү нь хэвээр үлдэнэ
+        vf = (f'settb=AVTB,setpts=STARTPTS+N/({arg})/TB,' if how == 'retime' else f'fps={arg},') + vf
+        rate = ['-r', arg]
+    cut = ['-t', str(float(trim))] if trim else []
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', src, *cut, '-c:v', 'libx264', '-preset', 'veryfast', '-crf', str(crf),
+                    '-pix_fmt', 'yuv420p', '-vf', vf, *rate, '-c:a', 'aac', '-b:a', '160k', '-movflags', '+faststart', out],
+                   check=True, timeout=timeout)
+
+
+def even_check(src_ts, src_secs, out, plan):
+    """Жигдрүүлсэн файл бүрэн эсэх. Буруу бол алдаа шиднэ (эх файл хэвээр ашиглагдана)."""
+    ts = frame_times(out)
+    if len(ts) < 3 or even_plan(ts):
+        raise RuntimeError('жигд болсонгүй')
+    late = max(0, src_ts[0])  # дүрс дуунаас хожуу эхэлдэг бол эхний кадраар нөхөгдөнө
+    if plan[0] == 'retime' and not 0 <= len(ts) - len(src_ts) <= math.ceil(late * plan[1]):
+        raise RuntimeError(f'кадрын тоо зөрсөн: {len(src_ts)} → {len(ts)}')
+    (v0, a0), (v1, a1) = src_secs, media_secs(out)
+    if abs(v1 - v0 - late) > 0.2 or (a0 is None) != (a1 is None) or (a0 and abs(a1 - a0) > 0.2):
+        raise RuntimeError(f'урт зөрсөн: дүрс {v0} → {v1}, дуу {a0} → {a1}')
+
+
+def even_file(src):
+    """Жигд бол None. Үгүй бол <нэр>-cfr.mp4 үүсгэж, шалгаад, замыг нь буцаана. Эх файлыг хөндөхгүй."""
+    ts = frame_times(src)
+    plan = even_plan(ts)
+    if not plan:
+        return None
+    out = os.path.splitext(src)[0] + '-cfr.mp4'
+    tmp = f'{out[:-4]}.{os.getpid()}.tmp.mp4'
+    try:
+        encode_video(src, tmp, plan, crf=18, timeout=300)  # дахин шахаж буй тул чанарыг өндөр барина
+        even_check(ts, media_secs(src), tmp, plan)
+        os.replace(tmp, out)
+    finally:
+        if os.path.exists(tmp):
+            os.remove(tmp)
+    return out
+
+
+def even_post(con, p):
+    """Нийтлэхийн яг өмнө: кадрын хугацаа жигд биш видеог НЭГ удаа жигдрүүлж, постын video-г шинэ файл руу заана.
+    Юу ч унасан пост зогсохгүй: эх файлаараа гарна. meta.cfr: 'try' (эхэлсэн), 'ok', эсвэл 'fail: …'; байвал дахин оролдохгүй."""
+    try:
+        path = media_path(p.get('video'))
+        if is_image(p) or not path or (p.get('meta') or {}).get('cfr') or not even_plan(frame_times(path)):
+            return
+        # Тэмдгийг ЭХЭЛЖ тавина: процесс дундаа үхвэл дараагийн удаа шууд эхээрээ гарна, зэрэг ажилласан хоёр publish хоёулаа хөрвүүлэхгүй.
+        if not con.execute("update mkt_posts set meta = coalesce(meta, '{}'::jsonb) || '{\"cfr\": \"try\"}'::jsonb "
+                           "where id = %s and coalesce(meta->>'cfr', '') = '' returning id", (p['id'],)).fetchone():
+            return
+        try:
+            out, note = even_file(path), 'ok'
+        except Exception as e:
+            out, note = None, ('fail: ' + str(e))[:200]
+        url = f'{out}?v={int(time.time())}' if out else p['video']
+        con.execute('update mkt_posts set video = %s, meta = meta || %s::jsonb where id = %s and video = %s',
+                    (url, json.dumps({'cfr': note}), p['id'], p['video']))
+        p['video'] = url
+        log('кадр жигдрүүлэв' if out else 'кадр жигдрүүлж чадсангүй, эхээр нь гарна', p['id'], note)
+    except Exception as e:
+        log('кадр шалгаж чадсангүй, эхээр нь гарна', p.get('id'), e)
+
 
 def materialize_uploads(con):
     """Удирдлагаас утаснаас оруулсан видео (2026-12-15, CEO «хянаад батлаад хуваарьт оруулах»).
@@ -1294,10 +1417,12 @@ def materialize_uploads(con):
                             f.write(part)
                 for c in con.execute('select data from mkt_upload_chunks where upload_id = %s order by seq', (r['uid'],)):
                     f.write(c['data'])
-            cut = ['-t', str(float(r['trim']))] if r['trim'] else []
-            subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', raw, *cut, '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '21',
-                            '-pix_fmt', 'yuv420p', '-vf', "scale='min(1080,iw)':-2", '-c:a', 'aac', '-b:a', '160k',
-                            '-movflags', '+faststart', out], check=True, timeout=900)
+            try:
+                plan = even_plan(frame_times(raw))  # жигд биш кадрын хугацаа → тогтмол хурд (2026-12-25)
+            except Exception as e:
+                plan = None
+                log('кадрын хугацаа уншигдсангүй', r['id'], e)
+            encode_video(raw, out, plan, r['trim'])
             subprocess.run(['ffmpeg', '-v', 'error', '-y', '-ss', '1', '-i', out, '-frames:v', '1', cov], check=True, timeout=120)
             v = int(time.time())
             con.execute("update mkt_posts set video = %s, cover = %s, error = null, meta = meta - 'upload_pending' where id = %s",
@@ -1427,6 +1552,7 @@ def cmd_publish():
                 continue
             con.execute("update mkt_posts set status = 'approved', decided_at = now(), decided_by = 'auto' "
                         "where id = %s and status = 'draft'", (p['id'],))
+        even_post(con, p)  # 'publishing' болгохоос ӨМНӨ: дундаа тасарвал пост гацахгүй, дараагийн ажиллагаанд гарна
         got = con.execute("update mkt_posts set status = 'publishing' where id = %s and status = 'approved' returning id",
                           (p['id'],)).fetchone()
         if not got:
@@ -2034,6 +2160,86 @@ def cmd_export():
 
 # ─────────────────────────── selftest, sample ───────────────────────────
 
+def selftest_frames():
+    """Кадр жигдрүүлэлт. Эхний хэсэг цэвэр тоо, дараагийнх нь ffmpeg байвал бодит жижиг файлаар."""
+    import shutil
+    import tempfile
+    pull = [0.0]
+    for i in range(360):  # Dreamina: 768, 512 / 15360
+        pull.append(pull[-1] + (768 if i % 2 == 0 else 512) / 15360)
+    assert even_plan(pull) == ('retime', 24)
+    slip = pull[:200] + [t - 512 / 15360 / 2 for t in pull[200:]]  # дундаа хагас алхам гулссан ч кадр бүр үлдэнэ
+    assert even_plan(slip) == ('retime', 24), even_plan(slip)
+    for f in FPS_STD:
+        assert even_plan([round(i / f, 3) for i in range(300)]) is None, f  # мс-ээр бутархайлсан жигд файлыг хөндөхгүй
+    assert even_plan([0, 1]) is None and even_plan([]) is None
+    phone = [i / 30 for i in range(300) if i not in (50, 51, 120)]  # утас кадр алгассан: дуутай зөрүүлэхгүй
+    assert even_plan(phone) == ('fps', 30), even_plan(phone)
+    assert even_plan([i / 15 + (0.01 if i % 7 == 0 else 0) for i in range(100)]) == ('fps', 30)
+    if not (shutil.which('ffmpeg') and shutil.which('ffprobe')):
+        print('ffmpeg алга: файлын шалгалт алгасав')
+        return
+    d = tempfile.mkdtemp()
+    try:
+        def make(name, vf, secs=3, audio=True):
+            f = f'{d}/{name}.mp4'
+            subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i', f'testsrc2=s=180x320:r=24:d={secs}',
+                            *(['-f', 'lavfi', '-i', f'sine=d={secs}'] if audio else []), '-vf', vf, '-fps_mode', 'passthrough',
+                            '-enc_time_base', '1/15360', '-video_track_timescale', '15360', '-c:v', 'libx264', '-preset', 'ultrafast', f],
+                           check=True, timeout=120)
+            return f
+        judder = 'settb=1/15360,setpts=floor(N/2)*1280+mod(N\\,2)*768'
+        src = make('a', judder)
+        ts = frame_times(src)
+        assert len(ts) == 72 and {round((b - a) * 15360) for a, b in zip(ts, ts[1:])} == {768, 512}, ts[:5]
+        before = open(src, 'rb').read()
+        out = even_file(src)
+        assert out == f'{d}/a-cfr.mp4' and len(frame_times(out)) == 72 and even_plan(frame_times(out)) is None
+        assert open(src, 'rb').read() == before and sorted(os.listdir(d)) == ['a-cfr.mp4', 'a.mp4']  # эх хэвээр, түр файл үлдэхгүй
+        assert even_file(out) is None  # хоёр дахь удаа хөндөхгүй
+        assert even_file(make('mute', judder, audio=False)) == f'{d}/mute-cfr.mp4'
+        assert len(frame_times(even_file(make('late', judder + '+1536')))) == 75  # дүрс 0.1 с хожуу: дуутай зөрүү хэвээр
+        encode_video(src, f'{d}/t.mp4', even_plan(ts), '2')  # таслалт (meta.trim)
+        assert len(frame_times(f'{d}/t.mp4')) == 48 and even_plan(frame_times(f'{d}/t.mp4')) is None
+        assert all(abs(x - 2) < 0.1 for x in media_secs(f'{d}/t.mp4')), media_secs(f'{d}/t.mp4')
+
+        class Con:  # even_post-ийн DB: тэмдэг авсан эсэх, эцсийн video
+            def __init__(self, free=True):
+                self.free, self.set = free, None
+
+            def execute(self, q, a):
+                if 'returning id' not in q:
+                    self.set = a
+                return self
+
+            def fetchone(self):
+                return {'id': 1} if self.free else None
+        url = src + '?v=1'
+        con, p = Con(), {'id': 1, 'video': url, 'meta': {}}
+        even_post(con, p)
+        assert media_path(p['video']) == out and con.set[0] == p['video'] and json.loads(con.set[1]) == {'cfr': 'ok'}, (p, con.set)
+        for con, p in ((Con(False), {'id': 1, 'video': url, 'meta': {}}),            # өөр ажиллагаа авсан
+                       (Con(), {'id': 1, 'video': url, 'meta': {'cfr': 'try'}}),      # өмнө нь дундаа тасарсан
+                       (Con(), {'id': 1, 'video': out, 'meta': None}),                # жигд
+                       (Con(), {'id': 1, 'video': f'{d}/no.mp4', 'meta': {}}),        # файл алга
+                       (None, {'id': 1, 'video': url, 'meta': {}})):                  # DB унасан
+            was = p['video']
+            even_post(con, p)
+            assert p['video'] == was and not (con and con.set)
+        real = globals()['encode_video']
+        try:
+            def broken(*a, **k):
+                raise RuntimeError('дууссан')
+            globals()['encode_video'] = broken
+            con, p = Con(), {'id': 1, 'video': url, 'meta': {}}
+            even_post(con, p)
+            assert p['video'] == url and json.loads(con.set[1])['cfr'].startswith('fail'), con.set  # эхээрээ гарна
+        finally:
+            globals()['encode_video'] = real
+    finally:
+        shutil.rmtree(d, ignore_errors=True)
+
+
 def cmd_selftest():
     t0 = dt.datetime(2026, 12, 18, 5, 0, tzinfo=dt.timezone.utc)
     from decimal import Decimal
@@ -2205,6 +2411,7 @@ def cmd_selftest():
     assert {(r['fmt'], r['n'], r['med']) for r in sc_} == {('external', 2, 700), ('upload', 2, 2350)}, sc_
     assert compare_lines(sc_) == ['Twofess instagram: бэлэн бичлэг (автомат) 2350 (2), гараар 700 (2).'], compare_lines(sc_)
     assert post_format(None, {}) == 'card' and post_format('tipvid') == 'tipvid'
+    selftest_frames()
     print('selftest OK')
 
 
