@@ -12,6 +12,8 @@
   brand    тоглоомын бодит дүрс (icon) студийн логотой ижил биш эсэх (сайтаас),
            татгалзаагүй материал бүр өөрийн брэндийн логотой эсэх (бүртгэлээс)
 
+Тоглоом биш апп (registry apps): зөвхөн site, listed.
+
 Студид (kittera):
   unreg    бүртгэлд ороогүй зүйл: kitterastudio-гийн репо, kittera.com-ын жагсаалт дахь тоглоомын хаяг
 
@@ -128,11 +130,21 @@ def check_game(g, index_html, admin_html, admin_sql, studio_icon=''):
     return out
 
 
+def check_app(a, index_html):
+    """Тоглоом биш апп (registry apps): зөвхөн хаяг нээгдэх, kittera.com-д байгаа эсэх."""
+    st, _ = http('https://' + a['domain'] + '/')
+    return {
+        'site': res('ok', 'Нээгдэж байна.') if st == 200 else (
+            res('unknown', 'Шалгаж чадсангүй.') if st is None else res('bad', 'Хариу ' + str(st))),
+        'listed': res('ok', 'kittera.com-д бий.') if a['domain'].replace('kittera.com/', '/', 1) + '/' in index_html or a['domain'] in index_html else res('bad', 'kittera.com-ын жагсаалтад алга.'),
+    }
+
+
 def check_studio(reg, index_html):
     """Шинэ тоглоом бүртгэлгүй гарсныг барина: kitterastudio-гийн репо ба kittera.com-ын холбоосыг бүртгэлтэй тулгана."""
     import re
     repos = {reg['studio']['repo']} | {g['repo'] for g in reg['games']}
-    domains = {g['domain'] for g in reg['games']}
+    domains = {g['domain'] for g in reg['games'] + reg.get('apps', [])}
     extra = sorted({d + '.kittera.com' for d in re.findall(r'https?://([a-z0-9-]+)\.kittera\.com', index_html)} - domains - {'api.kittera.com', 'www.kittera.com'})
     st, body = http('https://api.github.com/users/kitterastudio/repos?per_page=100', 'application/vnd.github+json')
     unknown = False
@@ -157,6 +169,7 @@ def norm(svg):
 def build(reg, index_html, admin_html, admin_sql, studio_icon=''):
     out = {reg['studio']['key']: check_studio(reg, index_html)}
     out.update({g['key']: check_game(g, index_html, admin_html, admin_sql, studio_icon) for g in reg['games']})
+    out.update({a['key']: check_app(a, index_html) for a in reg.get('apps', [])})
     return out
 
 
@@ -190,6 +203,11 @@ def selftest():
         assert check_studio(reg, '<a href="https://a.kittera.com/">')['unreg']['state'] == 'ok'
         u = check_studio(reg, '<a href="https://a.kittera.com/"><a href="https://new.kittera.com/">')['unreg']
         assert u['state'] == 'bad' and 'new.kittera.com' in u['why'], u
+        app = {'key': 'n', 'domain': 'new.kittera.com'}
+        assert check_studio(dict(reg, apps=[app]), '<a href="https://new.kittera.com/">')['unreg']['state'] == 'ok'
+        pages['https://new.kittera.com/'] = 'ok'
+        assert {k: v['state'] for k, v in check_app(app, 'new.kittera.com').items()} == {'site': 'ok', 'listed': 'ok'}
+        assert check_app(app, '')['listed']['state'] == 'bad'
         pages['https://api.github.com/users/kitterastudio/repos?per_page=100'] = json.dumps([{'name': 'site'}, {'name': 'a'}, {'name': 'b'}])
         v = check_studio(reg, '')['unreg']
         assert v['state'] == 'bad' and 'kitterastudio/b' in v['why'], v
