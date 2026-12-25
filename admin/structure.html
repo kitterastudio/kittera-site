@@ -101,7 +101,7 @@ dt{color:var(--mut);font-size:14px;padding-top:2px}dd{margin:0;overflow-wrap:any
 
  function issues() {
   var out = [];
-  [REG.studio].concat(REG.games).forEach(function (g) {
+  [REG.studio].concat(REG.games, REG.apps).forEach(function (g) {
    var c = ST.games[g.key] || {};
    Object.keys(NAMES).forEach(function (k) {
     var r = c[k]; if (r && r.state !== 'ok') out.push({ key: g.key, level: r.state, title: g.name + ': ' + NAMES[k], why: r.why });
@@ -120,7 +120,7 @@ dt{color:var(--mut);font-size:14px;padding-top:2px}dd{margin:0;overflow-wrap:any
  function drawTree() {
   var s = REG.studio;
   $('tree').innerHTML = '<div class="studio">' + node(s.key, s.name, s.domain, logo(s)) + '</div><div class="stem"></div>' +
-   '<div class="games">' + REG.games.map(function (g) { return '<div>' + node(g.key, g.name, g.domain, logo(g)) + '</div>'; }).join('') +
+   '<div class="games">' + REG.games.concat(REG.apps).map(function (g) { return '<div>' + node(g.key, g.name, g.domain, logo(g)) + '</div>'; }).join('') +
    '<div><div class="node add" aria-hidden="true"><span class="lg" style="display:grid;place-items:center;font-size:26px;font-weight:700">+</span><span><span class="nt">Дараагийн тоглоом</span><br><span class="ns">бүртгэлд нэмэхэд энд гарна</span></span></div></div></div>' +
    '<div class="infra"><p>Бүгд хуваалцдаг дэд бүтэц</p><div class="irow">' + REG.infra.map(function (i) { return node(i.key, i.name, i.about, ''); }).join('') + '</div></div>';
   Array.prototype.forEach.call($('tree').querySelectorAll('.node[data-k]'), function (b) { b.addEventListener('click', function () { pick(b.getAttribute('data-k')); }); });
@@ -129,7 +129,7 @@ dt{color:var(--mut);font-size:14px;padding-top:2px}dd{margin:0;overflow-wrap:any
  function drawCard() {
   var inf = REG.infra.filter(function (i) { return i.key === sel; })[0];
   if (inf) { $('card').innerHTML = '<h3>' + esc(inf.name) + '</h3><p class="role">Дэд бүтэц</p><dl><dt>Юу вэ</dt><dd>' + esc(inf.about) + '</dd><dt>Хэн ашигладаг</dt><dd>' + esc(inf.uses) + '</dd></dl>'; return; }
-  var b = [REG.studio].concat(REG.games).filter(function (x) { return x.key === sel; })[0];
+  var b = [REG.studio].concat(REG.games, REG.apps).filter(function (x) { return x.key === sel; })[0];
   if (!b) { sel = 'kittera'; return drawCard(); }
   var c = ST.games[b.key];
   var checks = c ? Object.keys(NAMES).filter(function (k) { return c[k]; }).map(function (k) { return '<div class="st"><span class="tag ' + esc(c[k].state) + '">' + esc(STATE[c[k].state] || c[k].state) + '</span><span><b>' + esc(NAMES[k]) + '</b><br><span class="note">' + esc(c[k].why) + '</span></span></div>'; }).join('') : '';
@@ -150,12 +150,12 @@ dt{color:var(--mut);font-size:14px;padding-top:2px}dd{margin:0;overflow-wrap:any
   $('issues').innerHTML = list.length ? list.map(function (i) { return '<li class="' + esc(i.level) + '"><b>' + esc(i.title) + '</b><span>' + esc(i.why) + '</span><br><button type="button" data-k="' + esc(i.key) + '">Харах</button></li>'; }).join('') : '<li class="info"><b>Засах зүйл алга</b></li>';
   Array.prototype.forEach.call($('issues').querySelectorAll('button'), function (b) { b.addEventListener('click', function () { pick(b.getAttribute('data-k')); $('card').scrollIntoView({ behavior: 'smooth', block: 'start' }); }); });
   var bad = list.filter(function (i) { return i.level === 'bad'; }).length;
-  $('sum').textContent = '1 студи · ' + REG.games.length + ' тоглоом · ' + REG.infra.length + ' дэд бүтэц · ' + bad + ' засах зүйл · ' +
+  $('sum').textContent = '1 студи · ' + REG.games.length + ' тоглоом · ' + REG.apps.length + ' апп · ' + REG.infra.length + ' дэд бүтэц · ' + bad + ' засах зүйл · ' +
    (ST.changed_at ? 'шалгалтын үр дүн өөрчлөгдсөн: ' + ST.changed_at : 'автомат шалгалт хараахан ажиллаагүй');
  }
  function get(url) { return fetch(url + '?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }); }
  get('registry.json').then(function (reg) {
-  REG = reg;
+  REG = reg; REG.apps = REG.apps || [];
   return get('registry-status.json').then(function (st) { ST = st && st.games ? st : ST; }, function () {});
  }).then(function () { drawTree(); drawCard(); drawIssues(); }, function () {
   $('sum').innerHTML = '<span class="err">Бүртгэлийг уншиж чадсангүй. Хуудсыг дахин ачаална уу.</span>';

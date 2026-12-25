@@ -45,6 +45,8 @@ a{color:inherit}
 .play{align-self:flex-start;display:inline-flex;align-items:center;justify-content:center;min-height:46px;margin-top:6px;padding:0 26px;border-radius:6px;background:var(--ink);color:#fff;font-weight:600;font-size:16px;text-decoration:none}
 .play:hover{background:#333}
 .play:focus-visible,.brand:focus-visible,.game-pic:focus-visible{outline:2px solid #257de0;outline-offset:3px}
+.apps{margin-top:44px}
+.apps>h2{margin:0;font-size:22px;line-height:1.25;font-weight:700;letter-spacing:-.01em}
 .more{margin:22px 0 0;color:var(--mut);font-size:15px}
 .foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 16px;margin-top:56px;padding:22px 0 30px;border-top:1px solid var(--line);color:var(--mut);font-size:14px}
 .foot .admin{color:var(--mut);padding:12px 0;margin:-12px 0}
@@ -99,6 +101,22 @@ a{color:inherit}
     </section>
 
     <p class="more">Шинэ тоглоом гарахаар энд нэмэгдэнэ.</p>
+
+    <section class="games apps" aria-labelledby="apps">
+      <h2 id="apps">Апп</h2>
+      <article class="game">
+        <a class="game-pic" href="/malchin/" tabindex="-1" aria-hidden="true">
+          <img src="img/malchin.jpg" width="552" height="420" alt="" loading="lazy">
+        </a>
+        <div class="game-body">
+          <h2>Мастер малчин</h2>
+          <p>Малчдад зориулсан апп. Малынхаа тоо, төл, хорогдлыг утсандаа бичиж, алдсан, олдсон малын зарыг үзнэ.</p>
+          <p class="facts">Утсан дээр шууд нээгдэнэ · Үнэгүй</p>
+          <p class="decks">Одоогоор туршилтын шатанд</p>
+          <a class="play" href="/malchin/">Нээх</a>
+        </div>
+      </article>
+    </section>
   </main>
 
   <footer class="foot">
