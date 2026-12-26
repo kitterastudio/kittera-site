@@ -11942,7 +11942,7 @@
       "day": "2026-12-26",
       "likes": 0,
       "post_id": 57,
-      "views": 4
+      "views": 5
     },
     {
       "channel": "facebook",
@@ -11998,7 +11998,7 @@
       "day": "2026-12-26",
       "likes": 0,
       "post_id": 60,
-      "views": 196
+      "views": 197
     },
     {
       "channel": "instagram",
@@ -12166,7 +12166,7 @@
       "day": "2026-12-26",
       "likes": 0,
       "post_id": 67,
-      "views": 214
+      "views": 215
     },
     {
       "channel": "instagram",
@@ -12430,7 +12430,7 @@
       "day": "2026-12-26",
       "likes": 0,
       "post_id": 78,
-      "views": 199
+      "views": 201
     },
     {
       "channel": "instagram",
@@ -12884,9 +12884,9 @@
       "channel": "facebook",
       "comments": 2,
       "day": "2026-12-26",
-      "likes": 420,
+      "likes": 421,
       "post_id": 97,
-      "views": 38436
+      "views": 38448
     },
     {
       "channel": "instagram",
@@ -12894,7 +12894,7 @@
       "day": "2026-12-26",
       "likes": 20,
       "post_id": 97,
-      "views": 2122
+      "views": 2125
     },
     {
       "channel": "youtube",
@@ -13062,7 +13062,7 @@
       "day": "2026-12-26",
       "likes": 1,
       "post_id": 104,
-      "views": 236
+      "views": 237
     },
     {
       "channel": "youtube",
@@ -13084,9 +13084,9 @@
       "channel": "instagram",
       "comments": 0,
       "day": "2026-12-26",
-      "likes": 13,
+      "likes": 14,
       "post_id": 105,
-      "views": 1714
+      "views": 1715
     },
     {
       "channel": "youtube",
@@ -13108,9 +13108,9 @@
       "channel": "facebook",
       "comments": 1,
       "day": "2026-12-26",
-      "likes": 225,
+      "likes": 224,
       "post_id": 107,
-      "views": 45196
+      "views": 45198
     },
     {
       "channel": "facebook",
@@ -13286,7 +13286,7 @@
       "day": "2026-12-26",
       "likes": 6,
       "post_id": 128,
-      "views": 459
+      "views": 460
     },
     {
       "channel": "youtube",
@@ -13326,7 +13326,7 @@
       "day": "2026-12-26",
       "likes": 4,
       "post_id": 130,
-      "views": 379
+      "views": 382
     },
     {
       "channel": "instagram",
@@ -13350,7 +13350,7 @@
       "day": "2026-12-26",
       "likes": 5,
       "post_id": 131,
-      "views": 267
+      "views": 270
     },
     {
       "channel": "instagram",
@@ -13358,7 +13358,7 @@
       "day": "2026-12-26",
       "likes": 2,
       "post_id": 131,
-      "views": 199
+      "views": 208
     },
     {
       "channel": "youtube",
@@ -13372,17 +13372,17 @@
       "channel": "facebook",
       "comments": 0,
       "day": "2026-12-26",
-      "likes": 4,
+      "likes": 7,
       "post_id": 132,
-      "views": 223
+      "views": 267
     },
     {
       "channel": "instagram",
       "comments": 0,
       "day": "2026-12-26",
-      "likes": 20,
+      "likes": 21,
       "post_id": 132,
-      "views": 1414
+      "views": 1423
     },
     {
       "channel": "youtube",
@@ -13396,17 +13396,17 @@
       "channel": "facebook",
       "comments": 0,
       "day": "2026-12-26",
-      "likes": 0,
+      "likes": 1,
       "post_id": 133,
-      "views": 1
+      "views": 228
     },
     {
       "channel": "instagram",
       "comments": 0,
       "day": "2026-12-26",
-      "likes": 0,
+      "likes": 14,
       "post_id": 133,
-      "views": 0
+      "views": 1492
     },
     {
       "channel": "youtube",
@@ -13414,7 +13414,7 @@
       "day": "2026-12-26",
       "likes": 0,
       "post_id": 133,
-      "views": 0
+      "views": 1
     }
   ],
   "followers": [
@@ -14148,10 +14148,10 @@
         "facebook": {
           "comments": 1,
           "day": "2026-12-26",
-          "likes": 225,
+          "likes": 224,
           "status": null,
           "url": "https://www.facebook.com/reel/1797847664610006/",
-          "views": 45196
+          "views": 45198
         }
       },
       "external": true,
@@ -14160,17 +14160,17 @@
       "id": 107,
       "kind": "external",
       "published_at": "2026-12-15T22:25+08",
-      "views": 45196
+      "views": 45198
     },
     {
       "channels": {
         "facebook": {
           "comments": 2,
           "day": "2026-12-26",
-          "likes": 420,
+          "likes": 421,
           "status": null,
           "url": "https://www.facebook.com/reel/2758042444669071/",
-          "views": 38436
+          "views": 38448
         },
         "instagram": {
           "comments": 0,
@@ -14178,7 +14178,7 @@
           "likes": 20,
           "status": null,
           "url": "https://www.instagram.com/reel/DhNbdCOBtTT/",
-          "views": 2122
+          "views": 2125
         },
         "youtube": {
           "comments": 0,
@@ -14195,7 +14195,7 @@
       "id": 97,
       "kind": "upload",
       "published_at": "2026-12-21T20:01+08",
-      "views": 40572
+      "views": 40587
     },
     {
       "channels": {
@@ -14315,10 +14315,10 @@
         "instagram": {
           "comments": 0,
           "day": "2026-12-26",
-          "likes": 13,
+          "likes": 14,
           "status": null,
           "url": "https://www.instagram.com/reel/DhUZ2J7sX0-/",
-          "views": 1714
+          "views": 1715
         },
         "youtube": {
           "comments": 0,
@@ -14335,7 +14335,7 @@
       "id": 105,
       "kind": "upload",
       "published_at": "2026-12-24T13:01+08",
-      "views": 3422
+      "views": 3423
     },
     {
       "channels": {
@@ -14593,6 +14593,41 @@
         "facebook": {
           "comments": 0,
           "day": "2026-12-26",
+          "likes": 1,
+          "status": null,
+          "url": "https://www.facebook.com/reel/1537778848195799/",
+          "views": 228
+        },
+        "instagram": {
+          "comments": 0,
+          "day": "2026-12-26",
+          "likes": 14,
+          "status": null,
+          "url": "https://www.instagram.com/reel/DhZjUrDhlzK/",
+          "views": 1492
+        },
+        "youtube": {
+          "comments": 0,
+          "day": "2026-12-26",
+          "likes": 0,
+          "status": "ok",
+          "url": "https://youtube.com/shorts/Y8K8aMkaexI",
+          "views": 1
+        }
+      },
+      "external": false,
+      "game": "twofess",
+      "hook": "Drying her hair",
+      "id": 133,
+      "kind": "upload",
+      "published_at": "2026-12-26T13:01+08",
+      "views": 1721
+    },
+    {
+      "channels": {
+        "facebook": {
+          "comments": 0,
+          "day": "2026-12-26",
           "likes": 3,
           "status": null,
           "url": "https://www.facebook.com/reel/30597446409944996/",
@@ -14622,6 +14657,41 @@
       "kind": "upload",
       "published_at": "2026-12-23T13:01+08",
       "views": 1699
+    },
+    {
+      "channels": {
+        "facebook": {
+          "comments": 0,
+          "day": "2026-12-26",
+          "likes": 7,
+          "status": null,
+          "url": "https://www.facebook.com/reel/2205910210007148/",
+          "views": 267
+        },
+        "instagram": {
+          "comments": 0,
+          "day": "2026-12-26",
+          "likes": 21,
+          "status": null,
+          "url": "https://www.instagram.com/reel/DhZH26LiWU9/",
+          "views": 1423
+        },
+        "youtube": {
+          "comments": 0,
+          "day": "2026-12-26",
+          "likes": 0,
+          "status": "ok",
+          "url": "https://youtube.com/shorts/_Nu-xBJIfcg",
+          "views": 0
+        }
+      },
+      "external": false,
+      "game": "twofess",
+      "hook": "He snores. She stays.",
+      "id": 132,
+      "kind": "upload",
+      "published_at": "2026-12-26T09:01+08",
+      "views": 1690
     },
     {
       "channels": {
@@ -14700,43 +14770,8 @@
           "day": "2026-12-26",
           "likes": 4,
           "status": null,
-          "url": "https://www.facebook.com/reel/2205910210007148/",
-          "views": 223
-        },
-        "instagram": {
-          "comments": 0,
-          "day": "2026-12-26",
-          "likes": 20,
-          "status": null,
-          "url": "https://www.instagram.com/reel/DhZH26LiWU9/",
-          "views": 1414
-        },
-        "youtube": {
-          "comments": 0,
-          "day": "2026-12-26",
-          "likes": 0,
-          "status": "ok",
-          "url": "https://youtube.com/shorts/_Nu-xBJIfcg",
-          "views": 0
-        }
-      },
-      "external": false,
-      "game": "twofess",
-      "hook": "He snores. She stays.",
-      "id": 132,
-      "kind": "upload",
-      "published_at": "2026-12-26T09:01+08",
-      "views": 1637
-    },
-    {
-      "channels": {
-        "facebook": {
-          "comments": 0,
-          "day": "2026-12-26",
-          "likes": 4,
-          "status": null,
           "url": "https://www.facebook.com/reel/2106495173342709/",
-          "views": 379
+          "views": 382
         },
         "instagram": {
           "comments": 0,
@@ -14761,7 +14796,7 @@
       "id": 130,
       "kind": "upload",
       "published_at": "2026-12-25T13:00+08",
-      "views": 1590
+      "views": 1593
     },
     {
       "channels": {
@@ -14973,7 +15008,7 @@
           "likes": 1,
           "status": null,
           "url": "https://www.instagram.com/reel/DhT-RvPhAEy/",
-          "views": 236
+          "views": 237
         },
         "youtube": {
           "comments": 0,
@@ -14990,7 +15025,7 @@
       "id": 104,
       "kind": "upload",
       "published_at": "2026-12-24T09:01+08",
-      "views": 708
+      "views": 709
     },
     {
       "channels": {
@@ -15008,7 +15043,7 @@
           "likes": 6,
           "status": null,
           "url": "https://www.instagram.com/reel/DhVJyxJhlwA/",
-          "views": 459
+          "views": 460
         },
         "youtube": {
           "comments": 0,
@@ -15025,7 +15060,7 @@
       "id": 128,
       "kind": "upload",
       "published_at": "2026-12-24T20:01+08",
-      "views": 699
+      "views": 700
     },
     {
       "channels": {
@@ -15315,6 +15350,41 @@
         "facebook": {
           "comments": 0,
           "day": "2026-12-26",
+          "likes": 5,
+          "status": null,
+          "url": "https://www.facebook.com/reel/1496222585235030/",
+          "views": 270
+        },
+        "instagram": {
+          "comments": 0,
+          "day": "2026-12-26",
+          "likes": 2,
+          "status": null,
+          "url": "https://www.instagram.com/reel/DhXulVcha8r/",
+          "views": 208
+        },
+        "youtube": {
+          "comments": 0,
+          "day": "2026-12-26",
+          "likes": 0,
+          "status": "ok",
+          "url": "https://youtube.com/shorts/vVWNzTpucbU",
+          "views": 0
+        }
+      },
+      "external": false,
+      "game": "twofess",
+      "hook": "He can't skate",
+      "id": 131,
+      "kind": "upload",
+      "published_at": "2026-12-25T20:01+08",
+      "views": 478
+    },
+    {
+      "channels": {
+        "facebook": {
+          "comments": 0,
+          "day": "2026-12-26",
           "likes": 1,
           "status": null,
           "url": "https://www.facebook.com/reel/1136646719130936/",
@@ -15344,41 +15414,6 @@
       "kind": "tipvid",
       "published_at": "2026-12-14T09:02+08",
       "views": 471
-    },
-    {
-      "channels": {
-        "facebook": {
-          "comments": 0,
-          "day": "2026-12-26",
-          "likes": 5,
-          "status": null,
-          "url": "https://www.facebook.com/reel/1496222585235030/",
-          "views": 267
-        },
-        "instagram": {
-          "comments": 0,
-          "day": "2026-12-26",
-          "likes": 2,
-          "status": null,
-          "url": "https://www.instagram.com/reel/DhXulVcha8r/",
-          "views": 199
-        },
-        "youtube": {
-          "comments": 0,
-          "day": "2026-12-26",
-          "likes": 0,
-          "status": "ok",
-          "url": "https://youtube.com/shorts/vVWNzTpucbU",
-          "views": 0
-        }
-      },
-      "external": false,
-      "game": "twofess",
-      "hook": "He can't skate",
-      "id": 131,
-      "kind": "upload",
-      "published_at": "2026-12-25T20:01+08",
-      "views": 466
     },
     {
       "channels": {
@@ -15916,7 +15951,7 @@
           "likes": 0,
           "status": null,
           "url": "https://www.facebook.com/reel/1500448535552769/",
-          "views": 214
+          "views": 215
         },
         "instagram": {
           "comments": 0,
@@ -15941,7 +15976,7 @@
       "id": 67,
       "kind": "tipvid",
       "published_at": "2026-12-18T22:01+08",
-      "views": 346
+      "views": 347
     },
     {
       "channels": {
@@ -16336,7 +16371,7 @@
           "likes": 0,
           "status": "ok",
           "url": "https://youtube.com/shorts/fLWOs_t5tWw",
-          "views": 4
+          "views": 5
         }
       },
       "external": false,
@@ -16345,7 +16380,7 @@
       "id": 57,
       "kind": "tipvid",
       "published_at": "2026-12-15T09:01+08",
-      "views": 298
+      "views": 299
     },
     {
       "channels": {
@@ -16390,7 +16425,7 @@
           "likes": 0,
           "status": null,
           "url": "https://www.facebook.com/reel/1712612413981213/",
-          "views": 196
+          "views": 197
         },
         "instagram": {
           "comments": 0,
@@ -16415,7 +16450,7 @@
       "id": 60,
       "kind": "tipvid",
       "published_at": "2026-12-16T09:01+08",
-      "views": 272
+      "views": 273
     },
     {
       "channels": {
@@ -16867,7 +16902,7 @@
           "likes": 0,
           "status": null,
           "url": "https://www.facebook.com/reel/1732161235159320/",
-          "views": 199
+          "views": 201
         },
         "instagram": {
           "comments": 0,
@@ -16892,7 +16927,7 @@
       "id": 78,
       "kind": "tipvid",
       "published_at": "2026-12-22T09:02+08",
-      "views": 201
+      "views": 203
     },
     {
       "channels": {
@@ -17233,41 +17268,6 @@
       "channels": {
         "facebook": {
           "comments": 0,
-          "day": "2026-12-26",
-          "likes": 0,
-          "status": null,
-          "url": "https://www.facebook.com/reel/1537778848195799/",
-          "views": 1
-        },
-        "instagram": {
-          "comments": 0,
-          "day": "2026-12-26",
-          "likes": 0,
-          "status": null,
-          "url": "https://www.instagram.com/reel/DhZjUrDhlzK/",
-          "views": 0
-        },
-        "youtube": {
-          "comments": 0,
-          "day": "2026-12-26",
-          "likes": 0,
-          "status": "ok",
-          "url": "https://youtube.com/shorts/Y8K8aMkaexI",
-          "views": 0
-        }
-      },
-      "external": false,
-      "game": "twofess",
-      "hook": "Drying her hair",
-      "id": 133,
-      "kind": "upload",
-      "published_at": "2026-12-26T13:01+08",
-      "views": 1
-    },
-    {
-      "channels": {
-        "facebook": {
-          "comments": 0,
           "day": "2026-12-13",
           "likes": 0,
           "status": null,
@@ -17389,6 +17389,41 @@
       "id": 121,
       "kind": "external",
       "published_at": "2026-12-15T22:33+08",
+      "views": 0
+    },
+    {
+      "channels": {
+        "facebook": {
+          "comments": null,
+          "day": null,
+          "likes": null,
+          "status": null,
+          "url": "https://www.facebook.com/reel/1447363694136311/",
+          "views": null
+        },
+        "instagram": {
+          "comments": null,
+          "day": null,
+          "likes": null,
+          "status": null,
+          "url": "https://www.instagram.com/reel/DhaTYqPCOBx/",
+          "views": null
+        },
+        "youtube": {
+          "comments": null,
+          "day": null,
+          "likes": null,
+          "status": null,
+          "url": "https://youtube.com/shorts/xZVUzfz3z88",
+          "views": null
+        }
+      },
+      "external": false,
+      "game": "twofess",
+      "hook": "Her feet: cold. His soul: gone.",
+      "id": 134,
+      "kind": "upload",
+      "published_at": "2026-12-26T20:00+08",
       "views": 0
     }
   ]
