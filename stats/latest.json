@@ -13702,7 +13702,7 @@
       "day": "2026-12-27",
       "likes": 0,
       "post_id": 63,
-      "views": 0
+      "views": 1
     },
     {
       "channel": "facebook",
@@ -13902,7 +13902,7 @@
       "day": "2026-12-27",
       "likes": 0,
       "post_id": 72,
-      "views": 207
+      "views": 208
     },
     {
       "channel": "instagram",
@@ -13942,7 +13942,7 @@
       "day": "2026-12-27",
       "likes": 0,
       "post_id": 73,
-      "views": 27
+      "views": 28
     },
     {
       "channel": "facebook",
@@ -14414,7 +14414,7 @@
       "day": "2026-12-27",
       "likes": 9,
       "post_id": 93,
-      "views": 1693
+      "views": 1694
     },
     {
       "channel": "youtube",
@@ -14502,7 +14502,7 @@
       "day": "2026-12-27",
       "likes": 421,
       "post_id": 97,
-      "views": 38540
+      "views": 38557
     },
     {
       "channel": "instagram",
@@ -14510,7 +14510,7 @@
       "day": "2026-12-27",
       "likes": 20,
       "post_id": 97,
-      "views": 2142
+      "views": 2145
     },
     {
       "channel": "youtube",
@@ -14598,7 +14598,7 @@
       "day": "2026-12-27",
       "likes": 11,
       "post_id": 101,
-      "views": 893
+      "views": 894
     },
     {
       "channel": "instagram",
@@ -14670,7 +14670,7 @@
       "day": "2026-12-27",
       "likes": 7,
       "post_id": 104,
-      "views": 466
+      "views": 467
     },
     {
       "channel": "instagram",
@@ -14694,7 +14694,7 @@
       "day": "2026-12-27",
       "likes": 20,
       "post_id": 105,
-      "views": 1708
+      "views": 1709
     },
     {
       "channel": "instagram",
@@ -14702,7 +14702,7 @@
       "day": "2026-12-27",
       "likes": 14,
       "post_id": 105,
-      "views": 1715
+      "views": 1716
     },
     {
       "channel": "youtube",
@@ -14726,7 +14726,7 @@
       "day": "2026-12-27",
       "likes": 224,
       "post_id": 107,
-      "views": 45198
+      "views": 45199
     },
     {
       "channel": "facebook",
@@ -14782,7 +14782,7 @@
       "day": "2026-12-27",
       "likes": 33,
       "post_id": 114,
-      "views": 1884
+      "views": 1888
     },
     {
       "channel": "instagram",
@@ -14990,7 +14990,7 @@
       "day": "2026-12-27",
       "likes": 8,
       "post_id": 132,
-      "views": 329
+      "views": 330
     },
     {
       "channel": "instagram",
@@ -14998,7 +14998,7 @@
       "day": "2026-12-27",
       "likes": 21,
       "post_id": 132,
-      "views": 1430
+      "views": 1431
     },
     {
       "channel": "youtube",
@@ -15022,7 +15022,7 @@
       "day": "2026-12-27",
       "likes": 14,
       "post_id": 133,
-      "views": 1496
+      "views": 1498
     },
     {
       "channel": "youtube",
@@ -15038,7 +15038,7 @@
       "day": "2026-12-27",
       "likes": 2,
       "post_id": 134,
-      "views": 255
+      "views": 259
     },
     {
       "channel": "instagram",
@@ -15054,7 +15054,7 @@
       "day": "2026-12-27",
       "likes": 0,
       "post_id": 134,
-      "views": 2
+      "views": 3
     },
     {
       "channel": "facebook",
@@ -15062,15 +15062,15 @@
       "day": "2026-12-27",
       "likes": 1,
       "post_id": 135,
-      "views": 204
+      "views": 218
     },
     {
       "channel": "instagram",
       "comments": 0,
       "day": "2026-12-27",
-      "likes": 1,
+      "likes": 2,
       "post_id": 135,
-      "views": 512
+      "views": 701
     },
     {
       "channel": "youtube",
@@ -15078,7 +15078,7 @@
       "day": "2026-12-27",
       "likes": 0,
       "post_id": 135,
-      "views": 6
+      "views": 19
     },
     {
       "channel": "facebook",
@@ -15086,15 +15086,15 @@
       "day": "2026-12-27",
       "likes": 0,
       "post_id": 136,
-      "views": 17
+      "views": 253
     },
     {
       "channel": "instagram",
       "comments": 0,
       "day": "2026-12-27",
-      "likes": 0,
+      "likes": 10,
       "post_id": 136,
-      "views": 0
+      "views": 448
     },
     {
       "channel": "youtube",
@@ -15879,7 +15879,7 @@
           "likes": 224,
           "status": null,
           "url": "https://www.facebook.com/reel/1797847664610006/",
-          "views": 45198
+          "views": 45199
         }
       },
       "external": true,
@@ -15888,7 +15888,7 @@
       "id": 107,
       "kind": "external",
       "published_at": "2026-12-15T22:25+08",
-      "views": 45198
+      "views": 45199
     },
     {
       "channels": {
@@ -15898,7 +15898,7 @@
           "likes": 421,
           "status": null,
           "url": "https://www.facebook.com/reel/2758042444669071/",
-          "views": 38540
+          "views": 38557
         },
         "instagram": {
           "comments": 0,
@@ -15906,7 +15906,7 @@
           "likes": 20,
           "status": null,
           "url": "https://www.instagram.com/reel/DhNbdCOBtTT/",
-          "views": 2142
+          "views": 2145
         },
         "youtube": {
           "comments": 0,
@@ -15923,7 +15923,7 @@
       "id": 97,
       "kind": "upload",
       "published_at": "2026-12-21T20:01+08",
-      "views": 40696
+      "views": 40716
     },
     {
       "channels": {
@@ -16038,7 +16038,7 @@
           "likes": 20,
           "status": null,
           "url": "https://www.facebook.com/reel/2654099768348432/",
-          "views": 1708
+          "views": 1709
         },
         "instagram": {
           "comments": 0,
@@ -16046,7 +16046,7 @@
           "likes": 14,
           "status": null,
           "url": "https://www.instagram.com/reel/DhUZ2J7sX0-/",
-          "views": 1715
+          "views": 1716
         },
         "youtube": {
           "comments": 0,
@@ -16063,7 +16063,7 @@
       "id": 105,
       "kind": "upload",
       "published_at": "2026-12-24T13:01+08",
-      "views": 3423
+      "views": 3425
     },
     {
       "channels": {
@@ -16081,7 +16081,7 @@
           "likes": 9,
           "status": null,
           "url": "https://www.instagram.com/reel/DhKGkwiRhbI/",
-          "views": 1693
+          "views": 1694
         },
         "youtube": {
           "comments": 0,
@@ -16098,7 +16098,7 @@
       "id": 93,
       "kind": "upload",
       "published_at": "2026-12-20T13:01+08",
-      "views": 2661
+      "views": 2662
     },
     {
       "channels": {
@@ -16108,7 +16108,7 @@
           "likes": 11,
           "status": null,
           "url": "https://www.facebook.com/reel/1502514564547060/",
-          "views": 893
+          "views": 894
         },
         "instagram": {
           "comments": 0,
@@ -16133,7 +16133,7 @@
       "id": 101,
       "kind": "upload",
       "published_at": "2026-12-23T09:01+08",
-      "views": 2499
+      "views": 2500
     },
     {
       "channels": {
@@ -16197,7 +16197,7 @@
           "likes": 33,
           "status": null,
           "url": "https://www.instagram.com/reel/Dg-PGlfvqRE/",
-          "views": 1884
+          "views": 1888
         }
       },
       "external": true,
@@ -16206,7 +16206,7 @@
       "id": 114,
       "kind": "external",
       "published_at": "2026-12-15T22:25+08",
-      "views": 1884
+      "views": 1888
     },
     {
       "channels": {
@@ -16245,6 +16245,41 @@
     },
     {
       "channels": {
+        "facebook": {
+          "comments": 0,
+          "day": "2026-12-27",
+          "likes": 2,
+          "status": null,
+          "url": "https://www.facebook.com/reel/1537778848195799/",
+          "views": 279
+        },
+        "instagram": {
+          "comments": 0,
+          "day": "2026-12-27",
+          "likes": 14,
+          "status": null,
+          "url": "https://www.instagram.com/reel/DhZjUrDhlzK/",
+          "views": 1498
+        },
+        "youtube": {
+          "comments": 0,
+          "day": "2026-12-27",
+          "likes": 0,
+          "status": "ok",
+          "url": "https://youtube.com/shorts/Y8K8aMkaexI",
+          "views": 1
+        }
+      },
+      "external": false,
+      "game": "twofess",
+      "hook": "Drying her hair",
+      "id": 133,
+      "kind": "upload",
+      "published_at": "2026-12-26T13:01+08",
+      "views": 1778
+    },
+    {
+      "channels": {
         "instagram": {
           "comments": 0,
           "day": "2026-12-27",
@@ -16267,45 +16302,10 @@
         "facebook": {
           "comments": 0,
           "day": "2026-12-27",
-          "likes": 2,
-          "status": null,
-          "url": "https://www.facebook.com/reel/1537778848195799/",
-          "views": 279
-        },
-        "instagram": {
-          "comments": 0,
-          "day": "2026-12-27",
-          "likes": 14,
-          "status": null,
-          "url": "https://www.instagram.com/reel/DhZjUrDhlzK/",
-          "views": 1496
-        },
-        "youtube": {
-          "comments": 0,
-          "day": "2026-12-27",
-          "likes": 0,
-          "status": "ok",
-          "url": "https://youtube.com/shorts/Y8K8aMkaexI",
-          "views": 1
-        }
-      },
-      "external": false,
-      "game": "twofess",
-      "hook": "Drying her hair",
-      "id": 133,
-      "kind": "upload",
-      "published_at": "2026-12-26T13:01+08",
-      "views": 1776
-    },
-    {
-      "channels": {
-        "facebook": {
-          "comments": 0,
-          "day": "2026-12-27",
           "likes": 8,
           "status": null,
           "url": "https://www.facebook.com/reel/2205910210007148/",
-          "views": 329
+          "views": 330
         },
         "instagram": {
           "comments": 0,
@@ -16313,7 +16313,7 @@
           "likes": 21,
           "status": null,
           "url": "https://www.instagram.com/reel/DhZH26LiWU9/",
-          "views": 1430
+          "views": 1431
         },
         "youtube": {
           "comments": 0,
@@ -16330,7 +16330,7 @@
       "id": 132,
       "kind": "upload",
       "published_at": "2026-12-26T09:01+08",
-      "views": 1759
+      "views": 1761
     },
     {
       "channels": {
@@ -16636,6 +16636,41 @@
         "facebook": {
           "comments": 0,
           "day": "2026-12-27",
+          "likes": 1,
+          "status": null,
+          "url": "https://www.facebook.com/reel/1475042554792154/",
+          "views": 218
+        },
+        "instagram": {
+          "comments": 0,
+          "day": "2026-12-27",
+          "likes": 2,
+          "status": null,
+          "url": "https://www.instagram.com/reel/DhbspYzBDOR/",
+          "views": 701
+        },
+        "youtube": {
+          "comments": 0,
+          "day": "2026-12-27",
+          "likes": 0,
+          "status": "ok",
+          "url": "https://youtube.com/shorts/HL2nKE3O2H8",
+          "views": 19
+        }
+      },
+      "external": false,
+      "game": "twofess",
+      "hook": "She picked the horror movie. Now he's the brave one",
+      "id": 135,
+      "kind": "upload",
+      "published_at": "2026-12-27T09:00+08",
+      "views": 938
+    },
+    {
+      "channels": {
+        "facebook": {
+          "comments": 0,
+          "day": "2026-12-27",
           "likes": 4,
           "status": null,
           "url": "https://www.facebook.com/reel/1534435115245144/",
@@ -16725,45 +16760,10 @@
         "facebook": {
           "comments": 0,
           "day": "2026-12-27",
-          "likes": 1,
-          "status": null,
-          "url": "https://www.facebook.com/reel/1475042554792154/",
-          "views": 204
-        },
-        "instagram": {
-          "comments": 0,
-          "day": "2026-12-27",
-          "likes": 1,
-          "status": null,
-          "url": "https://www.instagram.com/reel/DhbspYzBDOR/",
-          "views": 512
-        },
-        "youtube": {
-          "comments": 0,
-          "day": "2026-12-27",
-          "likes": 0,
-          "status": "ok",
-          "url": "https://youtube.com/shorts/HL2nKE3O2H8",
-          "views": 6
-        }
-      },
-      "external": false,
-      "game": "twofess",
-      "hook": "She picked the horror movie. Now he's the brave one",
-      "id": 135,
-      "kind": "upload",
-      "published_at": "2026-12-27T09:00+08",
-      "views": 722
-    },
-    {
-      "channels": {
-        "facebook": {
-          "comments": 0,
-          "day": "2026-12-27",
           "likes": 7,
           "status": null,
           "url": "https://www.facebook.com/reel/1795503028729761/",
-          "views": 466
+          "views": 467
         },
         "instagram": {
           "comments": 0,
@@ -16788,7 +16788,42 @@
       "id": 104,
       "kind": "upload",
       "published_at": "2026-12-24T09:01+08",
-      "views": 711
+      "views": 712
+    },
+    {
+      "channels": {
+        "facebook": {
+          "comments": 0,
+          "day": "2026-12-27",
+          "likes": 0,
+          "status": null,
+          "url": "https://www.facebook.com/reel/1525021096230388/",
+          "views": 253
+        },
+        "instagram": {
+          "comments": 0,
+          "day": "2026-12-27",
+          "likes": 10,
+          "status": null,
+          "url": "https://www.instagram.com/reel/DhcIIKQBq0L/",
+          "views": 448
+        },
+        "youtube": {
+          "comments": 0,
+          "day": "2026-12-27",
+          "likes": 0,
+          "status": "ok",
+          "url": "https://youtube.com/shorts/m-NUpmgDaVk",
+          "views": 0
+        }
+      },
+      "external": false,
+      "game": "twofess",
+      "hook": "One small umbrella, zero complaints",
+      "id": 136,
+      "kind": "upload",
+      "published_at": "2026-12-27T13:01+08",
+      "views": 701
     },
     {
       "channels": {
@@ -16922,7 +16957,7 @@
           "likes": 0,
           "status": "ok",
           "url": "https://youtube.com/shorts/BW3bcTYKNwY",
-          "views": 0
+          "views": 1
         }
       },
       "external": false,
@@ -16931,7 +16966,7 @@
       "id": 63,
       "kind": "tipvid",
       "published_at": "2026-12-17T09:02+08",
-      "views": 618
+      "views": 619
     },
     {
       "channels": {
@@ -17450,7 +17485,7 @@
           "likes": 2,
           "status": null,
           "url": "https://www.facebook.com/reel/1447363694136311/",
-          "views": 255
+          "views": 259
         },
         "instagram": {
           "comments": 0,
@@ -17466,7 +17501,7 @@
           "likes": 0,
           "status": "ok",
           "url": "https://youtube.com/shorts/xZVUzfz3z88",
-          "views": 2
+          "views": 3
         }
       },
       "external": false,
@@ -17475,7 +17510,7 @@
       "id": 134,
       "kind": "upload",
       "published_at": "2026-12-26T20:00+08",
-      "views": 391
+      "views": 396
     },
     {
       "channels": {
@@ -17885,6 +17920,41 @@
       "channels": {
         "facebook": {
           "comments": 0,
+          "day": "2026-12-27",
+          "likes": 0,
+          "status": null,
+          "url": "https://www.facebook.com/reel/1917857706049180/",
+          "views": 208
+        },
+        "instagram": {
+          "comments": 0,
+          "day": "2026-12-27",
+          "likes": 1,
+          "status": null,
+          "url": "https://www.instagram.com/reel/DhJrFgqhqNU/",
+          "views": 112
+        },
+        "youtube": {
+          "comments": 0,
+          "day": "2026-12-27",
+          "likes": 1,
+          "status": "ok",
+          "url": "https://youtube.com/shorts/yI4qd97AHjs",
+          "views": 4
+        }
+      },
+      "external": false,
+      "game": "meowfess",
+      "hook": "Do you start complaints with “You always...”?",
+      "id": 72,
+      "kind": "tipvid",
+      "published_at": "2026-12-20T09:01+08",
+      "views": 324
+    },
+    {
+      "channels": {
+        "facebook": {
+          "comments": 0,
           "day": "2026-12-13",
           "likes": 2,
           "status": null,
@@ -17914,41 +17984,6 @@
       "id": 9,
       "kind": "launch",
       "published_at": "2026-12-08T16:51+08",
-      "views": 323
-    },
-    {
-      "channels": {
-        "facebook": {
-          "comments": 0,
-          "day": "2026-12-27",
-          "likes": 0,
-          "status": null,
-          "url": "https://www.facebook.com/reel/1917857706049180/",
-          "views": 207
-        },
-        "instagram": {
-          "comments": 0,
-          "day": "2026-12-27",
-          "likes": 1,
-          "status": null,
-          "url": "https://www.instagram.com/reel/DhJrFgqhqNU/",
-          "views": 112
-        },
-        "youtube": {
-          "comments": 0,
-          "day": "2026-12-27",
-          "likes": 1,
-          "status": "ok",
-          "url": "https://youtube.com/shorts/yI4qd97AHjs",
-          "views": 4
-        }
-      },
-      "external": false,
-      "game": "meowfess",
-      "hook": "Do you start complaints with “You always...”?",
-      "id": 72,
-      "kind": "tipvid",
-      "published_at": "2026-12-20T09:01+08",
       "views": 323
     },
     {
@@ -18449,7 +18484,7 @@
           "likes": 0,
           "status": "ok",
           "url": "https://youtube.com/shorts/VxQhsRktQew",
-          "views": 27
+          "views": 28
         }
       },
       "external": false,
@@ -18458,7 +18493,7 @@
       "id": 73,
       "kind": "tipvid",
       "published_at": "2026-12-20T22:00+08",
-      "views": 245
+      "views": 246
     },
     {
       "channels": {
@@ -18980,41 +19015,6 @@
     },
     {
       "channels": {
-        "facebook": {
-          "comments": 0,
-          "day": "2026-12-27",
-          "likes": 0,
-          "status": null,
-          "url": "https://www.facebook.com/reel/1525021096230388/",
-          "views": 17
-        },
-        "instagram": {
-          "comments": 0,
-          "day": "2026-12-27",
-          "likes": 0,
-          "status": null,
-          "url": "https://www.instagram.com/reel/DhcIIKQBq0L/",
-          "views": 0
-        },
-        "youtube": {
-          "comments": 0,
-          "day": "2026-12-27",
-          "likes": 0,
-          "status": "ok",
-          "url": "https://youtube.com/shorts/m-NUpmgDaVk",
-          "views": 0
-        }
-      },
-      "external": false,
-      "game": "twofess",
-      "hook": "One small umbrella, zero complaints",
-      "id": 136,
-      "kind": "upload",
-      "published_at": "2026-12-27T13:01+08",
-      "views": 17
-    },
-    {
-      "channels": {
         "youtube": {
           "comments": 0,
           "day": "2026-12-27",
@@ -19222,6 +19222,41 @@
       "id": 121,
       "kind": "external",
       "published_at": "2026-12-15T22:33+08",
+      "views": 0
+    },
+    {
+      "channels": {
+        "facebook": {
+          "comments": null,
+          "day": null,
+          "likes": null,
+          "status": null,
+          "url": "https://www.facebook.com/reel/41135740979402956/",
+          "views": null
+        },
+        "instagram": {
+          "comments": null,
+          "day": null,
+          "likes": null,
+          "status": null,
+          "url": "https://www.instagram.com/reel/Dhc4M-eJHss/",
+          "views": null
+        },
+        "youtube": {
+          "comments": null,
+          "day": null,
+          "likes": null,
+          "status": null,
+          "url": "https://youtube.com/shorts/B7SfShlz9KA",
+          "views": null
+        }
+      },
+      "external": false,
+      "game": "twofess",
+      "hook": "The sunny spot",
+      "id": 137,
+      "kind": "upload",
+      "published_at": "2026-12-27T20:01+08",
       "views": 0
     }
   ]
