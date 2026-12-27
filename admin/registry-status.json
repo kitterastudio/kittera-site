@@ -1,5 +1,5 @@
 {
- "changed_at": "2026-12-27 09:26",
+ "changed_at": "2026-12-27 09:38",
  "games": {
   "kittera": {
    "unreg": {
@@ -77,8 +77,8 @@
   },
   "malchin": {
    "site": {
-    "state": "bad",
-    "why": "Хариу 404"
+    "state": "ok",
+    "why": "Нээгдэж байна."
    },
    "listed": {
     "state": "ok",
