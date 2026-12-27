@@ -1,5 +1,5 @@
 {
- "changed_at": "2026-12-27 07:44",
+ "changed_at": "2026-12-27 09:26",
  "games": {
   "kittera": {
    "unreg": {
@@ -73,6 +73,16 @@
    "brand": {
     "state": "ok",
     "why": "Өөрийн дүрстэй, материал бүр өөрийн логотой."
+   }
+  },
+  "malchin": {
+   "site": {
+    "state": "bad",
+    "why": "Хариу 404"
+   },
+   "listed": {
+    "state": "ok",
+    "why": "kittera.com-д бий."
    }
   }
  }
