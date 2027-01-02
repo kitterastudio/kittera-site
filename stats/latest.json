@@ -25662,7 +25662,7 @@
       "day": "2027-01-02",
       "likes": 422,
       "post_id": 97,
-      "views": 38782
+      "views": 38786
     },
     {
       "channel": "instagram",
@@ -25742,7 +25742,7 @@
       "day": "2027-01-02",
       "likes": 22,
       "post_id": 100,
-      "views": 1407
+      "views": 1409
     },
     {
       "channel": "youtube",
@@ -26270,7 +26270,7 @@
       "day": "2027-01-02",
       "likes": 2,
       "post_id": 137,
-      "views": 307
+      "views": 308
     },
     {
       "channel": "instagram",
@@ -26470,7 +26470,7 @@
       "day": "2027-01-02",
       "likes": 31,
       "post_id": 145,
-      "views": 1350
+      "views": 1351
     },
     {
       "channel": "youtube",
@@ -27610,7 +27610,7 @@
           "likes": 422,
           "status": null,
           "url": "https://www.facebook.com/reel/2758042444669071/",
-          "views": 38782
+          "views": 38786
         },
         "instagram": {
           "comments": 0,
@@ -27635,7 +27635,7 @@
       "id": 97,
       "kind": "upload",
       "published_at": "2026-12-21T20:01+08",
-      "views": 40951
+      "views": 40955
     },
     {
       "channels": {
@@ -27688,7 +27688,7 @@
           "likes": 31,
           "status": null,
           "url": "https://www.instagram.com/reel/Dhj2inOhdqW/",
-          "views": 1350
+          "views": 1351
         },
         "youtube": {
           "comments": 0,
@@ -27705,7 +27705,7 @@
       "id": 145,
       "kind": "upload",
       "published_at": "2026-12-30T13:01+08",
-      "views": 6657
+      "views": 6658
     },
     {
       "channels": {
@@ -28359,7 +28359,7 @@
           "likes": 22,
           "status": null,
           "url": "https://www.instagram.com/reel/DhQANggz92V/",
-          "views": 1407
+          "views": 1409
         },
         "youtube": {
           "comments": 0,
@@ -28376,7 +28376,7 @@
       "id": 100,
       "kind": "upload",
       "published_at": "2026-12-22T20:00+08",
-      "views": 1674
+      "views": 1676
     },
     {
       "channels": {
@@ -28456,7 +28456,7 @@
           "likes": 2,
           "status": null,
           "url": "https://www.facebook.com/reel/41135740979402956/",
-          "views": 307
+          "views": 308
         },
         "instagram": {
           "comments": 1,
@@ -28481,7 +28481,7 @@
       "id": 137,
       "kind": "upload",
       "published_at": "2026-12-27T20:01+08",
-      "views": 1595
+      "views": 1596
     },
     {
       "channels": {
